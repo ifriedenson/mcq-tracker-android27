@@ -1,0 +1,55 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>MCQ Tracker — M3 Practice / Review / Dashboard preview</title>
+<style>
+:root{--primary:#3342CC;--on-primary:#fff;--container:#DEE0FF;--on-container:#0A0F66;--surface:#FBF8F2;--card:#ffffff;--on-surface:#1A1B21;--variant:#E3E1E9;--outline:#767680;--success:#1B7A3D;--success-bg:#EAF6EE;--error:#B3261E;--error-bg:#FDECEA;--r:16px;--muted:#444}
+@media (prefers-color-scheme:dark){
+:root{--primary:#BEC2FF;--on-primary:#0A0F66;--container:#2E3AAC;--on-container:#DEE0FF;--surface:#131318;--card:#1C1C22;--on-surface:#E5E1E9;--variant:#46464F;--outline:#90909A;--success:#6DD58A;--success-bg:#14301D;--error:#FFB4AB;--error-bg:#3B1512;--muted:#B9B6C4}
+}
+*{box-sizing:border-box}body{margin:0;background:var(--surface);color:var(--on-surface);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:24px;max-width:1100px;margin:0 auto}h1{font-size:32px;margin:0;letter-spacing:-.5px}h1+p{color:var(--muted)}
+.swatches{max-width:1100px;margin:0 auto 16px;padding:0 24px;display:flex;gap:8px;flex-wrap:wrap;font-size:12px}
+.sw{display:flex;align-items:center;gap:6px;border:1px solid var(--variant);border-radius:999px;padding:4px 10px 4px 4px;background:var(--card)}
+.sw i{width:20px;height:20px;border-radius:50%;display:block;border:1px solid var(--outline)}
+.grid{max-width:1100px;margin:0 auto;padding:0 24px 24px;display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.card{background:var(--card);border:1px solid var(--variant);border-radius:var(--r);padding:20px}
+.tabs{display:flex;gap:8px;margin-bottom:12px}.tab{padding:8px 16px;border-radius:999px;border:1px solid var(--outline);font-size:13px}.tab.on{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
+.choice{display:flex;gap:12px;align-items:center;min-height:48px;border:1px solid var(--variant);border-radius:12px;padding:8px 12px;margin:8px 0}
+.choice.correct{border-color:var(--success);background:var(--success-bg)}.choice.wrong{border-color:var(--error);background:var(--error-bg)}
+.btn{background:var(--primary);color:var(--on-primary);min-height:48px;border:0;border-radius:12px;padding:0 20px;font-weight:600;width:100%}
+.chip{display:inline-block;background:var(--container);color:var(--on-container);border-radius:8px;padding:4px 10px;font-size:12px;margin:4px 4px 0 0}
+.bar{height:8px;background:var(--variant);border-radius:99px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--primary)}
+.dots{display:grid;grid-template-columns:repeat(14,1fr);gap:4px}.dots i{aspect-ratio:1;border-radius:4px;background:var(--variant)}.dots i.f{background:var(--primary)}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 4px;border-bottom:1px solid var(--variant);text-align:left}
+footer{max-width:1100px;margin:0 auto;padding:0 24px 48px;color:var(--muted);font-size:13px}
+code{background:var(--variant);border-radius:6px;padding:1px 6px}
+</style></head><body>
+<header><h1>MCQ Tracker — Practice · Review · Dashboard</h1>
+<p>Tokens: primary <code>#3342CC</code> · paper <code>#FBF8F2</code> · 4/8pt · 48dp targets. Mirrors <code>ui/tokens/Color.kt</code> (+ dark: <code>#BEC2FF/#131318</code>). No gradients, no Inter default. Dark mode follows system.</p></header>
+<div class="swatches" aria-label="token swatches">
+<span class="sw"><i style="background:#3342CC"></i>primary #3342CC</span>
+<span class="sw"><i style="background:#DEE0FF"></i>container #DEE0FF</span>
+<span class="sw"><i style="background:#FBF8F2"></i>paper #FBF8F2</span>
+<span class="sw"><i style="background:#1A1B21"></i>ink #1A1B21</span>
+<span class="sw"><i style="background:#1B7A3D"></i>success #1B7A3D</span>
+<span class="sw"><i style="background:#B3261E"></i>error #B3261E</span>
+</div>
+<div class="grid">
+<section class="card"><div class="tabs"><span class="tab">Passage</span><span class="tab on">Question</span></div>
+<h3>Q12 · Photosynthesis</h3><p style="color:var(--muted)">Stroma pH rises to 8 during light reactions. Which carrier is directly affected?</p>
+<div class="choice">A · NADP+ reductase</div><div class="choice">B · ATP synthase gradient</div><div class="choice">C · Plastocyanin</div>
+<p>Confidence: <span class="chip">1</span><span class="chip">2</span><span class="chip" style="background:var(--primary);color:var(--on-primary)">4</span><span class="chip">5</span></p>
+<button class="btn">Submit · 02:14 ⏸</button></section>
+<section class="card"><div class="tabs"><span class="tab on">Review</span><span class="tab">Passage</span></div>
+<h3>Q12 · Correct ✓</h3>
+<div class="choice correct">B · ATP synthase gradient — your pick ✓</div>
+<div class="choice">A · NADP+ reductase</div>
+<div class="card" style="background:var(--surface)"><b>Explanation</b><p>Higher stromal pH steepens H+ gradient used by ATP synthase. Next review: <span class="chip">in 3d</span></p></div>
+<p><span class="chip">Again</span><span class="chip">Hard</span><span class="chip">Good</span><span class="chip">Easy</span></p></section>
+<section class="card"><h3>At a glance</h3><p>Grades 82% · Health ok · Due 14 · Readiness 68%</p>
+<div class="bar"><i style="width:68%"></i></div><p style="margin-top:16px"><b>Heatmap (7d)</b></p><div class="dots"><i class="f"></i><i class="f"></i><i></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i class="f"></i><i class="f"></i></div>
+<table><tr><th>Skill</th><th>Acc</th><th>Time</th><th></th></tr><tr><td>reasoning</td><td>61%</td><td>1:48</td><td>↓ Practice</td></tr><tr><td>recall</td><td>88%</td><td>0:42</td><td>↑</td></tr></table>
+<button class="btn" style="margin-top:12px">Practice weakest skill</button></section>
+</div>
+<footer>Starter only — Practice/Review/Dashboard static examples. Compose mapping: <code>ui/mapping/PracticeReviewMapping.md</code>. Skills: <code>.agents/skills/visual-redesign, no-ai-slop, ui-ux-kit, android-layout-foundation</code>.</footer>
+</body></html>
