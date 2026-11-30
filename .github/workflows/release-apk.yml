@@ -5,17 +5,17 @@ name: Build and release APK
 #   https://github.com/<owner>/<repo>/releases/latest/download/mcq-tracker-debug.apk
 #
 # Runs on every push to main (release tag taken from versionName in
-# app/build.gradle.kts, e.g. v0.1.0), on a v* tag push, or manually from the
+# app/build.gradle.kts, e.g. 0.1.0), on a numeric tag push, or manually from the
 # Actions tab. If the release for that tag already exists, the APK is replaced.
 
 on:
   push:
     branches: [main]
-    tags: ["v*"]
+    tags: ["[0-9]*"]
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (leave empty to use versionName, e.g. v0.1.0)"
+        description: "Release tag (leave empty to use versionName, e.g. 0.1.0)"
         required: false
         default: ""
 
@@ -60,7 +60,7 @@ jobs:
           elif [ -n "${INPUT_TAG:-}" ]; then
             tag="$INPUT_TAG"
           else
-            tag="v$version"
+            tag="$version"
           fi
           cp app/build/outputs/apk/debug/app-debug.apk mcq-tracker-debug.apk
           ls -l mcq-tracker-debug.apk
