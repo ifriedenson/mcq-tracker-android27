@@ -1,23 +1,30 @@
 name: Build and release APK
 
-# Runs when you push a version tag (v0.1.0, v0.2.0, ...) or when you start it
-# manually from the Actions tab. Each run publishes a GitHub release with the
-# APK attached, so the "latest release" download link always serves the newest
-# build: https://github.com/<owner>/<repo>/releases/latest/download/mcq-tracker-debug.apk
+# Builds the debug APK and publishes it on a GitHub release, so the download
+# link never changes:
+#   https://github.com/<owner>/<repo>/releases/latest/download/mcq-tracker-debug.apk
+#
+# Runs on every push to main (release tag taken from versionName in
+# app/build.gradle.kts, e.g. v0.1.0), on a v* tag push, or manually from the
+# Actions tab. If the release for that tag already exists, the APK is replaced.
 
 on:
   push:
-    tags:
-      - "v*"
+    branches: [main]
+    tags: ["v*"]
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag, e.g. v0.1.0 (created at the current commit if it does not exist)"
-        required: true
-        default: "v0.1.0"
+        description: "Release tag (leave empty to use versionName, e.g. v0.1.0)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
+
+concurrency:
+  group: release-apk
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -42,14 +49,22 @@ jobs:
 
       - name: Collect APK
         id: apk
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
-          tag="${{ inputs.tag || github.ref_name }}"
-          out="mcq-tracker-debug.apk"
-          cp app/build/outputs/apk/debug/app-debug.apk "$out"
-          ls -l "$out"
+          version=$(sed -n 's/.*versionName *= *"\([^"]*\)".*/\1/p' app/build.gradle.kts)
+          version=${version:-0.0.0}
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            tag="$GITHUB_REF_NAME"
+          elif [ -n "${INPUT_TAG:-}" ]; then
+            tag="$INPUT_TAG"
+          else
+            tag="v$version"
+          fi
+          cp app/build/outputs/apk/debug/app-debug.apk mcq-tracker-debug.apk
+          ls -l mcq-tracker-debug.apk
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "file=$out" >> "$GITHUB_OUTPUT"
 
       - name: Publish release with APK
         env:
@@ -57,11 +72,11 @@ jobs:
         run: |
           set -euo pipefail
           tag="${{ steps.apk.outputs.tag }}"
-          file="${{ steps.apk.outputs.file }}"
           if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" "$file" --clobber
+            gh release upload "$tag" mcq-tracker-debug.apk --clobber
           else
-            gh release create "$tag" "$file" \
+            gh release create "$tag" mcq-tracker-debug.apk \
+              --target "${{ github.sha }}" \
               --title "MCQ Tracker $tag" \
               --notes "Debug APK for Android 8.0+. Built from ${{ github.sha }} by GitHub Actions." \
               --latest
