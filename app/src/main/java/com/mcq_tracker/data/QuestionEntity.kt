@@ -39,6 +39,7 @@ data class QuestionEntity(
     val tolerance: Double? = null,
     val toleranceType: String = "",
     val units: String = "",
+    val targetSeconds: Int = 0, // the note's target_seconds, 0 when unset
     val sigFigs: Int? = null,
     val sigFigsMode: String = "",
     val explanation: String = "",
@@ -52,6 +53,8 @@ data class QuestionEntity(
     val lastAnswer: String = "",
     val lastConfidence: Int? = null,
     val lastErrorType: String = "",
+    val skipCount: Int = 0,
+    val lastSkipped: String? = null,
     val result: String = "", // correct|incorrect
     val flagged: Boolean = false,
     val needsFixing: Boolean = false,

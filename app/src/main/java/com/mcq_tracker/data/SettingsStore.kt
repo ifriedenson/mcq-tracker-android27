@@ -1,0 +1,65 @@
+package com.mcq_tracker.data
+
+import android.content.Context
+import com.mcq_tracker.domain.AppSettings
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/** Settings survive restarts and are read by the engine on every session. */
+class SettingsStore(context: Context) {
+    private val prefs = context.applicationContext.getSharedPreferences("mcq-settings", Context.MODE_PRIVATE)
+    private val state = MutableStateFlow(read())
+    val settings: StateFlow<AppSettings> = state.asStateFlow()
+
+    fun save(next: AppSettings) {
+        prefs.edit()
+            .putString(KEY_INTERVALS, next.intervals.joinToString(","))
+            .putString(KEY_LABELS, next.confidenceLabels.joinToString(","))
+            .putInt(KEY_CAP, next.dailyCap)
+            .putInt(KEY_TARGET, next.targetSeconds)
+            .apply()
+        state.value = next
+    }
+
+    fun reset(): AppSettings {
+        val defaults = AppSettings()
+        prefs.edit().clear().apply()
+        state.value = defaults
+        return defaults
+    }
+
+    private fun read(): AppSettings = AppSettings.fromStored(
+        intervals = prefs.getString(KEY_INTERVALS, null),
+        labels = prefs.getString(KEY_LABELS, null),
+        cap = prefs.getInt(KEY_CAP, 0),
+        target = prefs.getInt(KEY_TARGET, 0)
+    )
+
+    private companion object {
+        const val KEY_INTERVALS = "intervals"
+        const val KEY_LABELS = "confidenceLabels"
+        const val KEY_CAP = "dailyCap"
+        const val KEY_TARGET = "targetSeconds"
+    }
+}
+
+/** The one in-flight practice session, so a restart can pick it back up. */
+class SessionStore(context: Context) {
+    private val prefs = context.applicationContext.getSharedPreferences("mcq-session", Context.MODE_PRIVATE)
+
+    fun load(): String? = prefs.getString(KEY, null)
+
+    /** Written from the UI thread and from `onCleared`, so commit synchronously. */
+    fun save(packed: String) {
+        prefs.edit().putString(KEY, packed).commit()
+    }
+
+    fun clear() {
+        prefs.edit().remove(KEY).commit()
+    }
+
+    private companion object {
+        const val KEY = "saved"
+    }
+}

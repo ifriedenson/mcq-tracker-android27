@@ -158,6 +158,8 @@ object ObsidianParser {
             tolerance = note.text("tolerance").toDoubleOrNull(),
             toleranceType = note.text("tolerance_type").ifEmpty { note.text("toleranceType") },
             units = answerUnit,
+            targetSeconds = (note.text("target_seconds").ifEmpty { note.text("targetSeconds") })
+                .toDoubleOrNull()?.toInt()?.coerceAtLeast(0) ?: 0,
             sigFigs = note.text("sig_figs").toDoubleOrNull()?.toInt(),
             sigFigsMode = note.text("sig_figs_mode").ifEmpty { note.text("sigFigsMode") },
             explanation = rationale(note.sections.answer).ifEmpty { note.sections.notes },

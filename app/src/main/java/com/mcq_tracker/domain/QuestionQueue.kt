@@ -58,17 +58,25 @@ object QuestionQueue {
         if (question.attempts <= 0) null
         else minOf(question.correctCount, question.attempts).toDouble() / question.attempts
 
+    /**
+     * Builds one session. `dailyCap` is the plugin's due-queue cap
+     * (`src/due-queue.js:91-93`, 0 = no cap): due overflow stays due but is
+     * held for another day instead of entering the session.
+     */
     fun build(
         questions: List<QuestionEntity>,
         mode: SessionMode,
         today: String,
         limit: Int,
-        skill: String? = null
+        skill: String? = null,
+        dailyCap: Int = 0
     ): List<QuestionEntity> {
+        val cap = dailyCap.coerceAtLeast(0)
         val pool = questions.filter { isStudyable(it, today) }
         val ordered = when (mode) {
             SessionMode.DUE -> pool.filter { isDue(it, today) }
                 .sortedWith(compareBy<QuestionEntity> { it.nextReview ?: "" }.thenBy { it.id })
+                .let { if (cap > 0) it.take(cap) else it }
             SessionMode.NEW -> pool.filter { isNew(it) }.sortedBy { it.id }
             SessionMode.FLAGGED -> pool.filter { it.flagged }.sortedBy { it.id }
             SessionMode.WEAK -> {
@@ -76,12 +84,20 @@ object QuestionQueue {
                 pool.filter { (it.skill.ifBlank { "Unspecified" }) == target }
                     .sortedWith(compareByDescending<QuestionEntity> { weight(it, today) }.thenBy { it.id })
             }
-            SessionMode.MIXED -> pool.sortedWith(
-                compareByDescending<QuestionEntity> { weight(it, today) }
-                    .thenBy { it.nextReview ?: "9999-12-31" }
-                    .thenBy { it.attempts }
-                    .thenBy { it.id }
-            )
+            SessionMode.MIXED -> {
+                val due = pool.filter { isDue(it, today) }
+                    .sortedWith(compareBy<QuestionEntity> { it.nextReview ?: "" }.thenBy { it.id })
+                    .let { if (cap > 0) it.take(cap) else it }
+                // Due overflow is held, never slipped back in as a "new" item.
+                val rest = pool.filter { !isDue(it, today) }
+                    .sortedWith(
+                        compareByDescending<QuestionEntity> { weight(it, today) }
+                            .thenBy { it.nextReview ?: "9999-12-31" }
+                            .thenBy { it.attempts }
+                            .thenBy { it.id }
+                    )
+                due + rest
+            }
             SessionMode.CRAM -> pool.sortedWith(
                 compareBy<QuestionEntity> { accuracy(it) ?: 0.5 }
                     .thenByDescending { weight(it, today) }

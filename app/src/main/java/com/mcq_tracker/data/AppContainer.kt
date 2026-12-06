@@ -3,10 +3,16 @@ package com.mcq_tracker.data
 import android.content.Context
 import androidx.room.Room
 
-/** Builds the app's single database and repository. */
+/** Builds the app's single database, repository, settings and session store. */
 object AppContainer {
     @Volatile
     private var repository: McqRepository? = null
+
+    @Volatile
+    private var settings: SettingsStore? = null
+
+    @Volatile
+    private var session: SessionStore? = null
 
     fun repository(context: Context): McqRepository {
         return repository ?: synchronized(this) {
@@ -15,8 +21,23 @@ object AppContainer {
                     context.applicationContext,
                     McqDatabase::class.java,
                     "mcq-tracker.db"
-                ).build().questionDao()
+                )
+                    .addMigrations(McqDatabase.MIGRATION_1_2)
+                    .build()
+                    .questionDao()
             ).also { repository = it }
+        }
+    }
+
+    fun settings(context: Context): SettingsStore {
+        return settings ?: synchronized(this) {
+            settings ?: SettingsStore(context).also { settings = it }
+        }
+    }
+
+    fun session(context: Context): SessionStore {
+        return session ?: synchronized(this) {
+            session ?: SessionStore(context).also { session = it }
         }
     }
 }

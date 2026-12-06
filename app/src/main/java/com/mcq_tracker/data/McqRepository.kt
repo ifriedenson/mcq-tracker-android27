@@ -50,6 +50,8 @@ class McqRepository(private val dao: QuestionDao) {
                     lastAnswer = existing.lastAnswer,
                     lastConfidence = existing.lastConfidence,
                     lastErrorType = existing.lastErrorType,
+                    skipCount = existing.skipCount,
+                    lastSkipped = existing.lastSkipped,
                     result = existing.result,
                     flagged = existing.flagged,
                     needsFixing = existing.needsFixing,
@@ -80,9 +82,10 @@ class McqRepository(private val dao: QuestionDao) {
         confidence: Int,
         seconds: Int,
         chosen: String,
-        now: LocalDateTime = LocalDateTime.now()
+        now: LocalDateTime = LocalDateTime.now(),
+        intervals: List<Int> = Scheduler.DEFAULT_INTERVALS
     ): QuestionEntity {
-        val updated = Scheduler.apply(question, correct, confidence, seconds, chosen, now)
+        val updated = Scheduler.apply(question, correct, confidence, seconds, chosen, now, intervals)
         dao.upsert(updated)
         dao.insertAttempt(
             AttemptEntity(
@@ -94,6 +97,16 @@ class McqRepository(private val dao: QuestionDao) {
                 createdAt = System.currentTimeMillis()
             )
         )
+        return updated
+    }
+
+    /**
+     * A skip is not an attempt: counters stay, one skipped history row is
+     * logged and the review is pulled forward (`src/notes.js:451`).
+     */
+    suspend fun skip(question: QuestionEntity, now: LocalDateTime = LocalDateTime.now()): QuestionEntity {
+        val updated = Scheduler.skip(question, now)
+        dao.upsert(updated)
         return updated
     }
 

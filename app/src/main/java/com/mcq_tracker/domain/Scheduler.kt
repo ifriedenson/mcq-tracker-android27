@@ -33,6 +33,27 @@ object Scheduler {
     }
 
     /**
+     * Port of `applySkip` (`src/notes.js:451-466`): a deliberate "don't know"
+     * is not a wrong answer. Counters and streak are untouched, a skipped row
+     * is logged, the skip counter grows, and the review is pulled forward to
+     * tomorrow when it was later than that.
+     */
+    fun skip(question: QuestionEntity, now: LocalDateTime): QuestionEntity {
+        val stamp = now.format(STAMP)
+        val today = now.toLocalDate().toString()
+        val tomorrow = now.toLocalDate().plusDays(1).toString()
+        val current = question.nextReview?.take(10).orEmpty()
+        val next = if (current.isEmpty() || current > tomorrow) tomorrow else current
+        return question.copy(
+            skipCount = question.skipCount + 1,
+            lastSkipped = today,
+            nextReview = next,
+            historyJson = History.append(question.historyJson, History.buildSkipRow(stamp)),
+            updatedAt = System.currentTimeMillis()
+        )
+    }
+
+    /**
      * Applies one graded attempt to a question and returns the updated row:
      * counters, streak, next review, interval, time and the history row.
      */

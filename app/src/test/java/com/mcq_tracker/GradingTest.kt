@@ -120,6 +120,23 @@ class GradingTest {
     }
 
     @Test
+    fun matchingOptionsShuffleExactlyLikeThePluginSeed() {
+        // Expected orders produced by src/matching.js shuffleForSeed.
+        assertEquals(listOf(1, 3, 0, 2), Matching.shuffleForSeed(listOf(0, 1, 2, 3), "osmosis-note"))
+        assertEquals(listOf(1, 3, 2, 0), Matching.shuffleForSeed(listOf(0, 1, 2, 3), "q1"))
+        assertEquals(listOf(3, 1, 2, 0), Matching.shuffleForSeed(listOf(0, 1, 2, 3), "2026-12-06"))
+        assertEquals(listOf(1, 0), Matching.shuffleForSeed(listOf(0, 1), "osmosis-note"))
+        assertEquals(listOf(0, 1), Matching.shuffleForSeed(listOf(0, 1), "anything"))
+    }
+
+    @Test
+    fun shuffleIsStableAndKeepsEveryIndex() {
+        val list = listOf(0, 1, 2, 3, 4)
+        assertEquals(Matching.shuffleForSeed(list, "note"), Matching.shuffleForSeed(list, "note"))
+        assertEquals(list.toSet(), Matching.shuffleForSeed(list, "note").toSet())
+    }
+
+    @Test
     fun choiceSetParsesTheFormsNotesUse() {
         assertEquals(listOf("A", "C"), AnswerTypes.parseChoiceSet("A, C"))
         assertEquals(listOf("A", "C"), AnswerTypes.parseChoiceSet("A/C"))

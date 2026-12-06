@@ -1,6 +1,5 @@
 package com.mcq_tracker.domain
 
-import com.mcq_tracker.data.AttemptEntity
 import com.mcq_tracker.data.QuestionEntity
 import java.time.DayOfWeek
 import java.time.Instant
@@ -16,7 +15,8 @@ data class OverallStats(
     val due: Int,
     val newCount: Int,
     val accuracy: Double?,
-    val readiness: Int
+    val readiness: Int,
+    val heldByCap: Int = 0
 )
 
 data class SkillRow(val skill: String, val attempts: Int, val correct: Int, val accuracy: Double)
@@ -37,7 +37,12 @@ data class HeatWeek(val start: String, val days: List<HeatDay>)
  * the twelve-week Monday-first heatmap.
  */
 object Stats {
-    fun overall(questions: List<QuestionEntity>, today: String, daysLeft: Int? = null): OverallStats {
+    fun overall(
+        questions: List<QuestionEntity>,
+        today: String,
+        daysLeft: Int? = null,
+        dailyCap: Int = 0
+    ): OverallStats {
         val attempts = questions.sumOf { it.attempts }
         val correct = questions.sumOf { minOf(it.correctCount, it.attempts) }
         val due = QuestionQueue.dueCount(questions, today)
@@ -49,7 +54,8 @@ object Stats {
             due = due,
             newCount = QuestionQueue.newCount(questions, today),
             accuracy = if (attempts == 0) null else correct.toDouble() / attempts,
-            readiness = QuestionQueue.readiness(questions, due, daysLeft)
+            readiness = QuestionQueue.readiness(questions, due, daysLeft),
+            heldByCap = if (dailyCap > 0) maxOf(0, due - dailyCap) else 0
         )
     }
 
@@ -72,17 +78,21 @@ object Stats {
         return rows.firstOrNull { it.attempts >= 2 } ?: rows.firstOrNull()
     }
 
-    /** Twelve Monday-first weeks ending with the current week. */
-    fun heatmap(attempts: List<AttemptEntity>, today: LocalDate, weeks: Int = 12): List<HeatWeek> {
+    /**
+     * Twelve Monday-first weeks ending with the current week, counting history
+     * rows exactly as `activityByDay` does in the plugin: a skipped row is
+     * activity too. Minutes come from logged study sessions in the plugin, so
+     * they stay at zero here until sessions are ported.
+     */
+    fun heatmap(questions: List<QuestionEntity>, today: LocalDate, weeks: Int = 12): List<HeatWeek> {
         val count = weeks.coerceIn(1, 26)
-        val activity = HashMap<String, Pair<Int, Int>>() // attempts to seconds
-        for (attempt in attempts) {
-            val day = Instant.ofEpochMilli(attempt.createdAt)
-                .atZone(ZoneId.systemDefault())
-                .toLocalDate()
-                .toString()
-            val current = activity[day] ?: (0 to 0)
-            activity[day] = (current.first + 1) to (current.second + maxOf(0, attempt.elapsedSec))
+        val activity = HashMap<String, Int>()
+        for (question in questions) {
+            for (row in History.parse(question.historyJson)) {
+                val day = row.whenText.take(10)
+                if (day.length < 10) continue
+                activity[day] = (activity[day] ?: 0) + 1
+            }
         }
         val todayText = today.toString()
         val first = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
@@ -93,8 +103,8 @@ object Stats {
             val days = ArrayList<HeatDay>()
             for (d in 0 until 7) {
                 val date = start.plusDays(d.toLong()).toString()
-                val (attemptCount, seconds) = activity[date] ?: (0 to 0)
-                val minutes = seconds / 60
+                val attemptCount = activity[date] ?: 0
+                val minutes = 0
                 days.add(
                     HeatDay(
                         date = date,

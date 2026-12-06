@@ -41,6 +41,35 @@ object Matching {
         return out
     }
 
+    /** FNV-1a 32-bit, as `seedValue` in `src/matching.js:50-57`. */
+    fun seedValue(seed: String): Int {
+        var h = 2166136261L.toInt()
+        for (ch in seed) {
+            h = h xor ch.code
+            h *= 16777619
+        }
+        return h
+    }
+
+    /**
+     * Port of `shuffleForSeed` (`src/matching.js:60-75`): a stable xorshift
+     * shuffle, so a re-render or a restart keeps the same option order.
+     */
+    fun shuffleForSeed(list: List<Int>, seed: String): List<Int> {
+        val arr = list.toMutableList()
+        var h = seedValue(seed).takeIf { it != 0 } ?: 1
+        for (i in arr.size - 1 downTo 1) {
+            h = h xor (h shl 13)
+            h = h xor (h ushr 17)
+            h = h xor (h shl 5)
+            val j = ((h.toLong() and 0xFFFFFFFFL) % (i + 1)).toInt()
+            val swap = arr[i]
+            arr[i] = arr[j]
+            arr[j] = swap
+        }
+        return arr
+    }
+
     /** Reads `[2,0,1]`; a missing or malformed pick becomes -1. */
     fun parsePicks(value: String): List<Int> {
         val text = value.trim()

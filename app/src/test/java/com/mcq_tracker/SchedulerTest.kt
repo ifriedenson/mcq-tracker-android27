@@ -71,6 +71,37 @@ class SchedulerTest {
     }
 
     @Test
+    fun skipLogsWithoutTouchingCountersAndPullsReviewForward() {
+        val question = QuestionEntity(
+            id = "q1",
+            attempts = 4,
+            correctCount = 3,
+            streak = 2,
+            nextReview = "2027-01-01"
+        )
+        val updated = Scheduler.skip(question, now)
+        assertEquals(4, updated.attempts)
+        assertEquals(3, updated.correctCount)
+        assertEquals(2, updated.streak)
+        assertEquals(1, updated.skipCount)
+        assertEquals("2026-12-06", updated.lastSkipped)
+        assertEquals("2026-12-07", updated.nextReview)
+
+        val rows = History.parse(updated.historyJson)
+        assertEquals(1, rows.size)
+        assertEquals("skipped", rows[0].result)
+        assertEquals(0, rows[0].seconds)
+    }
+
+    @Test
+    fun skipKeepsARecentReviewDate() {
+        val question = QuestionEntity(id = "q1", nextReview = "2026-12-06")
+        assertEquals("2026-12-06", Scheduler.skip(question, now).nextReview)
+        val neverScheduled = QuestionEntity(id = "q2")
+        assertEquals("2026-12-07", Scheduler.skip(neverScheduled, now).nextReview)
+    }
+
+    @Test
     fun missesAreMarkedForRepair() {
         val question = QuestionEntity(id = "q1")
         val updated = Scheduler.apply(question, false, 2, 10, "C", now)

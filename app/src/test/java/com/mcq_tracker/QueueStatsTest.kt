@@ -1,6 +1,5 @@
 package com.mcq_tracker
 
-import com.mcq_tracker.data.AttemptEntity
 import com.mcq_tracker.data.QuestionEntity
 import com.mcq_tracker.domain.QuestionQueue
 import com.mcq_tracker.domain.SessionMode
@@ -11,7 +10,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
-import java.time.ZoneId
 
 class QueueStatsTest {
     private val today = "2026-12-06"
@@ -123,19 +121,37 @@ class QueueStatsTest {
     }
 
     @Test
-    fun heatmapBuildsTwelveMondayFirstWeeksFromAttempts() {
-        val todayDate = LocalDate.of(2026, 12, 6)
-        val now = todayDate.atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        val weeks = Stats.heatmap(
-            listOf(AttemptEntity(questionId = "a", correct = true, elapsedSec = 120, createdAt = now)),
-            todayDate
+    fun heatmapCountsHistoryRowsIncludingSkips() {
+        val question = QuestionEntity(
+            id = "a",
+            attempts = 1,
+            historyJson = "2026-12-06T10:00:00|correct|120|B|3||\n2026-12-06T10:05:00|skipped|0||||"
         )
+        val weeks = Stats.heatmap(listOf(question), LocalDate.of(2026, 12, 6))
         assertEquals(12, weeks.size)
         assertEquals("2026-09-14", weeks.first().start)
         val todayRow = weeks.last().days.first { it.date == "2026-12-06" }
-        assertEquals(1, todayRow.attempts)
-        assertEquals(2, todayRow.minutes)
+        assertEquals(2, todayRow.attempts)
+        // Minutes come from logged sessions in the plugin, not from attempts.
+        assertEquals(0, todayRow.minutes)
         assertEquals(1, todayRow.level)
+    }
+
+    @Test
+    fun dailyCapHoldsDueOverflowOutOfTheQueue() {
+        val due = (1..5).map { QuestionEntity(id = "d$it", attempts = 1, nextReview = "2026-12-01") }
+        val fresh = QuestionEntity(id = "new")
+
+        val capped = QuestionQueue.build(due + fresh, SessionMode.MIXED, today, 10, dailyCap = 2)
+        assertEquals(listOf("d1", "d2", "new"), capped.map { it.id })
+
+        val dueOnly = QuestionQueue.build(due, SessionMode.DUE, today, 50, null, 2)
+        assertEquals(listOf("d1", "d2"), dueOnly.map { it.id })
+
+        val overall = Stats.overall(due, today, dailyCap = 2)
+        assertEquals(5, overall.due)
+        assertEquals(3, overall.heldByCap)
+        assertEquals(0, Stats.overall(due, today, dailyCap = 0).heldByCap)
     }
 
     @Test

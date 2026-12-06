@@ -32,6 +32,9 @@ object History {
         return "$nowText|${if (correct) "correct" else "incorrect"}|$seconds|$chosen|$confidence||$attemptId"
     }
 
+    /** `applySkip`'s row: `when|skipped|0||||id` (`src/notes.js:456`). */
+    fun buildSkipRow(nowText: String, attemptId: String = ""): String = "$nowText|skipped|0||||$attemptId"
+
     fun parse(history: String): List<Row> =
         history.split("\n").filter { it.isNotBlank() }.mapNotNull { line ->
             val parts = line.split("|")

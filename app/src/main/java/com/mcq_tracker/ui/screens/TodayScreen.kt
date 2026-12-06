@@ -10,13 +10,18 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mcq_tracker.domain.SessionMode
@@ -28,13 +33,16 @@ import kotlin.math.roundToInt
 
 /**
  * Obsidian parity: Today = the live due/new counts, readiness, the 5-minute
- * quick session, mixed review, the weakest skill and the import entry point.
+ * quick session (due pool when anything is due, else the whole pool), mixed
+ * review, the weakest skill, settings and the import entry point.
  */
 @Composable
 fun TodayScreen(
     state: TrackerState,
     onStart: (SessionMode, Int, Int?, String?) -> Unit,
-    onImport: () -> Unit
+    onQuickStart: (Int?, Int?) -> Unit,
+    onImport: () -> Unit,
+    onSettings: () -> Unit
 ) {
     val overall = state.overall
     Column(
@@ -43,8 +51,15 @@ fun TodayScreen(
             .padding(McqSpacing.s16),
         verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
     ) {
-        Text("Today", style = MaterialTheme.typography.displayLarge)
-        Text(state.today, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.outline)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Today", style = MaterialTheme.typography.displayLarge)
+                Text(state.today, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.outline)
+            }
+            IconButton(onClick = onSettings) {
+                Icon(Icons.Outlined.Settings, contentDescription = "Settings")
+            }
+        }
 
         if (state.loading) {
             LinearProgressIndicator(progress = { 0f }, modifier = Modifier.fillMaxWidth())
@@ -80,7 +95,7 @@ fun TodayScreen(
                 StatTile("New", overall.newCount.toString())
                 StatTile("Questions", overall.total.toString())
             }
-            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Readiness", style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.weight(1f))
                 Text("${overall.readiness}%", style = MaterialTheme.typography.titleMedium)
@@ -95,10 +110,17 @@ fun TodayScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.outline
             )
+            if (overall.heldByCap > 0) {
+                Text(
+                    "${overall.heldByCap} due held back by the daily cap; still due, waiting for another day.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
+            }
         }
 
         Button(
-            onClick = { onStart(SessionMode.MIXED, 50, 5, null) },
+            onClick = { onQuickStart(5, null) },
             modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
         ) { Text("Start 5 minutes") }
         OutlinedButton(

@@ -4,15 +4,22 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mcq_tracker.data.McqRepository
 import com.mcq_tracker.data.QuestionEntity
+import com.mcq_tracker.data.SessionStore
+import com.mcq_tracker.data.SettingsStore
+import com.mcq_tracker.domain.AppSettings
 import com.mcq_tracker.domain.GradedAnswer
 import com.mcq_tracker.domain.Matching
 import com.mcq_tracker.domain.NumericGrading
 import com.mcq_tracker.domain.QuestionMode
 import com.mcq_tracker.domain.QuestionQueue
+import com.mcq_tracker.domain.QuickPractice
 import com.mcq_tracker.domain.Scheduler
 import com.mcq_tracker.domain.SessionMode
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -30,63 +37,194 @@ data class SessionState(
     val pendingChosen: String = "",
     val pendingConfidence: Int = 0,
     val remainingSec: Int? = null,
+    val elapsedSec: Int = 0,
     val paused: Boolean = false,
     val answered: Int = 0,
     val correctCount: Int = 0,
     val nextReview: String? = null,
     val finished: Boolean = false,
-    val empty: Boolean = false
+    val empty: Boolean = false,
+    val settings: AppSettings = AppSettings(),
+    val notice: String? = null
 ) {
     val total: Int get() = questions.size
+
+    /** The note's own target wins; the saved default fills in when it has none. */
+    val targetSeconds: Int
+        get() = current?.targetSeconds?.takeIf { it > 0 } ?: settings.targetSeconds
 }
 
-class SessionViewModel(private val repo: McqRepository) : ViewModel() {
-    private val _state = kotlinx.coroutines.flow.MutableStateFlow(SessionState())
-    val state: kotlinx.coroutines.flow.StateFlow<SessionState> = _state
+/**
+ * The practice session: queue, one graded attempt at a time, the plugin's
+ * per-question clock, skips, and a session packed into preferences so the app
+ * can pick it back up after a restart (`src/practice-view.js:165-190`).
+ */
+class SessionViewModel(
+    private val repo: McqRepository,
+    private val settingsStore: SettingsStore,
+    private val sessionStore: SessionStore
+) : ViewModel() {
+    private val _state = MutableStateFlow(SessionState(settings = settingsStore.settings.value))
+    val state: StateFlow<SessionState> = _state
 
-    private var timer: Job? = null
-    private var questionStartedAt: Long = System.currentTimeMillis()
+    private var ticker: Job? = null
+    private var startedAt: Long = 0L
+    private var minutes: Int? = null
+    private var limit: Int = 0
+    private var skill: String? = null
 
-    fun start(mode: SessionMode, limit: Int, minutes: Int? = null, skill: String? = null) {
-        timer?.cancel()
+    init {
         viewModelScope.launch {
-            _state.value = SessionState(loading = true, mode = mode, label = labelFor(mode))
-            val all = repo.all()
+            settingsStore.settings.collect { saved ->
+                _state.value = _state.value.copy(settings = saved)
+            }
+        }
+        restore()
+    }
+
+    /** Due pool when anything is due, else the whole studyable pool (Today hero). */
+    fun startQuick(minutes: Int?, count: Int?) {
+        ticker?.cancel()
+        viewModelScope.launch {
+            val settings = settingsStore.settings.value
             val today = LocalDate.now().toString()
-            val queue = QuestionQueue.build(all, mode, today, limit, skill)
+            val all = repo.all()
+            val pool = QuickPractice.pool(all, today)
+            val wanted = count ?: 50
+            val queue = QuestionQueue.build(all, pool.mode, today, wanted, null, settings.dailyCap)
             if (queue.isEmpty()) {
-                _state.value = SessionState(mode = mode, label = labelFor(mode), empty = true, finished = true)
+                _state.value = SessionState(
+                    mode = pool.mode,
+                    label = pool.label,
+                    empty = true,
+                    finished = true,
+                    settings = settings
+                )
                 return@launch
             }
-            _state.value = SessionState(
-                mode = mode,
-                label = labelFor(mode),
-                questions = queue,
-                index = 0,
-                current = queue.first(),
-                remainingSec = minutes?.times(60)
-            )
-            questionStartedAt = System.currentTimeMillis()
-            if (minutes != null) beginTimer(minutes * 60)
+            begin(queue, pool.mode, pool.label, wanted, minutes, null, settings)
         }
     }
 
-    private fun beginTimer(seconds: Int) {
-        timer?.cancel()
-        timer = viewModelScope.launch {
-            var left = seconds
-            while (left > 0 && isActive) {
-                delay(1_000)
-                if (_state.value.paused) continue
-                left -= 1
-                _state.value = _state.value.copy(remainingSec = left)
+    fun start(mode: SessionMode, limit: Int, minutes: Int? = null, skill: String? = null) {
+        ticker?.cancel()
+        viewModelScope.launch {
+            val settings = settingsStore.settings.value
+            _state.value = SessionState(
+                loading = true,
+                mode = mode,
+                label = labelFor(mode),
+                settings = settings
+            )
+            val today = LocalDate.now().toString()
+            val queue = QuestionQueue.build(repo.all(), mode, today, limit, skill, settings.dailyCap)
+            if (queue.isEmpty()) {
+                _state.value = SessionState(
+                    mode = mode,
+                    label = labelFor(mode),
+                    empty = true,
+                    finished = true,
+                    settings = settings
+                )
+                return@launch
             }
-            if (left <= 0) finish()
+            begin(queue, mode, labelFor(mode), limit, minutes, skill, settings)
+        }
+    }
+
+    private fun begin(
+        questions: List<QuestionEntity>,
+        mode: SessionMode,
+        label: String,
+        limit: Int,
+        minutes: Int?,
+        skill: String?,
+        settings: AppSettings,
+        notice: String? = null
+    ) {
+        this.minutes = minutes
+        this.limit = limit
+        this.skill = skill
+        this.startedAt = System.currentTimeMillis()
+        _state.value = SessionState(
+            mode = mode,
+            label = label,
+            questions = questions,
+            index = 0,
+            current = questions.first(),
+            remainingSec = minutes?.times(60),
+            settings = settings,
+            notice = notice
+        )
+        startTicker()
+        persist()
+    }
+
+    /**
+     * Restores the packed session on launch. A timed session that ran out while
+     * the app was closed is dropped with the plugin's wording; a counted one
+     * waits indefinitely.
+     */
+    private fun restore() {
+        val restored = QuickPractice.unpack(sessionStore.load()) ?: return
+        if (restored.expired) {
+            sessionStore.clear()
+            _state.value = _state.value.copy(
+                notice = "Your Quick Practice time ran out while the app was closed."
+            )
+            return
+        }
+        viewModelScope.launch {
+            val all = repo.all().associateBy { it.id }
+            val questions = restored.session.ids.mapNotNull { all[it] }
+            if (questions.size != restored.session.ids.size || questions.isEmpty()) {
+                sessionStore.clear()
+                return@launch
+            }
+            if (_state.value.mode != null || _state.value.finished) return@launch
+            val index = restored.session.index.coerceIn(questions.indices)
+            this@SessionViewModel.minutes = restored.session.minutes
+            this@SessionViewModel.limit = restored.session.limit
+            this@SessionViewModel.startedAt = restored.session.startedAt
+            _state.value = SessionState(
+                mode = restored.session.mode,
+                label = restored.session.label,
+                questions = questions,
+                index = index,
+                current = questions[index],
+                remainingSec = restored.session.remainingSec,
+                paused = restored.session.paused,
+                settings = settingsStore.settings.value,
+                notice = "Picked Quick Practice back up."
+            )
+            startTicker()
+        }
+    }
+
+    private fun startTicker() {
+        ticker?.cancel()
+        ticker = viewModelScope.launch {
+            while (isActive) {
+                delay(1_000)
+                val current = _state.value
+                if (current.paused || current.finished || current.mode == null) continue
+                // The clock stops on a result until the next question starts.
+                if (current.verdict != null || current.awaitingSelfGrade) continue
+                val elapsed = current.elapsedSec + 1
+                val remaining = current.remainingSec?.minus(1)
+                if (remaining != null && remaining <= 0) {
+                    _state.value = current.copy(elapsedSec = elapsed, remainingSec = 0)
+                    finish("Time is up.")
+                    return@launch
+                }
+                _state.value = current.copy(elapsedSec = elapsed, remainingSec = remaining)
+            }
         }
     }
 
     fun togglePause() {
         _state.value = _state.value.copy(paused = !_state.value.paused)
+        persist()
     }
 
     fun toggleFlag() {
@@ -142,40 +280,64 @@ class SessionViewModel(private val repo: McqRepository) : ViewModel() {
         )
     }
 
+    /** A deliberate "don't know": counters stay, the skip is logged, review moves. */
+    fun skip() {
+        val current = _state.value
+        val q = current.current ?: return
+        if (current.verdict != null || current.awaitingSelfGrade) return
+        viewModelScope.launch {
+            val updated = repo.skip(q, LocalDateTime.now())
+            val questions = _state.value.questions.map { if (it.id == updated.id) updated else it }
+            advance(questions)
+        }
+    }
+
     fun next() {
         val current = _state.value
         if (current.verdict == null && !current.awaitingSelfGrade) return
+        advance(current.questions)
+    }
+
+    private fun advance(questions: List<QuestionEntity>) {
+        val current = _state.value
         val nextIndex = current.index + 1
-        if (nextIndex >= current.questions.size) {
+        if (nextIndex >= questions.size) {
             finish()
             return
         }
         _state.value = current.copy(
+            questions = questions,
             index = nextIndex,
-            current = current.questions[nextIndex],
+            current = questions[nextIndex],
             verdict = null,
             awaitingSelfGrade = false,
             pendingChosen = "",
             pendingConfidence = 0,
-            nextReview = null
+            nextReview = null,
+            elapsedSec = 0,
+            paused = false
         )
-        questionStartedAt = System.currentTimeMillis()
+        persist()
     }
 
-    fun finish() {
-        timer?.cancel()
-        _state.value = _state.value.copy(finished = true)
+    fun finish(notice: String? = null) {
+        ticker?.cancel()
+        sessionStore.clear()
+        _state.value = _state.value.copy(finished = true, notice = notice ?: _state.value.notice)
     }
 
     fun exit() {
-        timer?.cancel()
-        _state.value = SessionState()
+        ticker?.cancel()
+        sessionStore.clear()
+        val settings = settingsStore.settings.value
+        _state.value = SessionState(settings = settings)
     }
 
     private fun record(q: QuestionEntity, correct: Boolean, confidence: Int, chosen: String) {
-        val seconds = ((System.currentTimeMillis() - questionStartedAt) / 1000).toInt().coerceAtLeast(1)
+        val seconds = _state.value.elapsedSec.coerceAtLeast(1)
+        val intervals = settingsStore.settings.value.ladder
         viewModelScope.launch {
-            val updated = repo.submit(q, correct, confidence, seconds, chosen, LocalDateTime.now())
+            val updated = repo.submit(q, correct, confidence, seconds, chosen, LocalDateTime.now(), intervals)
             _state.value = _state.value.copy(
                 current = if (_state.value.current?.id == updated.id) updated else _state.value.current,
                 questions = _state.value.questions.map { if (it.id == updated.id) updated else it }
@@ -189,7 +351,7 @@ class SessionViewModel(private val repo: McqRepository) : ViewModel() {
     }
 
     private fun nextReviewFor(q: QuestionEntity, correct: Boolean, confidence: Int): String {
-        val outcome = Scheduler.days(q.streak, correct, confidence, Scheduler.DEFAULT_INTERVALS)
+        val outcome = Scheduler.days(q.streak, correct, confidence, settingsStore.settings.value.ladder)
         return LocalDate.now().plusDays(outcome.nextInDays.toLong()).toString()
     }
 
@@ -202,8 +364,31 @@ class SessionViewModel(private val repo: McqRepository) : ViewModel() {
         SessionMode.CRAM -> "Cram"
     }
 
+    /** Packs the live session so a process death does not lose the run. */
+    private fun persist() {
+        val current = _state.value
+        val mode = current.mode ?: return
+        if (current.finished || current.questions.isEmpty()) return
+        sessionStore.save(
+            QuickPractice.pack(
+                QuickPractice.SavedSession(
+                    ids = current.questions.map { it.id },
+                    index = current.index,
+                    mode = mode,
+                    label = current.label,
+                    minutes = minutes,
+                    limit = limit,
+                    startedAt = startedAt,
+                    remainingSec = current.remainingSec,
+                    paused = current.paused
+                )
+            )
+        )
+    }
+
     override fun onCleared() {
-        timer?.cancel()
+        persist()
+        ticker?.cancel()
         super.onCleared()
     }
 }

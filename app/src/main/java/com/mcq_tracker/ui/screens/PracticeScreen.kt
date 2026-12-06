@@ -1,5 +1,6 @@
 package com.mcq_tracker.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,15 +42,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mcq_tracker.domain.AnswerTypes
 import com.mcq_tracker.domain.GradedAnswer
+import com.mcq_tracker.domain.Matching
 import com.mcq_tracker.domain.QuestionMode
+import com.mcq_tracker.domain.QuickPractice
+import com.mcq_tracker.domain.ResultDetail
+import com.mcq_tracker.domain.ResultDetails
 import com.mcq_tracker.domain.SessionMode
 import com.mcq_tracker.ui.SessionState
-import com.mcq_tracker.ui.components.CONFIDENCE_LABELS
 import com.mcq_tracker.ui.components.ConfidenceRow
 import com.mcq_tracker.ui.components.SectionCard
 import com.mcq_tracker.ui.tokens.McqSpacing
@@ -57,23 +62,25 @@ import kotlin.math.roundToInt
 
 /**
  * Obsidian parity: passage/question tabs, one input per question type, the
- * answer-and-confidence gate, the verdict with its explanation and the next
- * review, and the session summary.
+ * answer-and-confidence gate, skip, the cross-out toggle that brings a choice
+ * back, the verdict with the plugin's per-choice tags and the session summary.
  */
 @Composable
 fun PracticeScreen(
     state: SessionState,
     onStart: (SessionMode, Int, Int?, String?) -> Unit,
+    onQuickStart: (Int?, Int?) -> Unit,
     onSubmit: (String, Int) -> Unit,
     onSelfGrade: (Boolean) -> Unit,
     onNext: () -> Unit,
+    onSkip: () -> Unit,
     onFlag: () -> Unit,
     onPause: () -> Unit,
     onExit: () -> Unit,
     onImport: () -> Unit
 ) {
     when {
-        state.mode == null && !state.finished -> StartPanel(onStart, onImport)
+        state.mode == null && !state.finished -> StartPanel(state, onStart, onQuickStart, onImport)
         state.empty -> EmptyPanel(onStart, onImport, onExit)
         state.finished -> SummaryPanel(state, onStart, onExit)
         else -> ActivePanel(
@@ -81,6 +88,7 @@ fun PracticeScreen(
             onSubmit = onSubmit,
             onSelfGrade = onSelfGrade,
             onNext = onNext,
+            onSkip = onSkip,
             onFlag = onFlag,
             onPause = onPause,
             onExit = onExit
@@ -89,7 +97,15 @@ fun PracticeScreen(
 }
 
 @Composable
-private fun StartPanel(onStart: (SessionMode, Int, Int?, String?) -> Unit, onImport: () -> Unit) {
+private fun StartPanel(
+    state: SessionState,
+    onStart: (SessionMode, Int, Int?, String?) -> Unit,
+    onQuickStart: (Int?, Int?) -> Unit,
+    onImport: () -> Unit
+) {
+    var byTime by remember { mutableStateOf(true) }
+    var minutes by remember { mutableStateOf(5) }
+    var count by remember { mutableStateOf(10) }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(McqSpacing.s16),
         verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
@@ -100,14 +116,50 @@ private fun StartPanel(onStart: (SessionMode, Int, Int?, String?) -> Unit, onImp
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.outline
         )
-        Button(
-            onClick = { onStart(SessionMode.MIXED, 50, 5, null) },
-            modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-        ) { Text("Start 5 minutes") }
+        state.notice?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+        }
+
+        SectionCard("Quick Practice") {
+            Text(
+                "A short session from the due pool, or from everything available when nothing is due.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.outline
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
+                FilterChip(selected = byTime, onClick = { byTime = true }, label = { Text("By time") })
+                FilterChip(selected = !byTime, onClick = { byTime = false }, label = { Text("By count") })
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
+                if (byTime) {
+                    QuickPractice.TIME_OPTIONS.forEach { option ->
+                        FilterChip(
+                            selected = minutes == option,
+                            onClick = { minutes = option },
+                            label = { Text("$option min") }
+                        )
+                    }
+                } else {
+                    QuickPractice.COUNT_OPTIONS.forEach { option ->
+                        FilterChip(
+                            selected = count == option,
+                            onClick = { count = option },
+                            label = { Text("$option") }
+                        )
+                    }
+                }
+            }
+            Button(
+                onClick = { onQuickStart(if (byTime) minutes else null, if (byTime) null else count) },
+                modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+            ) { Text("Start Quick Practice") }
+        }
+
+        Text("Or a fixed set", style = MaterialTheme.typography.labelLarge)
         OutlinedButton(
             onClick = { onStart(SessionMode.MIXED, 10, null, null) },
             modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-        ) { Text("10 questions") }
+        ) { Text("10 mixed questions") }
         OutlinedButton(
             onClick = { onStart(SessionMode.DUE, 50, null, null) },
             modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
@@ -164,6 +216,9 @@ private fun SummaryPanel(
         verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
     ) {
         Text("Session complete", style = MaterialTheme.typography.displayLarge)
+        state.notice?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+        }
         SectionCard(state.label.ifBlank { "Session" }) {
             Text(
                 "${state.answered} answered · ${state.correctCount} correct",
@@ -192,6 +247,7 @@ private fun ActivePanel(
     onSubmit: (String, Int) -> Unit,
     onSelfGrade: (Boolean) -> Unit,
     onNext: () -> Unit,
+    onSkip: () -> Unit,
     onFlag: () -> Unit,
     onPause: () -> Unit,
     onExit: () -> Unit
@@ -200,10 +256,14 @@ private fun ActivePanel(
     var picked by remember(q.id) { mutableStateOf(emptySet<String>()) }
     var typed by remember(q.id) { mutableStateOf("") }
     var picks by remember(q.id) { mutableStateOf(emptyMap<Int, Int>()) }
+    var crossed by remember(q.id) { mutableStateOf(emptySet<String>()) }
     var confidence by remember(q.id) { mutableStateOf(0) }
     var tab by remember(q.id) { mutableStateOf(if (q.stimulus.isNotBlank()) 0 else 1) }
     var showHint by remember(q.id) { mutableStateOf(false) }
     val submitted = state.verdict != null || state.awaitingSelfGrade
+    val target = state.targetSeconds
+    val overTarget = target > 0 && state.elapsedSec > target
+    val optionOrder = remember(q.id) { Matching.shuffleForSeed(q.pairs.indices.toList(), q.id) }
 
     fun chosen(): String = when (q.questionType) {
         QuestionMode.MCQ, QuestionMode.TF -> picked.firstOrNull().orEmpty()
@@ -222,14 +282,23 @@ private fun ActivePanel(
         ) {
             Text("${state.index + 1} / ${state.total}", style = MaterialTheme.typography.labelLarge)
             Spacer(Modifier.weight(1f))
-            state.remainingSec?.let { seconds ->
-                Text(clock(seconds), style = MaterialTheme.typography.labelLarge)
-                IconButton(onClick = onPause) {
-                    Icon(
-                        if (state.paused) Icons.Outlined.PlayArrow else Icons.Outlined.Pause,
-                        contentDescription = if (state.paused) "Resume timer" else "Pause timer"
-                    )
-                }
+            Text(
+                ResultDetails.clock(state.elapsedSec),
+                style = MaterialTheme.typography.labelLarge,
+                color = if (overTarget) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+            )
+            state.remainingSec?.let { left ->
+                Text(
+                    " · ${ResultDetails.clock(left)} left",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
+            }
+            IconButton(onClick = onPause) {
+                Icon(
+                    if (state.paused) Icons.Outlined.PlayArrow else Icons.Outlined.Pause,
+                    contentDescription = if (state.paused) "Resume timer" else "Pause timer"
+                )
             }
             IconButton(onClick = onFlag) {
                 Icon(
@@ -239,6 +308,15 @@ private fun ActivePanel(
                 )
             }
             TextButton(onClick = onExit) { Text("End") }
+        }
+
+        state.notice?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(horizontal = McqSpacing.s16)
+            )
         }
 
         if (q.stimulus.isNotBlank()) {
@@ -287,40 +365,60 @@ private fun ActivePanel(
                             )
                         } else {
                             q.choices.forEach { choice ->
+                                val crossedOut = choice.letter in crossed
                                 Row(
-                                    Modifier.fillMaxWidth()
-                                        .heightIn(min = McqSpacing.touchMin)
-                                        .selectable(
-                                            selected = choice.letter in picked,
-                                            enabled = !submitted,
-                                            onClick = {
-                                                picked = if (q.questionType == QuestionMode.MULTI) {
-                                                    if (choice.letter in picked) picked - choice.letter
-                                                    else picked + choice.letter
-                                                } else {
-                                                    setOf(choice.letter)
-                                                }
-                                            }
-                                        ),
+                                    Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    if (q.questionType == QuestionMode.MULTI) {
-                                        Checkbox(
-                                            checked = choice.letter in picked,
-                                            onCheckedChange = null,
-                                            enabled = !submitted
-                                        )
-                                    } else {
-                                        RadioButton(
-                                            selected = choice.letter in picked,
-                                            onClick = null,
-                                            enabled = !submitted
+                                    Row(
+                                        Modifier.weight(1f)
+                                            .heightIn(min = McqSpacing.touchMin)
+                                            .selectable(
+                                                selected = choice.letter in picked,
+                                                enabled = !submitted && !crossedOut,
+                                                onClick = {
+                                                    picked = if (q.questionType == QuestionMode.MULTI) {
+                                                        if (choice.letter in picked) picked - choice.letter
+                                                        else picked + choice.letter
+                                                    } else {
+                                                        setOf(choice.letter)
+                                                    }
+                                                }
+                                            ),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        if (q.questionType == QuestionMode.MULTI) {
+                                            Checkbox(
+                                                checked = choice.letter in picked,
+                                                onCheckedChange = null,
+                                                enabled = !submitted && !crossedOut
+                                            )
+                                        } else {
+                                            RadioButton(
+                                                selected = choice.letter in picked,
+                                                onClick = null,
+                                                enabled = !submitted && !crossedOut
+                                            )
+                                        }
+                                        Text(
+                                            "${choice.letter} · ${choice.text}",
+                                            modifier = Modifier.padding(start = McqSpacing.s8),
+                                            color = if (crossedOut) MaterialTheme.colorScheme.outline else Color.Unspecified
                                         )
                                     }
-                                    Text(
-                                        "${choice.letter} · ${choice.text}",
-                                        modifier = Modifier.padding(start = McqSpacing.s8)
-                                    )
+                                    if (!submitted) {
+                                        TextButton(
+                                            onClick = {
+                                                crossed = if (crossedOut) crossed - choice.letter else crossed + choice.letter
+                                                if (!crossedOut) picked = picked - choice.letter
+                                            }
+                                        ) {
+                                            Text(
+                                                if (crossedOut) "Undo" else "Cross out",
+                                                style = MaterialTheme.typography.labelSmall
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -360,7 +458,9 @@ private fun ActivePanel(
                                         )
                                     }
                                     DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                                        q.pairs.forEachIndexed { optionIndex, option ->
+                                        // The plugin shuffles only the option list, seeded by the note path.
+                                        optionOrder.forEach { optionIndex ->
+                                            val option = q.pairs.getOrNull(optionIndex) ?: return@forEach
                                             DropdownMenuItem(
                                                 text = { Text(option.second) },
                                                 onClick = {
@@ -390,11 +490,19 @@ private fun ActivePanel(
                 ConfidenceRow(
                     selected = confidence,
                     enabled = !submitted,
+                    labels = state.settings.labels,
                     onSelect = { confidence = it }
                 )
 
                 state.verdict?.let { verdict ->
-                    VerdictCard(verdict, q.answer, q.explanation, state.nextReview)
+                    val detail = ResultDetails.of(
+                        question = q,
+                        graded = verdict,
+                        chosen = state.pendingChosen.ifBlank { chosen() },
+                        seconds = state.elapsedSec,
+                        targetSeconds = target
+                    )
+                    VerdictCard(verdict, detail, q.explanation, state.nextReview)
                 }
                 if (state.awaitingSelfGrade) {
                     SectionCard("No answer key") {
@@ -414,15 +522,22 @@ private fun ActivePanel(
         Column(Modifier.padding(McqSpacing.s16)) {
             when {
                 state.awaitingSelfGrade -> Unit
-                state.verdict == null -> Button(
-                    onClick = { onSubmit(chosen(), confidence) },
-                    enabled = canSubmit,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-                ) {
-                    Text(
-                        if (confidence == 0) "Choose how sure you are"
-                        else "Submit"
-                    )
+                state.verdict == null -> {
+                    TextButton(
+                        onClick = onSkip,
+                        enabled = !state.paused,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Skip · don't know") }
+                    Button(
+                        onClick = { onSubmit(chosen(), confidence) },
+                        enabled = canSubmit,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+                    ) {
+                        Text(
+                            if (confidence == 0) "Choose how sure you are"
+                            else "Submit"
+                        )
+                    }
                 }
                 else -> Button(
                     onClick = onNext,
@@ -434,7 +549,12 @@ private fun ActivePanel(
 }
 
 @Composable
-private fun VerdictCard(verdict: GradedAnswer, answer: String, explanation: String, nextReview: String?) {
+private fun VerdictCard(
+    verdict: GradedAnswer,
+    detail: ResultDetail,
+    explanation: String,
+    nextReview: String?
+) {
     val container = if (verdict.correct) {
         MaterialTheme.colorScheme.primaryContainer
     } else {
@@ -443,10 +563,61 @@ private fun VerdictCard(verdict: GradedAnswer, answer: String, explanation: Stri
     Card(colors = CardDefaults.cardColors(containerColor = container), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(McqSpacing.s16), verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
             Text(if (verdict.correct) "Correct" else "Incorrect", style = MaterialTheme.typography.titleMedium)
-            if (verdict.expected.isNotBlank()) {
+            Text(
+                "Time ${detail.timeLine}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.outline
+            )
+
+            detail.choices.forEach { choice ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "${choice.letter} · ${choice.text}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f),
+                        color = when {
+                            choice.isKey -> Color.Unspecified
+                            choice.isMine -> MaterialTheme.colorScheme.error
+                            else -> MaterialTheme.colorScheme.outline
+                        }
+                    )
+                    if (choice.tag.isNotBlank()) {
+                        Text(
+                            choice.tag,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (choice.isKey) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            }
+
+            detail.matches.forEach { row ->
+                Column {
+                    Text(row.left, style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        "Correct: ${row.correctRight}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    if (!row.right) {
+                        Text(
+                            "You: ${row.picked.ifBlank { "(blank)" }}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            }
+
+            detail.summary?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            detail.numericNote?.let {
+                Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+            }
+            if (!detail.hasAnswer && verdict.expected.isNotBlank()) {
                 Text("Answer: ${verdict.expected}", style = MaterialTheme.typography.bodyMedium)
             }
-            if (verdict.reason.isNotBlank()) {
+            if (verdict.reason.isNotBlank() && verdict.mode != "match") {
                 Text(verdict.reason, style = MaterialTheme.typography.bodyMedium)
             }
             if (explanation.isNotBlank()) {
@@ -454,7 +625,7 @@ private fun VerdictCard(verdict: GradedAnswer, answer: String, explanation: Stri
             }
             nextReview?.let {
                 Text(
-                    "Next review ${it}",
+                    "Next review $it",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline
                 )
@@ -462,5 +633,3 @@ private fun VerdictCard(verdict: GradedAnswer, answer: String, explanation: Stri
         }
     }
 }
-
-private fun clock(seconds: Int): String = "%d:%02d".format(seconds / 60, seconds % 60)

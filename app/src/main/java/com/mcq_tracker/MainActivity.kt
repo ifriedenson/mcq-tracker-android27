@@ -13,7 +13,6 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -31,6 +30,7 @@ import com.mcq_tracker.ui.TrackerViewModel
 import com.mcq_tracker.ui.screens.DashboardScreen
 import com.mcq_tracker.ui.screens.ImportScreen
 import com.mcq_tracker.ui.screens.PracticeScreen
+import com.mcq_tracker.ui.screens.SettingsScreen
 import com.mcq_tracker.ui.screens.TodayScreen
 import com.mcq_tracker.ui.tokens.McqTrackerTheme
 
@@ -38,23 +38,30 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val repo = AppContainer.repository(applicationContext)
+        val settingsStore = AppContainer.settings(applicationContext)
+        val sessionStore = AppContainer.session(applicationContext)
         setContent {
             McqTrackerTheme {
                 val trackerFactory = viewModelFactory {
-                    initializer { TrackerViewModel(applicationContext, repo) }
+                    initializer { TrackerViewModel(applicationContext, repo, settingsStore) }
                 }
                 val sessionFactory = viewModelFactory {
-                    initializer { SessionViewModel(repo) }
+                    initializer { SessionViewModel(repo, settingsStore, sessionStore) }
                 }
                 val tracker: TrackerViewModel = viewModel(factory = trackerFactory)
                 val session: SessionViewModel = viewModel(factory = sessionFactory)
                 val trackerState by tracker.state.collectAsState()
                 val imports by tracker.imports.collectAsState()
                 val sessionState by session.state.collectAsState()
+                val settings by settingsStore.settings.collectAsState()
 
                 val nav = rememberNavController()
                 val startSession: (SessionMode, Int, Int?, String?) -> Unit = { mode, limit, minutes, skill ->
                     session.start(mode, limit, minutes, skill)
+                    nav.navigate("practice") { launchSingleTop = true }
+                }
+                val startQuick: (Int?, Int?) -> Unit = { minutes, count ->
+                    session.startQuick(minutes, count)
                     nav.navigate("practice") { launchSingleTop = true }
                 }
 
@@ -84,16 +91,20 @@ class MainActivity : ComponentActivity() {
                             TodayScreen(
                                 state = trackerState,
                                 onStart = startSession,
-                                onImport = { nav.navigate("import") { launchSingleTop = true } }
+                                onQuickStart = startQuick,
+                                onImport = { nav.navigate("import") { launchSingleTop = true } },
+                                onSettings = { nav.navigate("settings") { launchSingleTop = true } }
                             )
                         }
                         composable("practice") {
                             PracticeScreen(
                                 state = sessionState,
                                 onStart = startSession,
+                                onQuickStart = startQuick,
                                 onSubmit = session::submit,
                                 onSelfGrade = session::selfGrade,
                                 onNext = session::next,
+                                onSkip = session::skip,
                                 onFlag = session::toggleFlag,
                                 onPause = session::togglePause,
                                 onExit = session::exit,
@@ -116,6 +127,14 @@ class MainActivity : ComponentActivity() {
                                 onDocuments = tracker::importDocuments,
                                 onSamples = tracker::importSamples,
                                 onText = tracker::importText
+                            )
+                        }
+                        composable("settings") {
+                            SettingsScreen(
+                                settings = settings,
+                                onSave = settingsStore::save,
+                                onReset = { settingsStore.reset() },
+                                onBack = { nav.popBackStack() }
                             )
                         }
                     }

@@ -14,11 +14,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import com.mcq_tracker.ui.tokens.McqSpacing
 
-/** The plugin's three confidence labels, stored as 1..3. */
-val CONFIDENCE_LABELS = listOf("Guessing", "Probably right", "Confident")
-
+/** The three confidence labels, stored as 1..3; the labels come from Settings. */
 @Composable
-fun ConfidenceRow(selected: Int, enabled: Boolean, onSelect: (Int) -> Unit) {
+fun ConfidenceRow(
+    selected: Int,
+    enabled: Boolean,
+    labels: List<String>,
+    onSelect: (Int) -> Unit
+) {
     Column {
         Text(
             "How sure are you?",
@@ -26,7 +29,7 @@ fun ConfidenceRow(selected: Int, enabled: Boolean, onSelect: (Int) -> Unit) {
             modifier = Modifier.padding(bottom = McqSpacing.s8)
         )
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8), modifier = Modifier.fillMaxWidth()) {
-            CONFIDENCE_LABELS.forEachIndexed { index, label ->
+            labels.take(3).forEachIndexed { index, label ->
                 FilterChip(
                     selected = selected == index + 1,
                     onClick = { onSelect(index + 1) },

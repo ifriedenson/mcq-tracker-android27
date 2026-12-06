@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.mcq_tracker.data.ImportSummary
 import com.mcq_tracker.data.McqRepository
 import com.mcq_tracker.data.QuestionEntity
+import com.mcq_tracker.data.SettingsStore
 import com.mcq_tracker.domain.HeatWeek
 import com.mcq_tracker.domain.OverallStats
 import com.mcq_tracker.domain.SkillRow
@@ -42,22 +43,23 @@ data class ImportUi(
 
 class TrackerViewModel(
     private val context: Context,
-    private val repo: McqRepository
+    private val repo: McqRepository,
+    settingsStore: SettingsStore
 ) : ViewModel() {
     private val importState = MutableStateFlow(ImportUi())
     val imports: StateFlow<ImportUi> = importState.asStateFlow()
 
     val state: StateFlow<TrackerState> =
-        combine(repo.observeQuestions(), repo.observeAttempts()) { questions, attempts ->
+        combine(repo.observeQuestions(), settingsStore.settings) { questions, settings ->
             val today = LocalDate.now()
             TrackerState(
                 loading = false,
                 today = today.toString(),
                 questions = questions,
-                overall = Stats.overall(questions, today.toString()),
+                overall = Stats.overall(questions, today.toString(), dailyCap = settings.dailyCap),
                 skills = Stats.skills(questions),
                 weakest = Stats.weakest(questions),
-                heatmap = Stats.heatmap(attempts, today)
+                heatmap = Stats.heatmap(questions, today)
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TrackerState())
 
