@@ -69,6 +69,7 @@ data class QuestionEntity(
     val historyJson: String = "", // one pipe row per attempt, newline separated
     val firstAttempted: String? = null,
     val path: String = "", // the note's path at import time, for export
+    val sourcePath: String = "", // source_note/source_pdf/... grouped by the Concepts tab
     val sourceLabel: String = "", // provenance label used by the results CSV
     val sourceLink: String = "", // explicit source_link or the generated Obsidian link
     val updatedAt: Long = 0L, // sync-ready clock

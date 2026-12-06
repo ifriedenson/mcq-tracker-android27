@@ -16,7 +16,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         PomodoroStateEntity::class,
         WhatsNewStateEntity::class
     ],
-    version = 13,
+    version = 14,
     exportSchema = false
 )
 abstract class McqDatabase : RoomDatabase() {
@@ -84,6 +84,13 @@ abstract class McqDatabase : RoomDatabase() {
         val MIGRATION_6_7 = object : Migration(6, 7) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE test_blueprints ADD COLUMN passScore INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        /** Keeps the raw source-note path so concepts can be grouped per note. */
+        val MIGRATION_13_14 = object : Migration(13, 14) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `questions` ADD COLUMN `sourcePath` TEXT NOT NULL DEFAULT ''")
             }
         }
 

@@ -8,6 +8,7 @@ import com.mcq_tracker.data.ImportSummary
 import com.mcq_tracker.data.McqRepository
 import com.mcq_tracker.data.QuestionEntity
 import com.mcq_tracker.data.SettingsStore
+import com.mcq_tracker.domain.Analytics
 import com.mcq_tracker.domain.HeatWeek
 import com.mcq_tracker.domain.OverallStats
 import com.mcq_tracker.domain.SkillRow
@@ -45,6 +46,8 @@ data class TrackerState(
     val skills: List<SkillRow> = emptyList(),
     val weakest: SkillRow? = null,
     val heatmap: List<HeatWeek> = emptyList(),
+    val calibration: Analytics.Calibration = Analytics.calibration(emptyList(), emptyList()),
+    val retention: Analytics.Retention = Analytics.retention(emptyList(), LocalDate.now().toString()),
     val hidden: List<HiddenItem> = emptyList()
 ) {
     val hiddenCount: Int get() = hidden.size
@@ -93,6 +96,8 @@ class TrackerViewModel(
                 skills = Stats.skills(questions),
                 weakest = Stats.weakest(questions),
                 heatmap = Stats.heatmap(questions, today),
+                calibration = Analytics.calibration(questions, settings.labels),
+                retention = Analytics.retention(questions, todayText),
                 hidden = hidden
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TrackerState())

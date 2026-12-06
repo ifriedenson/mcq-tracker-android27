@@ -110,6 +110,82 @@ fun DashboardScreen(
             }
         }
         item {
+            SectionCard("Confidence calibration") {
+                val calibration = state.calibration
+                if (calibration.total == 0 && calibration.unrated.attempts == 0) {
+                    Text(
+                        "No confidence ratings yet. Rate how sure you are when you answer.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                } else {
+                    if (calibration.total > 0) {
+                        calibration.buckets.forEach { bucket ->
+                            Text(
+                                "${bucket.label} · ${bucket.attempts} attempt${if (bucket.attempts == 1) "" else "s"}",
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                LinearProgressIndicator(
+                                    progress = { (bucket.accuracy ?: 0.0).toFloat() },
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Text(
+                                    bucket.accuracy?.let { " ${(it * 100).roundToInt()}%" } ?: " —",
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                            }
+                        }
+                        Text(
+                            "Bars show how often you were right when you chose each confidence level.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.outline
+                        )
+                    }
+                    val unrated = calibration.unrated
+                    if (unrated.attempts > 0) {
+                        Text(
+                            "${unrated.attempts} attempt${if (unrated.attempts == 1) "" else "s"} had no confidence rating (${unrated.accuracy?.let { "${(it * 100).roundToInt()}%" } ?: "—"} correct); unrated attempts are not a confidence level.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.outline
+                        )
+                    }
+                }
+            }
+        }
+        item {
+            SectionCard("Retention trend") {
+                val retention = state.retention
+                if (retention.attempts == 0) {
+                    Text(
+                        "No repeat attempts yet. Retention shows up after you revisit a question.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                } else {
+                    retention.weeks.forEach { week ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Week of ${week.start.take(10)}", style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
+                            Text(
+                                if (week.attempts > 0) "${week.accuracy?.let { "${(it * 100).roundToInt()}%" } ?: "—"} · ${week.attempts}" else "—",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.outline
+                            )
+                        }
+                        LinearProgressIndicator(
+                            progress = { (week.accuracy ?: 0.0).toFloat() },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    Text(
+                        "${retention.accuracy?.let { "${(it * 100).roundToInt()}%" } ?: "—"} over ${retention.attempts} review attempt${if (retention.attempts == 1) "" else "s"}. The first try on each question is excluded.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                }
+            }
+        }
+        item {
             SectionCard("Export") {
                 Text(
                     "Results and attempt history as CSV, or answer-free practice and review sheets as Markdown.",

@@ -33,9 +33,11 @@ scheduling, queue, import) was checked line by line against `src/notes.js`,
 
 **Totals.** 96 rows were audited across the 16 surfaces. One (the original #2, "undo the last
 attempt") was an inventory error and is withdrawn — see the note under the closed table. That leaves
-**95 real gaps**: **36 closed** (12 in the first batch, 8 in the second, 3 in the third, 1 in the
+**96 rows** (the 95 audited gaps, with the old concepts row split into mastery and knowledge record):
+**38 closed** (12 in the first batch, 8 in the second, 3 in the third, 1 in the
 fourth, 1 in the fifth, 2 in the sixth, 1 in the seventh, 1 in the eighth, 1 in the ninth, 1 in the
-tenth, 2 in the eleventh, 1 in the twelfth, 2 in this one) and **59 open** — 1 marked *next*, 58 marked *later*.
+tenth, 2 in the eleventh, 1 in the twelfth, 2 in the thirteenth, 2 in this one) and **58 open** —
+1 marked *next*, 57 marked *later*.
 
 At the start of the first batch the app was a visual scaffold: `TodayScreen`, `PracticeScreen` and
 `DashboardScreen` rendered hardcoded strings, the Room schema was never instantiated, and there was
@@ -84,6 +86,8 @@ screen polish.
 | C34 | Pomodoro: the plugin's dependency-free clock — focus/short/long lengths (25/5/15, each clamped 1–180, long break every 2–12 sessions, default 4), Start/Pause/Resume, Reset, Skip phase, one-phase completion that counts a work session only for focus, a long break on every nth session, auto-start breaks/focus rules, `MM:SS`, `N completed · N work sessions · running/paused`, and the completion chime when sound is on. The saved clock (phase, remaining seconds, running, wall-clock start) lives in Room: a reopened app recomputes from the real start and advances one phase, exactly like the plugin, instead of inventing elapsed minutes. The timer is independent of notes — it records no attempt, time spent or streak, attaches to no note and has no session history; the plugin's study log is a separate focus flow the app has not ported, so nothing there is faked | `domain/Pomodoro.kt`, `data/PomodoroStateEntity.kt`, `data/PomodoroStore.kt`, `ui/PomodoroViewModel.kt`, `ui/screens/PomodoroScreen.kt` | `pomodoro.js:1-195`, `pomodoro-view.js:80-160` | `PomodoroTest` (12) |
 | C35 | Starter packs: the plugin's two original packs (`samples/starter-pack/ap-world-history.txt`, 12 questions, and `sat-math.txt`, 10) are bundled in assets and read through a port of the quick-add parser, so every block is checked (`Q:`, lettered choices, `Answer:`, `Why:`, course/skill/difficulty) before it becomes an ordinary note and goes through the normal importer. All 22 questions parse with no issues; the AP pack keeps 11 MCQ and 1 select-all, the SAT pack 6 MCQ and 4 short answers, with the same keys and courses as the plugin's own pack test. The two sample notes remain. No AI or vault is involved | `importer/QuickAdd.kt`, `importer/StarterPacks.kt`, `assets/starter-packs/*`, `ui/screens/ImportScreen.kt` | `quick-add.js:1-286`, `samples/starter-pack/*` | `QuickAddTest` (8) |
 | C36 | What's New: bundled Android release notes, a saved seen version in Room, and the plugin's rule that only an update shows (a blank baseline never does), with a manual Today link. The 12→13 migration seeds existing installs at 0.12.0 so this update is offered once; a first install seeds the current version silently. The mechanism is the plugin's; the entries are this app's own releases, since the plugin's list describes Obsidian releases | `domain/WhatsNew.kt`, `data/WhatsNewStateEntity.kt`, `ui/WhatsNewViewModel.kt`, `ui/screens/WhatsNewScreen.kt` | `whats-new.js:196-252` | `WhatsNewTest` (5) |
+| C37 | Concepts tab: one row per note that generated practice items (`source_note`), weakest first, with its question count, `N/M right over N attempts` or `not tried yet`, a band meter (Needs work <60%, Developing <80%, Strong) and the plugin's empty state. Accuracy uses the note's own counters plus history rows, with the same trimmed-history credit rule as `creditSummary`; the raw source path is now kept in Room (13→14) so notes with the same basename in different folders stay separate. The knowledge-record index on the same plugin tab is not ported — it reads headings and terms from vault notes — so that part stays open as #10 | `domain/Analytics.kt`, `data/QuestionEntity.kt`, `parser/ObsidianParser.kt`, `ui/screens/InsightsScreen.kt` | `concept-mastery.js:1-100`, `insights-view.js:950-993` | `AnalyticsTest` (7) |
+| C38 | Calibration and retention: accuracy at each of the three confidence levels from history (explicit 0 is unrated, a blank confidence is ignored, labels follow Settings), the unrated attempt count, and repeat-attempt accuracy in Monday-first weeks over the last 8 weeks with the first try on each question excluded and future rows ignored. Both use the plugin's empty copy and 60/80% bands; the app has no scored/history `score` field, so credit is the plugin's binary case (1 for correct), which is exact for every row the app writes | `domain/Analytics.kt`, `ui/TrackerViewModel.kt`, `ui/screens/DashboardScreen.kt` | `analytics.js:63-155`, `analytics-embed.js:115-166` | `AnalyticsTest` (7) |
 
 Export writes question rows only: the app has no card model yet, so there are no `card` rows and
 the `deck` column is always empty. Source label and link are parsed at import from
@@ -136,7 +140,7 @@ answer (`polynomial.js`). That is **not** ported; it is open gap **#3**.
 | Timed test | setup, sections and range, blueprints, pass mark, section clock and navigation, flags, answers and confidence, resume, answered-only recording, score review with filters and details | — | CBT, report |
 | Review sidebar | whole-note due list from `note_review` notes, four orders and filters, upcoming window, per-note estimates and add/replace target, groups, grade/postpone/remove, the due-date calendar with month grid, day panel and month navigation, and the Pomodoro clock (also reachable from Today) | no card rows or card counts (no card model); no note viewer, so a row cannot open its note or start a note review | — |
 | Reference | — | — | all 14 sections, tools, AP score, mini-reference |
-| Insights / analytics | at-a-glance, weak spots, heatmap, Progress (momentum, mastery bands/trend/scope, per-band practice), Error log grouping | no study goal or study minutes (no focus log), no course or FRQ panels, no card counts; five tabs reduced to Overview, Progress and Error log | retention, concepts, calibration, embeds |
+| Insights / analytics | at-a-glance, weak spots, heatmap, Progress (momentum, mastery bands/trend/scope, per-band practice), Error log grouping, Concepts mastery by source note, confidence calibration and the 8-week retention trend | no study goal or study minutes (no focus log), no course or FRQ panels, no card counts; five tabs reduced to Overview, Progress, Error log and Concepts | knowledge-record index (needs a vault), course health panels, note embeds |
 | Study statistics | heatmap (dashboard) | — | 11 panels |
 | Study workspace | — | — | 21 tabs |
 | Study tools | — | — | goals, lectures, Cornell |
@@ -164,56 +168,55 @@ the screens that block daily use, then the large optional modules, then polish.
 | 7 | P1 | Timed test | CBT exam mode | Missing | `cbt-exam.js` | later |
 | 8 | P1 | Onboarding | Broken-note scan and import readiness diagnostics | Partial — import reports per-note issues before writing, but there is no stored vault of source notes to scan afterwards | `empty-state.js`, `importer.js:noteIssues` | later |
 | 9 | P1 | Onboarding | Module presets and module toggles | Missing — no module registry; the presets switch cards, calendar, assignments, AI, Reference and adaptive sizing | `welcome.js:16-77`, `settings-global.js` | later |
-| 10 | P1 | Insights | Concepts tab and knowledge record | Missing | `insights-view.js:806-992` | next |
-| 11 | P1 | Insights | Calibration and retention trend | Missing | `analytics.js:buildCalibration`, `buildRetention` | later |
-| 12 | P1 | Insights | Grade snapshot, courses to watch, course health, next exam | Partial — no courses/exams model | `analytics.js:buildDashboard`, `course-health.js` | later |
-| 16 | P1 | Insights | `mcq-dashboard` embeds inside notes | Missing | `analytics-embed.js` | later |
-| 17 | P1 | Today | Daily quiz card + streak/freeze engine | Missing | `daily-quiz.js` | later |
-| 18 | P1 | Today | Study plan card: exam countdown, readiness evidence, plan actions | Missing | `study-plan.js:183`, `today-view.js` | later |
-| 19 | P1 | Today | Flashcards due card and pending AI grades | Missing | `today-view.js` cards section | later |
-| 20 | P1 | Today | Tasks, workload and assignment deadlines | Missing | `today-view.js` tasks | later |
-| 21 | P1 | Today | Focus timer and study-time log | Missing | `focus.js`, `focus-day.js` | later |
-| 22 | P1 | Today | Readings and FRQ review cards | Missing | `reading-plan.js`, `frq.js` | later |
-| 23 | P1 | Today | Attendance prompt | Missing | `today-view.js` attendance | later |
-| 24 | P1 | Today | Study reminder card + OS notification | Missing | `reminder.js`, `os-notifications.js` | later |
-| 25 | P1 | Today | Next class/exam and AP resource attach | Missing | `today-view.js`, `ap-resources.js` | later |
-| 26 | P1 | Today | Merged due queue across questions and cards, deferred-by-cap row | Partial — questions only | `due-queue.js:buildDueQueue` | later |
-| 27 | P1 | Reference | The Reference view and its 14 sections | Missing | `reference-view.js` (3689 lines) | later |
-| 28 | P1 | Reference | Reference tools: calculator, matrix, graph, geometry, 3D, vector, periodic table, constants, sheets | Missing | `reference-*.js`, `graph-*.js`, `matrix.js` | later |
-| 29 | P1 | Reference | AP score calculator and AP resources | Missing | `ap-score.js`, `ap-resources.js` | later |
-| 30 | P1 | Reference | Practice mini-reference | Missing | `reference-view.js` mini panel | later |
-| 31 | P1 | Study workspace | All 21 tabs (Feynman, recall, planner, flow, subjects, courses, tasks, time blocks, annotations, deep notes, retention, vocabulary, reading, citations, quiz index, course health, lectures, read aloud, bookmarks, AI feedback, PDF annotations) | Missing | `study-workspace-view.js:451-3638` | later |
-| 32 | P1 | Study tools | Goals, lectures and Cornell notes | Missing | `study-tools-view.js:174-450` | later |
-| 33 | P1 | Study statistics | Eleven panels (totals, answer mix, durable recall, retention, memory, distributions, weekday rhythm, decks, day detail, leeches) | Partial — one heatmap on the dashboard | `study-stats-view.js`, `study-stats.js` | later |
-| 34 | P1 | Assignments | Gradebook, workload, GPA, letter grades | Missing | `assignments-view.js`, `assignments.js` | later |
-| 35 | P1 | Assignments | Course/category settings and grade math | Missing | `assignments-settings.js` | later |
-| 36 | P1 | Flashcards | Browse / review / summary card states | Missing | `cards-view.js:432-1519` | later |
-| 37 | P1 | Flashcards | Card model, decks, quality triage, archive | Missing | `cards.js`, `card-triage.js`, `card-archive.js` | later |
-| 38 | P1 | Flashcards | Four schedulers: ladder, SM-2, FSRS, cram | Missing | `sm2.js`, `fsrs.js`, `cram.js` | later |
-| 39 | P1 | Flashcards | Typed-answer card grading (strictness, variants, Levenshtein, numeric) | Missing | `card-grading.js` | later |
-| 40 | P1 | Flashcards | Import (18 formats) and export (8 formats + JSON archive) | Missing | `cards-import.js`, `apkg-export.js`, `mochi-export.js` | later |
-| 41 | P1 | Flashcards | Image occlusion | Missing | `image-occlusion-modal.js` | later |
-| 42 | P1 | Flashcards | AnkiConnect and CouchDB sync | Missing | `anki-connect.js`, `couchdb-sync.js` | later |
-| 43 | P1 | Flashcards | Plain-Markdown and SFC fenced cards | Missing | `plain-cards.js`, `sfc-cards.js` | later |
-| 44 | P1 | Flashcards | AI card generation/extraction | Missing | `card-generator.js`, `cards-extract.js` | later |
-| 45 | P1 | Agent | Chat panel: messages, composer, mentions, commands, context toggles, token gauge | Missing | `agent-view.js`, `chat-panel.js` | later |
-| 46 | P1 | Agent | Retrieval, note context and citations | Missing | `agent-retrieval.js`, `note-context.js`, `citations.js` | later |
-| 47 | P1 | Agent | Proposed edits, review and edit journal | Missing | `agent-edit-review.js`, `agent-edit-journal.js` | later |
-| 48 | P1 | Agent | Providers, keys, models, local OpenCode server | Missing — OpenCode is desktop-only | `ai-connection.js`, `opencode-manager.js` | later |
-| 49 | P1 | Agent | PDF attachments, branches, memory, skills, projects | Missing | `chat-pdf.js`, `chat-branches.js`, `chat-memory.js` | later |
-| 50 | P1 | Web browser | Tabs, bookmarks, history, zoom, search engines, private tab | Missing | `web-browser-view.js`, `web-browser.js` | later |
-| 51 | P1 | Import | PDF / PowerPoint / Word import with AI extraction | Missing | `pdf.js`, `importer.js`, `ai-import-modal.js` | later |
-| 52 | P1 | Import | OCR and paper scanner | Missing | `ocr.js`, `paper-scanner.js` | later |
-| 53 | P1 | Import | Quick add: paste many notes, split markers, AI-generated questions | Missing — one pasted note per import | `quick-add.js`, `importer.js:splitNotes` | later |
-| 54 | P1 | Import | Preflight and import-health report | Partial — issues listed after import | `import-preflight.js`, `import-health.js` | later |
-| 55 | P1 | Import | Service exports (Notion, Evernote, Keep, Bear, Roam, Airtable) | Missing | `service-import.js` | later |
-| 56 | P2 | Data | Attempt write-back into the Markdown note (round-trip) | Missing — SQLite copy only | `notes.js` frontmatter writes | later |
-| 57 | P2 | Data | Vault/note browser and "open note" | Missing | `file-explorer.js`, `recent-files.js` | later |
-| 58 | P2 | Data | Sync (CouchDB) and study-bundle import/export | Missing | `couchdb-sync.js`, `study-bundle.js` | later |
-| 59 | P2 | Data | Offline pending-attempt queue and duplicate guard | Missing (local DB makes it latent) | `offline.js`, `notes.js:hasAttemptId` | later |
-| 60 | P2 | Settings | Settings backup/restore | Missing | `settings-backup.js` | later |
-| 61 | P2 | Import | Legacy/other question formats (Anki, Quizlet, CSV, JSON, QTI) | Missing | `cards-import.js`, `qti-archive.js` | later |
-| 62 | P2 | App | Accessibility pass: TalkBack labels, dynamic type, reduced motion, 48dp targets | Partial — content descriptions on icons, tokens at 48dp, never audited on device | plugin `a11y.js`, `docs/ui-conventions.md` | later |
+| 10 | P1 | Insights | Knowledge record index over source notes (headings and terms) | Missing — needs a vault of notes to index; the concept-mastery rows are now in the Concepts tab | `knowledge-record.js`, `insights-view.js:803-948` | later |
+| 11 | P1 | Insights | Grade snapshot, courses to watch, course health, next exam | Partial — no courses/exams model | `analytics.js:buildDashboard`, `course-health.js` | later |
+| 12 | P1 | Insights | `mcq-dashboard` embeds inside notes | Missing | `analytics-embed.js` | later |
+| 13 | P1 | Today | Daily quiz card + streak/freeze engine | Missing | `daily-quiz.js` | next |
+| 14 | P1 | Today | Study plan card: exam countdown, readiness evidence, plan actions | Missing | `study-plan.js:183`, `today-view.js` | later |
+| 15 | P1 | Today | Flashcards due card and pending AI grades | Missing | `today-view.js` cards section | later |
+| 16 | P1 | Today | Tasks, workload and assignment deadlines | Missing | `today-view.js` tasks | later |
+| 17 | P1 | Today | Focus timer and study-time log | Missing | `focus.js`, `focus-day.js` | later |
+| 18 | P1 | Today | Readings and FRQ review cards | Missing | `reading-plan.js`, `frq.js` | later |
+| 19 | P1 | Today | Attendance prompt | Missing | `today-view.js` attendance | later |
+| 20 | P1 | Today | Study reminder card + OS notification | Missing | `reminder.js`, `os-notifications.js` | later |
+| 21 | P1 | Today | Next class/exam and AP resource attach | Missing | `today-view.js`, `ap-resources.js` | later |
+| 22 | P1 | Today | Merged due queue across questions and cards, deferred-by-cap row | Partial — questions only | `due-queue.js:buildDueQueue` | later |
+| 23 | P1 | Reference | The Reference view and its 14 sections | Missing | `reference-view.js` (3689 lines) | later |
+| 24 | P1 | Reference | Reference tools: calculator, matrix, graph, geometry, 3D, vector, periodic table, constants, sheets | Missing | `reference-*.js`, `graph-*.js`, `matrix.js` | later |
+| 25 | P1 | Reference | AP score calculator and AP resources | Missing | `ap-score.js`, `ap-resources.js` | later |
+| 26 | P1 | Reference | Practice mini-reference | Missing | `reference-view.js` mini panel | later |
+| 27 | P1 | Study workspace | All 21 tabs (Feynman, recall, planner, flow, subjects, courses, tasks, time blocks, annotations, deep notes, retention, vocabulary, reading, citations, quiz index, course health, lectures, read aloud, bookmarks, AI feedback, PDF annotations) | Missing | `study-workspace-view.js:451-3638` | later |
+| 28 | P1 | Study tools | Goals, lectures and Cornell notes | Missing | `study-tools-view.js:174-450` | later |
+| 29 | P1 | Study statistics | Eleven panels (totals, answer mix, durable recall, retention, memory, distributions, weekday rhythm, decks, day detail, leeches) | Partial — one heatmap on the dashboard | `study-stats-view.js`, `study-stats.js` | later |
+| 30 | P1 | Assignments | Gradebook, workload, GPA, letter grades | Missing | `assignments-view.js`, `assignments.js` | later |
+| 31 | P1 | Assignments | Course/category settings and grade math | Missing | `assignments-settings.js` | later |
+| 32 | P1 | Flashcards | Browse / review / summary card states | Missing | `cards-view.js:432-1519` | later |
+| 33 | P1 | Flashcards | Card model, decks, quality triage, archive | Missing | `cards.js`, `card-triage.js`, `card-archive.js` | later |
+| 34 | P1 | Flashcards | Four schedulers: ladder, SM-2, FSRS, cram | Missing | `sm2.js`, `fsrs.js`, `cram.js` | later |
+| 35 | P1 | Flashcards | Typed-answer card grading (strictness, variants, Levenshtein, numeric) | Missing | `card-grading.js` | later |
+| 36 | P1 | Flashcards | Import (18 formats) and export (8 formats + JSON archive) | Missing | `cards-import.js`, `apkg-export.js`, `mochi-export.js` | later |
+| 37 | P1 | Flashcards | Image occlusion | Missing | `image-occlusion-modal.js` | later |
+| 38 | P1 | Flashcards | AnkiConnect and CouchDB sync | Missing | `anki-connect.js`, `couchdb-sync.js` | later |
+| 39 | P1 | Flashcards | Plain-Markdown and SFC fenced cards | Missing | `plain-cards.js`, `sfc-cards.js` | later |
+| 40 | P1 | Flashcards | AI card generation/extraction | Missing | `card-generator.js`, `cards-extract.js` | later |
+| 41 | P1 | Agent | Chat panel: messages, composer, mentions, commands, context toggles, token gauge | Missing | `agent-view.js`, `chat-panel.js` | later |
+| 42 | P1 | Agent | Retrieval, note context and citations | Missing | `agent-retrieval.js`, `note-context.js`, `citations.js` | later |
+| 43 | P1 | Agent | Proposed edits, review and edit journal | Missing | `agent-edit-review.js`, `agent-edit-journal.js` | later |
+| 44 | P1 | Agent | Providers, keys, models, local OpenCode server | Missing — OpenCode is desktop-only | `ai-connection.js`, `opencode-manager.js` | later |
+| 45 | P1 | Agent | PDF attachments, branches, memory, skills, projects | Missing | `chat-pdf.js`, `chat-branches.js`, `chat-memory.js` | later |
+| 46 | P1 | Web browser | Tabs, bookmarks, history, zoom, search engines, private tab | Missing | `web-browser-view.js`, `web-browser.js` | later |
+| 47 | P1 | Import | PDF / PowerPoint / Word import with AI extraction | Missing | `pdf.js`, `importer.js`, `ai-import-modal.js` | later |
+| 48 | P1 | Import | OCR and paper scanner | Missing | `ocr.js`, `paper-scanner.js` | later |
+| 49 | P1 | Import | Quick add: paste many notes, split markers, AI-generated questions | Missing — one pasted note per import | `quick-add.js`, `importer.js:splitNotes` | later |
+| 50 | P1 | Import | Preflight and import-health report | Partial — issues listed after import | `import-preflight.js`, `import-health.js` | later |
+| 51 | P1 | Import | Service exports (Notion, Evernote, Keep, Bear, Roam, Airtable) | Missing | `service-import.js` | later |
+| 52 | P2 | Data | Attempt write-back into the Markdown note (round-trip) | Missing — SQLite copy only | `notes.js` frontmatter writes | later |
+| 53 | P2 | Data | Vault/note browser and "open note" | Missing | `file-explorer.js`, `recent-files.js` | later |
+| 54 | P2 | Data | Sync (CouchDB) and study-bundle import/export | Missing | `couchdb-sync.js`, `study-bundle.js` | later |
+| 55 | P2 | Data | Offline pending-attempt queue and duplicate guard | Missing (local DB makes it latent) | `offline.js`, `notes.js:hasAttemptId` | later |
+| 56 | P2 | Settings | Settings backup/restore | Missing | `settings-backup.js` | later |
+| 57 | P2 | Import | Legacy/other question formats (Anki, Quizlet, CSV, JSON, QTI) | Missing | `cards-import.js`, `qti-archive.js` | later |
+| 58 | P2 | App | Accessibility pass: TalkBack labels, dynamic type, reduced motion, 48dp targets | Partial — content descriptions on icons, tokens at 48dp, never audited on device | plugin `a11y.js`, `docs/ui-conventions.md` | later |
 
 ---
 
@@ -294,7 +297,7 @@ plugin's rendering; only its chrome needs parity.
 
 ## Verification
 
-- `gradle :app:testDebugUnitTest` — **189 tests, 0 failures** across twenty-two classes: parser, grading
+- `gradle :app:testDebugUnitTest` — **196 tests, 0 failures** across twenty-three classes: parser, grading
   (including the seeded shuffle against the plugin's own JS output), scheduler (including skip),
   queue/stats (including the daily cap and history-based heatmap), import, settings rules,
   quick-practice sessions, result detail, study statuses, miss reasons, export, filters, the timed
@@ -302,8 +305,8 @@ plugin's rendering; only its chrome needs parity.
   the first-run guide's visibility, state and example, the Insights progress and error-log model, the
 Pomodoro clock, the quick-add parser with both starter packs, and the What's New rule.
 - `gradle :app:assembleDebug` — **BUILD SUCCESSFUL**, `app/build/outputs/apk/debug/app-debug.apk`
-  (version 0.13.0, 16 MB), with Room migrations 1→2, 2→3, 3→4, 4→5, 5→6, 6→7, 7→8, 8→9,
-  9→10, 10→11, 11→12 and 12→13.
+  (version 0.14.0, 16 MB), with Room migrations 1→2, 2→3, 3→4, 4→5, 5→6, 6→7, 7→8, 8→9,
+  9→10, 10→11, 11→12, 12→13 and 13→14.
 - `python3 tools/verify.py` — **ALL PASS** (file set, Kotlin brace/package sanity, Obsidian
   frontmatter/answer/stimulus mirror, SRS mirror, preview tokens, preview HTTP 200).
 - Not verified: no emulator was started in this VM, so the APK has not been launched; UI layout and
@@ -311,6 +314,7 @@ Pomodoro clock, the quick-add parser with both starter packs, and the What's New
 
 ## Next batch (proposed)
 
-1. Insights concepts tab and knowledge record (#10).
-2. Calibration and retention trend (#11).
-3. Reference and Flashcards, the two largest self-contained modules (#12 onward).
+1. Today daily quiz card and streak (#13).
+2. Today study-plan card and the task/workload card (#14 and #16).
+3. The knowledge-record index (#10) remains blocked on a vault; Reference and Flashcards are the large
+   self-contained modules after the Today cards.

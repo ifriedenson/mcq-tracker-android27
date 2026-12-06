@@ -12,6 +12,16 @@ object WhatsNew {
 
     val RELEASES = listOf(
         Release(
+            version = "0.14.0",
+            date = "December 6, 2026",
+            title = "Concept mastery, calibration and retention",
+            bullets = listOf(
+                "Insights groups practice by the source note behind each question.",
+                "The dashboard shows accuracy at each confidence level.",
+                "A retention trend counts repeat attempts and leaves the first try out."
+            )
+        ),
+        Release(
             version = "0.13.0",
             date = "December 6, 2026",
             title = "Starter packs and a What's New page",

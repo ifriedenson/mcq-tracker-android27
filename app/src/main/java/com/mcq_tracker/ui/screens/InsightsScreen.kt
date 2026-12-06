@@ -22,6 +22,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Tab
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -37,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import com.mcq_tracker.data.QuestionEntity
 import com.mcq_tracker.domain.Insights
 import com.mcq_tracker.domain.SessionMode
+import com.mcq_tracker.domain.Analytics
 import com.mcq_tracker.ui.components.SectionCard
 import com.mcq_tracker.ui.components.StatTile
 import com.mcq_tracker.ui.tokens.McqSpacing
@@ -62,7 +64,7 @@ fun InsightsScreen(
             TextButton(onClick = onBack) { Text("Back") }
         }
         TabRow(selectedTabIndex = tab) {
-            listOf("Progress", "Error log").forEachIndexed { index, label ->
+            listOf("Progress", "Error log", "Concepts").forEachIndexed { index, label ->
                 Tab(
                     selected = tab == index,
                     onClick = { tab = index },
@@ -75,10 +77,10 @@ fun InsightsScreen(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = McqSpacing.s12),
             verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
         ) {
-            if (tab == 0) {
-                ProgressTab(questions, today, onPracticeIds, onPracticeSkill, onPracticeMode)
-            } else {
-                ErrorLogTab(questions, onPracticeIds, onExport)
+            when (tab) {
+                0 -> ProgressTab(questions, today, onPracticeIds, onPracticeSkill, onPracticeMode)
+                1 -> ErrorLogTab(questions, onPracticeIds, onExport)
+                else -> ConceptsTab(questions)
             }
         }
     }
@@ -271,6 +273,59 @@ private fun ProgressTab(
             }
         }
     }
+}
+
+@Composable
+private fun ConceptsTab(questions: List<QuestionEntity>) {
+    val rows = remember(questions) { Analytics.concepts(questions) }
+    Text(
+        "One row per note that generated practice items, weakest first. The meter is practice accuracy on that note's linked questions.",
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.outline
+    )
+    if (rows.isEmpty()) {
+        Text(
+            "No linked practice yet. Import questions with source_note, and they are grouped here.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.outline
+        )
+        return
+    }
+    rows.forEach { row ->
+        Column(verticalArrangement = Arrangement.spacedBy(McqSpacing.s4)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(row.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Text(
+                    row.accuracy?.let { "${(it * 100).roundToInt()}%" } ?: "—",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            Text(
+                if (row.attempts > 0) {
+                    "${row.questions} question${if (row.questions == 1) "" else "s"} · ${row.correct}/${row.attempts} right"
+                } else {
+                    "${row.questions} question${if (row.questions == 1) "" else "s"} · not tried yet"
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.outline
+            )
+            LinearProgressIndicator(
+                progress = { (row.accuracy ?: 0.0).toFloat() },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Text(
+                Analytics.bandLabel(row.band),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.outline
+            )
+        }
+    }
+    Text(
+        "Mastery is practice accuracy, not a grade. A note with no attempts stays visible but sits at the end. Source notes are not stored in the app, so a row cannot open one.",
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.outline
+    )
 }
 
 @Composable

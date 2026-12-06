@@ -137,7 +137,7 @@ object ObsidianParser {
         val mode = modeOf(note)
         val accepted = note.list("accepted_answers") + note.list("accepted_variants")
         val answerUnit = if (note.has("answer_unit")) note.text("answer_unit") else note.text("units")
-        val sourcePath = listOf("source_pdf", "source_document", "source_note", "source_file", "source_path")
+        val provenancePath = listOf("source_pdf", "source_document", "source_note", "source_file", "source_path")
             .map { note.text(it) }
             .firstOrNull { it.isNotBlank() }
             .orEmpty()
@@ -173,9 +173,10 @@ object ObsidianParser {
             notes = note.sections.notes,
             dateAttempted = note.text("date attempted").take(10)
                 .takeIf { Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(it) },
-            sourceLabel = SourceRef.label(sourcePath),
+            sourcePath = note.text("source_note"),
+            sourceLabel = SourceRef.label(provenancePath),
             sourceLink = note.text("source_link").ifBlank {
-                SourceRef.link(sourcePath, sourcePage, sourceHeading)
+                SourceRef.link(provenancePath, sourcePage, sourceHeading)
             },
             origin = "import"
         )
