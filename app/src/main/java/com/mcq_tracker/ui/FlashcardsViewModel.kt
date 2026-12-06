@@ -3,6 +3,7 @@ package com.mcq_tracker.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mcq_tracker.data.FlashcardsStore
+import com.mcq_tracker.domain.CardFormats
 import com.mcq_tracker.domain.CardGrading
 import com.mcq_tracker.domain.CardScheduler
 import com.mcq_tracker.domain.Flashcards
@@ -185,6 +186,39 @@ class FlashcardsViewModel(private val store: FlashcardsStore) : ViewModel() {
             }
         }
     }
+
+    /** Save format-imported cards, skipping a card that already has the same id or front/back/deck. */
+    fun importCards(cards: List<Flashcards.Card>, overwrite: Boolean, success: String) {
+        if (cards.isEmpty()) return
+        viewModelScope.launch {
+            lock.withLock {
+                val existing = _state.value.cards
+                val ids = existing.mapTo(HashSet()) { it.id }
+                val keys = existing.mapTo(HashSet()) { cardKey(it) }
+                var saved = 0
+                var skipped = 0
+                for (card in cards) {
+                    if (!overwrite && (card.id in ids || cardKey(card) in keys)) {
+                        skipped++
+                        continue
+                    }
+                    val now = System.currentTimeMillis()
+                    store.saveCard(card.copy(updatedAt = now))
+                    ids += card.id
+                    keys += cardKey(card)
+                    saved++
+                }
+                _state.value = _state.value.copy(
+                    message = success + if (skipped > 0) " Skipped $skipped already stored card${if (skipped == 1) "" else "s"}." else "",
+                    draft = null,
+                    mode = FlashcardsMode.BROWSE
+                )
+            }
+        }
+    }
+
+    private fun cardKey(card: Flashcards.Card): String =
+        listOf(card.front.trim(), card.back.trim(), card.deck.trim().lowercase()).joinToString("\u0001")
 
     fun delete(id: String) {
         viewModelScope.launch {

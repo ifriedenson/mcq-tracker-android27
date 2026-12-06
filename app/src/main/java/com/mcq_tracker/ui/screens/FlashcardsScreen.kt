@@ -1,5 +1,10 @@
 package com.mcq_tracker.ui.screens
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,9 +30,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.mcq_tracker.domain.CardFormats
 import com.mcq_tracker.domain.CardScheduler
 import com.mcq_tracker.domain.Flashcards
 import com.mcq_tracker.ui.CardDraft
@@ -43,6 +50,11 @@ import com.mcq_tracker.ui.tokens.McqSpacing
 fun FlashcardsScreen(vm: FlashcardsViewModel, onBack: () -> Unit) {
     val ui by vm.state.collectAsState()
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    var transferOpen by rememberSaveable { mutableStateOf(false) }
+    if (transferOpen) {
+        CardTransferScreen(ui, vm, onBack = { transferOpen = false })
+        return
+    }
     if (settingsOpen) {
         FlashcardSettingsScreen(ui, updater = vm::saveSettings, onBack = { settingsOpen = false })
         return
@@ -54,12 +66,12 @@ fun FlashcardsScreen(vm: FlashcardsViewModel, onBack: () -> Unit) {
     when (ui.mode) {
         FlashcardsMode.REVIEW -> FlashcardReview(ui, vm, onBack = vm::backToBrowse)
         FlashcardsMode.SUMMARY -> FlashcardSummary(ui, vm, onBack = vm::backToBrowse)
-        else -> FlashcardBrowse(ui, vm, onBack, onSettings = { settingsOpen = true })
+        else -> FlashcardBrowse(ui, vm, onBack, onSettings = { settingsOpen = true }, onTransfer = { transferOpen = true })
     }
 }
 
 @Composable
-private fun FlashcardBrowse(ui: FlashcardsUi, vm: FlashcardsViewModel, onBack: () -> Unit, onSettings: () -> Unit) {
+private fun FlashcardBrowse(ui: FlashcardsUi, vm: FlashcardsViewModel, onBack: () -> Unit, onSettings: () -> Unit, onTransfer: () -> Unit) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(McqSpacing.s16),
         verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
@@ -132,6 +144,7 @@ private fun FlashcardBrowse(ui: FlashcardsUi, vm: FlashcardsViewModel, onBack: (
         }
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8), modifier = Modifier.fillMaxWidth()) {
             Button(onClick = vm::startNew) { Text("New flashcard") }
+            OutlinedButton(onClick = onTransfer) { Text("Import / export") }
             OutlinedButton(onClick = onSettings) { Text("Settings") }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s16)) {
@@ -192,6 +205,13 @@ private fun FlashcardBrowse(ui: FlashcardsUi, vm: FlashcardsViewModel, onBack: (
                             style = MaterialTheme.typography.bodySmall
                         )
                         Text(
+                            card.displayBack.replace(Regex("\\s+"), " ").take(180),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        if (card.sourcePath.isNotBlank()) {
+                            Text("Source: ${card.sourcePath}", style = MaterialTheme.typography.labelSmall)
+                        }
+                        Text(
                             when {
                                 card.attempts == 0 -> "New"
                                 Flashcards.isDue(card, ui.today, ui.now) -> "Due"
@@ -208,6 +228,182 @@ private fun FlashcardBrowse(ui: FlashcardsUi, vm: FlashcardsViewModel, onBack: (
             }
         }
     }
+}
+
+@Composable
+private fun CardTransferScreen(ui: FlashcardsUi, vm: FlashcardsViewModel, onBack: () -> Unit) {
+    val context = LocalContext.current
+    var mode by rememberSaveable { mutableStateOf("import") }
+    var format by rememberSaveable { mutableStateOf("spaced") }
+    var deck by rememberSaveable { mutableStateOf(ui.settings.defaultDeck.ifBlank { "Imported" }) }
+    var text by rememberSaveable { mutableStateOf("") }
+    var overwrite by rememberSaveable { mutableStateOf(false) }
+    var notice by rememberSaveable { mutableStateOf("") }
+    val formats = if (mode == "import") CardFormats.IMPORT_FORMATS else CardFormats.EXPORT_FORMATS
+    val exported = remember(ui.cards, format, mode) {
+        if (mode == "export") CardFormats.export(format, ui.cards, ui.today) else ""
+    }
+    val saveArchive = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) {
+            notice = runCatching {
+                context.contentResolver.openOutputStream(uri)?.use { it.write(exported.toByteArray()) }
+                    ?: error("The selected file could not be opened.")
+                "Archive saved."
+            }.getOrElse { "Could not save the archive: ${it.message.orEmpty()}" }
+        }
+    }
+    val openArchive = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            text = runCatching {
+                context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                    ?: error("The selected file could not be read.")
+            }.getOrElse {
+                notice = "Could not read the archive: ${it.message.orEmpty()}"
+                ""
+            }
+            if (text.isNotBlank()) {
+                mode = "import"
+                format = "archive"
+                notice = "Archive loaded. Review the card count, then Import cards."
+            }
+        }
+    }
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(McqSpacing.s16),
+        verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
+    ) {
+        TopRow("Import / export cards", onBack)
+        Text(
+            "Plain text and JSON stay on the device. Archive JSON uses the plugin card-note format, including image paths, occlusion masks and review history.",
+            style = MaterialTheme.typography.bodyMedium
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
+            FilterChip(selected = mode == "import", onClick = { mode = "import"; format = "spaced"; notice = "" }, label = { Text("Import") })
+            FilterChip(selected = mode == "export", onClick = { mode = "export"; format = "quizlet"; notice = "" }, label = { Text("Export") })
+        }
+        Text("Format", style = MaterialTheme.typography.labelLarge)
+        Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8), modifier = Modifier.fillMaxWidth()) {
+            formats.forEach { option ->
+                FilterChip(selected = format == option, onClick = { format = option; notice = "" }, label = { Text(formatLabel(option)) })
+            }
+        }
+        when (format) {
+            "spaced" -> Text("Spaced Repetition blocks: a question, an optional `?` or `??` line, then the answer. `#flashcards/deck` names the deck; `::` and `:::` make inline cards.", style = MaterialTheme.typography.bodySmall)
+            "anki" -> Text("Anki text export. `#separator`, `#html`, `#notetype column`, `#deck column` and `#tags column` headers are read; a plain tab-separated file also works.", style = MaterialTheme.typography.bodySmall)
+            "quizlet" -> Text("Quizlet copied export: tab, comma or spaced dash between term and definition, one card per line or blank-line block.", style = MaterialTheme.typography.bodySmall)
+            "csv", "mdtable" -> Text("A header row with front and back (aliases such as term/definition, question/answer are accepted). Deck, course, tags and type columns are optional.", style = MaterialTheme.typography.bodySmall)
+            "plain" -> Text("Plain Markdown card: front, a standalone `---` line, then back. `~~blank~~` in a single card makes a cloze card.", style = MaterialTheme.typography.bodySmall)
+            "sfc" -> Text("A fenced `sfc-cards` block with Type: basic, reversed, cloze, essay, worked, sprint or source sections. Sections are separated by `---`.", style = MaterialTheme.typography.bodySmall)
+            "archive" -> Text("Portable JSON archive with schema 1, card paths and full card-note text. Existing cards are skipped unless overwrite is on.", style = MaterialTheme.typography.bodySmall)
+            "mochi" -> Text("Mochi import text: an EDN map with decks and card content. The app writes the file text; the Mochi app itself is external.", style = MaterialTheme.typography.bodySmall)
+        }
+        if (format == "archive") {
+            if (mode == "import") {
+                OutlinedButton(onClick = { openArchive.launch(arrayOf("application/json", "text/plain")) }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Open archive file")
+                }
+            } else {
+                OutlinedButton(onClick = { saveArchive.launch(CardFormats.archiveFileName(ui.today)) }, enabled = exported.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+                    Text("Save archive file")
+                }
+            }
+        }
+        if (mode == "import") {
+            OutlinedTextField(
+                value = deck,
+                onValueChange = { deck = it },
+                label = { Text("Fallback deck") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            if (format == "archive") {
+                FilterChip(selected = overwrite, onClick = { overwrite = !overwrite }, label = { Text("Overwrite cards with the same id or path") })
+            }
+        }
+        OutlinedTextField(
+            value = if (mode == "export") exported else text,
+            onValueChange = { if (mode == "import") text = it },
+            label = { Text(if (mode == "export") "Exported ${formatLabel(format)}" else "Paste ${formatLabel(format)} text") },
+            minLines = 10,
+            readOnly = mode == "export",
+            modifier = Modifier.fillMaxWidth()
+        )
+        if (notice.isNotBlank()) Text(notice, color = MaterialTheme.colorScheme.primary)
+        if (mode == "import") {
+            Text("${text.length} characters pasted · ${ui.cards.size} cards already stored", style = MaterialTheme.typography.labelSmall)
+            Button(
+                onClick = {
+                    if (text.isBlank()) {
+                        notice = "Paste or open an export first."
+                    } else if (format == "archive") {
+                        val parsed = CardFormats.parseArchive(text)
+                        val archive = parsed.archive
+                        if (archive == null) {
+                            notice = parsed.error
+                        } else {
+                            val plan = CardFormats.planArchive(archive, ui.cards, overwrite)
+                            val cards = CardFormats.cardsFromArchive(plan.cardsToSave)
+                            if (cards.isEmpty()) {
+                                notice = buildString {
+                                    append("Nothing to restore: ${plan.skip.size} already present")
+                                    if (plan.invalid.isNotEmpty()) append(", ${plan.invalid.size} unreadable")
+                                    append(".")
+                                    if (archive.issues.isNotEmpty()) append(" " + archive.issues.first())
+                                }
+                            } else {
+                                val success = "Archive: ${plan.create.size} added, ${plan.update.size} overwritten, ${plan.skip.size} skipped" +
+                                    if (plan.invalid.isEmpty()) "." else ", ${plan.invalid.size} unreadable."
+                                vm.importCards(cards, overwrite = true, success = success)
+                                onBack()
+                            }
+                        }
+                    } else {
+                        val parsed = CardFormats.parse(format, text, "Imported $format", deck, ui.today)
+                        if (parsed.cards.isEmpty()) {
+                            notice = parsed.errors.firstOrNull() ?: "No cards were found in that text."
+                        } else {
+                            val suffix = when {
+                                parsed.skipped > 0 -> " ${parsed.skipped} row${if (parsed.skipped == 1) "" else "s"} skipped."
+                                parsed.errors.isNotEmpty() -> " ${parsed.errors.first()}"
+                                else -> "."
+                            }
+                            vm.importCards(
+                                parsed.cards,
+                                overwrite = false,
+                                success = "Imported ${parsed.cards.size} card${if (parsed.cards.size == 1) "" else "s"} from ${formatLabel(format)}$suffix"
+                            )
+                            onBack()
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Import cards") }
+        } else {
+            Text("${ui.cards.size} cards · ${exported.length} characters", style = MaterialTheme.typography.labelSmall)
+            Button(
+                onClick = {
+                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    clipboard.setPrimaryClip(ClipData.newPlainText("MCQ cards", exported))
+                    notice = "Copied ${formatLabel(format)} to the clipboard."
+                },
+                enabled = exported.isNotBlank(),
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Copy export") }
+        }
+    }
+}
+
+private fun formatLabel(format: String): String = when (format) {
+    "spaced" -> "Spaced Repetition"
+    "anki" -> "Anki text"
+    "quizlet" -> "Quizlet"
+    "csv" -> "CSV"
+    "mdtable" -> "Markdown table"
+    "plain" -> "Plain Markdown"
+    "sfc" -> "SFC block"
+    "archive" -> "Archive JSON"
+    "mochi" -> "Mochi"
+    else -> format
 }
 
 @Composable

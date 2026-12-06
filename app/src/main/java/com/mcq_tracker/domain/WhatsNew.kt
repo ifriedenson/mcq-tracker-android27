@@ -12,6 +12,18 @@ object WhatsNew {
 
     val RELEASES = listOf(
         Release(
+            version = "0.41.0",
+            date = "December 6, 2026",
+            title = "Flashcards: archive and local import/export",
+            bullets = listOf(
+                "Flashcards now has an Import / export screen. It imports Spaced Repetition blocks, Anki text, Quizlet, CSV, Markdown tables, plain Markdown and all seven SFC fenced card types; each becomes an ordinary local card.",
+                "Export writes Quizlet, Anki text, CSV, Markdown tables, Mochi EDN or the plugin's schema-1 card archive. The archive saves and opens through the system file picker and can skip or overwrite existing cards by id or source path.",
+                "The archive uses each card's full note text, so an image-occlusion card keeps its image path, mask box, hidden label, source path and review history instead of losing them on export.",
+                "A card row now shows a short back preview and its source path. Opening the source note and rendering Markdown/embeds still need a vault, so those remain the named blocker rather than a dead control.",
+                "Room stays at v25: the transfer screen stores no new table. APKG/PDF/GIFT/external-app adapters, AnkiConnect/CouchDB sync and AI card generation remain named boundaries."
+            )
+        ),
+        Release(
             version = "0.40.0",
             date = "December 6, 2026",
             title = "Insights: the local dashboard and knowledge record",
