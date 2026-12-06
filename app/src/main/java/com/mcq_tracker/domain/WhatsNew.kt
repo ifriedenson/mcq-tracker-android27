@@ -12,6 +12,20 @@ object WhatsNew {
 
     val RELEASES = listOf(
         Release(
+            version = "0.39.0",
+            date = "December 6, 2026",
+            title = "Data: study bundles, local notes and write-back copies",
+            bullets = listOf(
+                "A new Data screen browses every local question, card and imported note, with search, pinned rows and a preview. It replaces the vault browser with the notes this app actually owns.",
+                "Export builds the plugin's study bundle: one stored ZIP with README.md, manifest.json and question/card note Markdown under questions/ and cards/. It is written through the system file picker and can be shared.",
+                "Import reads the same ZIP, validates its schema, plugin name, paths and 20,000-note bound, then previews creates, identical notes and conflicts. A different local note is never overwritten.",
+                "Study-bundle notes are rebuilt from the local rows because Android has no vault to copy byte for byte. The properties and headings are the plugin's; the app states this rather than pretending it kept the original note text.",
+                "Write back a copy of one question or card note through the file picker. Automatic write-back into the original vault note still needs a vault and a persistent source URI.",
+                "CouchDB sync remains a stated boundary: there is no server URL, credentials or transport on this phone. The local offline queue stays latent because Room writes are atomic.",
+                "No new table is stored, so the Room schema stays at v25 with no migration."
+            )
+        ),
+        Release(
             version = "0.38.0",
             date = "December 6, 2026",
             title = "Today: study plan, readings, tasks and the due queue",

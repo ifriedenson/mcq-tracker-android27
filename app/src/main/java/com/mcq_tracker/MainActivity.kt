@@ -54,6 +54,7 @@ import com.mcq_tracker.ui.ReviewViewModel
 import com.mcq_tracker.ui.WelcomeViewModel
 import com.mcq_tracker.ui.WhatsNewViewModel
 import com.mcq_tracker.ui.FilterViewModel
+import com.mcq_tracker.ui.DataViewModel
 import com.mcq_tracker.ui.ServiceImportViewModel
 import com.mcq_tracker.ui.SessionViewModel
 import com.mcq_tracker.ui.StudyStatsViewModel
@@ -71,6 +72,7 @@ import com.mcq_tracker.ui.screens.ReviewCalendarScreen
 import com.mcq_tracker.ui.screens.ReviewScreen
 import com.mcq_tracker.ui.screens.WelcomeScreen
 import com.mcq_tracker.ui.screens.WhatsNewScreen
+import com.mcq_tracker.ui.screens.DataScreen
 import com.mcq_tracker.ui.screens.ExportScreen
 import com.mcq_tracker.ui.screens.FilterScreen
 import com.mcq_tracker.ui.screens.HiddenItemsScreen
@@ -153,6 +155,16 @@ class MainActivity : ComponentActivity() {
                 val serviceImportFactory = viewModelFactory {
                     initializer { ServiceImportViewModel(applicationContext, serviceImportStore) }
                 }
+                val dataFactory = viewModelFactory {
+                    initializer {
+                        DataViewModel(
+                            repo,
+                            AppContainer.flashcards(applicationContext),
+                            serviceImportStore,
+                            appVersion
+                        )
+                    }
+                }
                 val tracker: TrackerViewModel = viewModel(factory = trackerFactory)
                 val session: SessionViewModel = viewModel(factory = sessionFactory)
                 val filterPicker: FilterViewModel = viewModel(factory = filterFactory)
@@ -169,6 +181,7 @@ class MainActivity : ComponentActivity() {
                 val flashcards: FlashcardsViewModel = viewModel(factory = flashcardsFactory)
                 val agent: AgentViewModel = viewModel(factory = agentFactory)
                 val serviceImport: ServiceImportViewModel = viewModel(factory = serviceImportFactory)
+                val data: DataViewModel = viewModel(factory = dataFactory)
                 val trackerState by tracker.state.collectAsState()
                 val readingNotice by tracker.readingNotice.collectAsState()
                 val imports by tracker.imports.collectAsState()
@@ -415,6 +428,7 @@ class MainActivity : ComponentActivity() {
                                     startSession(SessionMode.WEAK, 10, null, skill)
                                 },
                                 onExport = { nav.navigate("export") { launchSingleTop = true } },
+                                onData = { nav.navigate("data") { launchSingleTop = true } },
                                 onInsights = { nav.navigate("insights") { launchSingleTop = true } },
                                 onAssignments = { nav.navigate("assignments") { launchSingleTop = true } },
                                 onFlashcards = { nav.navigate("flashcards") { launchSingleTop = true } },
@@ -550,6 +564,9 @@ class MainActivity : ComponentActivity() {
                                 onNoteMinutes = calendar::setNoteMinutes,
                                 onBack = { nav.popBackStack() }
                             )
+                        }
+                        composable("data") {
+                            DataScreen(vm = data, onBack = { nav.popBackStack() })
                         }
                         composable("export") {
                             ExportScreen(

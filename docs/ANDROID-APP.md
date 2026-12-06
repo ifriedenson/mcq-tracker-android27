@@ -4,7 +4,7 @@ A local-first Android port of the [mcq-tracker Obsidian plugin](https://github.c
 Questions are Markdown notes in the plugin's format; the app reads them, practises them with the
 plugin's grading and spaced-review rules, and keeps every attempt in a local database.
 
-**Version:** 0.38.0 (versionCode 38).
+**Version:** 0.39.0 (versionCode 39).
 
 **Parity status:** see [`docs/parity-gaps.md`](parity-gaps.md). The core loop (parse → grade →
 schedule → import) and the practice settings are equivalent and tested; the plugin's larger modules
@@ -139,6 +139,15 @@ are inventoried there surface by surface, worst-first.
 - **Export** from Stats: results CSV (28 columns), attempt-history CSV (12 columns), an answer-free
   practice sheet and a due-only review sheet, with the plugin's filenames and CSV escaping. Files
   are written through the system file picker and can be shared from the app.
+- **Data** from Dashboard: a local browser for every question, card and imported note, with search,
+  pinned rows, relative times, a preview and the stored source path. **Study bundle** export writes
+  one stored ZIP with the plugin's `README.md`, `manifest.json`, `questions/` and `cards/` notes
+  through the system picker; import validates the schema, plugin name, paths and 20,000-note bound,
+  previews creates/identical/conflicts and never overwrites a different local row. A question or
+  card note can be written back as a copy through the picker. **Boundaries:** Android has no vault,
+  so bundle note text is rebuilt from the local row rather than copied byte for byte, the original
+  note cannot be updated in place, CouchDB has no server/transport, and the plugin's offline attempt
+  queue has nothing to retry because Room writes are atomic.
 - **Timed-test results**: score and percent, pass mark, confidence calibration, per-section and
   per-skill tallies, All/Missed/Marked/Blank filters, and a per-item review with your answer versus
   the key, explanations and miss-reason tags.
@@ -240,9 +249,9 @@ mirrors, preview tokens).
 
 ## Verified on this VM (2026-12-06)
 
-- `gradle :app:testDebugUnitTest` → 572 tests, 0 failures (62 classes).
+- `gradle :app:testDebugUnitTest` → 580 tests, 0 failures (63 classes).
 - `gradle :app:assembleDebug` → BUILD SUCCESSFUL, `app/build/outputs/apk/debug/app-debug.apk`
-  (version 0.38.0, 20,198,847 bytes / 20.2 MB).
+  (version 0.39.0, 18,990,395 bytes / 19.0 MB).
 - `python3 tools/verify.py` → ALL PASS.
 - **Not verified:** no emulator was started here, so the APK has not been launched and the Compose
   screens have not been inspected on a device. Notification permission, channel delivery, Doze and
@@ -268,7 +277,9 @@ mirrors, preview tokens).
   unit-tested, but the Compose layout and picker flow were not run. The new
   Study Tools and Study statistics screens were not rendered either: their tab row, long forms,
   heatmap cells, day-detail expansion, goal progress actions and Cornell copy button need an
-  emulator pass. Draft and tab restoration is proven by a `SavedStateHandle` unit test, but no live
+  emulator pass. The new Data screen and its study-bundle file pickers were not rendered or run on
+  a device either; the ZIP builder/parser, note round-trip, restore plan and browser ordering are
+  unit-tested, but the Compose layout and the system picker flow were not. Draft and tab restoration is proven by a `SavedStateHandle` unit test, but no live
   rotation or process death was run.
 
 Build memory: 4 GB VM, no swap. `gradle.properties` caps Gradle at 1280 MB, the Kotlin daemon at
@@ -289,14 +300,14 @@ Build memory: 4 GB VM, no swap. `gradle.properties` caps Gradle at 1280 MB, the 
   `welcome_state`, `pomodoro_state`, `whats_new_state`, `daily_quiz_state`, `study_sessions`,
   `focus_session`, `reference_graph_state`, `reference_studio_state`, `study_workspace_state`,
   `assignments`, `assignment_settings`, `flashcards`, `flashcard_settings`, `agent_sessions`,
-  `agent_state`, `imported_notes` and `reading_plans` (schema v25, with migrations through 24→25; 0.32.0 adds grades, lectures, time blocks and task
+  `agent_state`, `imported_notes` and `reading_plans` (schema v25, with migrations through 24→25; 0.39.0 adds no table, so the schema stays v25; 0.32.0 adds grades, lectures, time blocks and task
   time/repeat inside the existing JSON row and needs no new migration, just as 0.31.0 added Study
   Flow and Annotations; 0.33.0 adds goals, Cornell notes and the extra lecture fields to the same
   JSON row, so it also needs no Room migration; 0.34.0 adds the `assignments` and
   `assignment_settings` tables in the real 20→21 migration, 0.35.0 adds `flashcards` and
   `flashcard_settings` in the real 21→22 migration, and 0.36.0 adds `agent_sessions` and
   `agent_state` in the real 22→23 migration, 0.37.0 adds `imported_notes` in the real
-  23→24 migration, and 0.38.0 adds `reading_plans` in the real 24→25 migration;
+  23→24 migration, and 0.38.0 adds `reading_plans` in the real 24→25 migration; 0.39.0 stores no new row and needs no migration;
   8→9 indexes
   the note due date, 9→10 adds the first-run state, 10→11 adds date attempted, 11→12 adds the saved
   Pomodoro clock, 12→13 adds the seen release version, 13→14 keeps the raw source note path, 14→15

@@ -41,6 +41,7 @@ fun DashboardScreen(
     state: TrackerState,
     onPracticeWeak: (String) -> Unit,
     onExport: () -> Unit,
+    onData: () -> Unit,
     onInsights: () -> Unit,
     onAssignments: () -> Unit,
     onFlashcards: () -> Unit,
@@ -198,6 +199,20 @@ fun DashboardScreen(
                         color = MaterialTheme.colorScheme.outline
                     )
                 }
+            }
+        }
+        item {
+            SectionCard("Data and backups") {
+                Text(
+                    "Browse local questions, cards and imported notes, export or restore a study bundle, " +
+                        "and write a note copy back through the file picker.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.outline
+                )
+                OutlinedButton(
+                    onClick = onData,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+                ) { Text("Open data and backups") }
             }
         }
         item {
