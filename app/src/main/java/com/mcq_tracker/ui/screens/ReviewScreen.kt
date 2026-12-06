@@ -64,6 +64,7 @@ fun ReviewScreen(
     onGrade: (String, String) -> Unit,
     onPostpone: (String) -> Unit,
     onRemove: (String) -> Unit,
+    onCalendar: () -> Unit,
     onBack: () -> Unit
 ) {
     val board = state.board
@@ -83,6 +84,7 @@ fun ReviewScreen(
                     color = MaterialTheme.colorScheme.outline
                 )
             }
+            TextButton(onClick = onCalendar) { Text("Calendar") }
             TextButton(onClick = onBack) { Text("Back") }
         }
 

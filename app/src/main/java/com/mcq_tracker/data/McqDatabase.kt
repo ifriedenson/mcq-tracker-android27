@@ -7,7 +7,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [QuestionEntity::class, AttemptEntity::class, FilterPresetEntity::class, TestBlueprintEntity::class, NoteReviewEntity::class],
-    version = 8,
+    version = 9,
     exportSchema = false
 )
 abstract class McqDatabase : RoomDatabase() {
@@ -75,6 +75,13 @@ abstract class McqDatabase : RoomDatabase() {
         val MIGRATION_6_7 = object : Migration(6, 7) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE test_blueprints ADD COLUMN passScore INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        /** Indexes the due date the review calendar scans. */
+        val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_note_reviews_due` ON `note_reviews` (`due`)")
             }
         }
 

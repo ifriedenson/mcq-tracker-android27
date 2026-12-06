@@ -1,6 +1,7 @@
 package com.mcq_tracker.data
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
 /**
@@ -8,7 +9,7 @@ import androidx.room.PrimaryKey
  * marked `note_review: true` with no question or card identity. The schedule
  * fields mirror a question note's so the same ladder and history rules apply.
  */
-@Entity(tableName = "note_reviews")
+@Entity(tableName = "note_reviews", indices = [Index("due")])
 data class NoteReviewEntity(
     @PrimaryKey val path: String,
     val title: String,

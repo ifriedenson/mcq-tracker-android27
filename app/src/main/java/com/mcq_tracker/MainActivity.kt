@@ -26,12 +26,14 @@ import androidx.navigation.compose.rememberNavController
 import com.mcq_tracker.data.AppContainer
 import com.mcq_tracker.domain.SessionMode
 import com.mcq_tracker.ui.ExamViewModel
+import com.mcq_tracker.ui.ReviewCalendarViewModel
 import com.mcq_tracker.ui.ReviewViewModel
 import com.mcq_tracker.ui.FilterViewModel
 import com.mcq_tracker.ui.SessionViewModel
 import com.mcq_tracker.ui.TrackerViewModel
 import com.mcq_tracker.ui.screens.DashboardScreen
 import com.mcq_tracker.ui.screens.ExamScreen
+import com.mcq_tracker.ui.screens.ReviewCalendarScreen
 import com.mcq_tracker.ui.screens.ReviewScreen
 import com.mcq_tracker.ui.screens.ExportScreen
 import com.mcq_tracker.ui.screens.FilterScreen
@@ -51,6 +53,7 @@ class MainActivity : ComponentActivity() {
         val filterStore = AppContainer.filters(applicationContext)
         val examStore = AppContainer.exam(applicationContext)
         val reviewStore = AppContainer.review(applicationContext)
+        val calendarStore = AppContainer.calendar(applicationContext)
         setContent {
             McqTrackerTheme {
                 val trackerFactory = viewModelFactory {
@@ -68,17 +71,22 @@ class MainActivity : ComponentActivity() {
                 val reviewFactory = viewModelFactory {
                     initializer { ReviewViewModel(repo, reviewStore, settingsStore) }
                 }
+                val calendarFactory = viewModelFactory {
+                    initializer { ReviewCalendarViewModel(repo, calendarStore) }
+                }
                 val tracker: TrackerViewModel = viewModel(factory = trackerFactory)
                 val session: SessionViewModel = viewModel(factory = sessionFactory)
                 val filterPicker: FilterViewModel = viewModel(factory = filterFactory)
                 val exam: ExamViewModel = viewModel(factory = examFactory)
                 val review: ReviewViewModel = viewModel(factory = reviewFactory)
+                val calendar: ReviewCalendarViewModel = viewModel(factory = calendarFactory)
                 val trackerState by tracker.state.collectAsState()
                 val imports by tracker.imports.collectAsState()
                 val sessionState by session.state.collectAsState()
                 val filterState by filterPicker.state.collectAsState()
                 val examState by exam.state.collectAsState()
                 val reviewState by review.state.collectAsState()
+                val calendarState by calendar.state.collectAsState()
                 val settings by settingsStore.settings.collectAsState()
 
                 val nav = rememberNavController()
@@ -217,6 +225,15 @@ class MainActivity : ComponentActivity() {
                                 onGrade = review::grade,
                                 onPostpone = review::postpone,
                                 onRemove = review::remove,
+                                onCalendar = { nav.navigate("calendar") { launchSingleTop = true } },
+                                onBack = { nav.popBackStack() }
+                            )
+                        }
+                        composable("calendar") {
+                            ReviewCalendarScreen(
+                                state = calendarState,
+                                onWeekStart = calendar::setWeekStart,
+                                onNoteMinutes = calendar::setNoteMinutes,
                                 onBack = { nav.popBackStack() }
                             )
                         }
