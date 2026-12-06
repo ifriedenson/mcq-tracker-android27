@@ -230,6 +230,31 @@ class FlashcardsViewModel(private val store: FlashcardsStore) : ViewModel() {
         )
     }
 
+    /** Starts a review from explicit local card ids, used by Today and the due queue. */
+    fun startIds(ids: List<String>) {
+        val s = _state.value
+        val byId = s.cards.associateBy { it.id }
+        val chosen = ids.mapNotNull { byId[it] }.filter { it.studyable }
+        if (chosen.isEmpty()) {
+            _state.value = s.copy(message = "Nothing to review in this deck. Try another deck or review all cards.")
+            return
+        }
+        _state.value = s.copy(
+            mode = FlashcardsMode.REVIEW,
+            queue = chosen.map { it.id },
+            index = 0,
+            currentId = chosen.first().id,
+            revealed = false,
+            typedAnswer = "",
+            verdict = null,
+            cram = false,
+            mother = false,
+            motherTotal = 0,
+            session = ReviewSession(),
+            message = ""
+        )
+    }
+
     fun updateTypedAnswer(answer: String) { _state.value = _state.value.copy(typedAnswer = answer) }
 
     fun showAnswer() {

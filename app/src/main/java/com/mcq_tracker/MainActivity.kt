@@ -99,11 +99,12 @@ class MainActivity : ComponentActivity() {
         val studyWorkspaceStore = AppContainer.studyWorkspace(applicationContext)
         val assignmentsStore = AppContainer.assignments(applicationContext)
         val flashcardsStore = AppContainer.flashcards(applicationContext)
+        val readingPlanStore = AppContainer.readingPlans(applicationContext)
         ReminderNotifications.ensureChannel(applicationContext)
         setContent {
             McqTrackerTheme {
                 val trackerFactory = viewModelFactory {
-                    initializer { TrackerViewModel(applicationContext, repo, settingsStore) }
+                    initializer { TrackerViewModel(applicationContext, repo, settingsStore, assignmentsStore, flashcardsStore, studyWorkspaceStore, readingPlanStore) }
                 }
                 val sessionFactory = viewModelFactory {
                     initializer { SessionViewModel(repo, settingsStore, sessionStore) }
@@ -169,6 +170,7 @@ class MainActivity : ComponentActivity() {
                 val agent: AgentViewModel = viewModel(factory = agentFactory)
                 val serviceImport: ServiceImportViewModel = viewModel(factory = serviceImportFactory)
                 val trackerState by tracker.state.collectAsState()
+                val readingNotice by tracker.readingNotice.collectAsState()
                 val imports by tracker.imports.collectAsState()
                 val sessionState by session.state.collectAsState()
                 val filterState by filterPicker.state.collectAsState()
@@ -241,6 +243,14 @@ class MainActivity : ComponentActivity() {
                 val startQuick: (Int?, Int?) -> Unit = { minutes, count ->
                     session.startQuick(minutes, count)
                     nav.navigate("practice") { launchSingleTop = true }
+                }
+                val startIds: (List<String>, String) -> Unit = { ids, label ->
+                    session.startIds(ids, label)
+                    nav.navigate("practice") { launchSingleTop = true }
+                }
+                val reviewCards: (List<String>) -> Unit = { ids ->
+                    flashcards.startIds(ids)
+                    nav.navigate("flashcards") { launchSingleTop = true }
                 }
                 var whatsNewHandled by rememberSaveable { mutableStateOf(false) }
                 LaunchedEffect(whatsNewState.show, welcomeState.show) {
@@ -317,8 +327,11 @@ class MainActivity : ComponentActivity() {
                         composable("today") {
                             TodayScreen(
                                 state = trackerState,
+                                readingNotice = readingNotice,
                                 onStart = startSession,
                                 onQuickStart = startQuick,
+                                onStartIds = startIds,
+                                onReviewCards = reviewCards,
                                 onImport = { nav.navigate("import") { launchSingleTop = true } },
                                 onSettings = { nav.navigate("settings") { launchSingleTop = true } },
                                 onHidden = { nav.navigate("hidden") { launchSingleTop = true } },
@@ -327,6 +340,13 @@ class MainActivity : ComponentActivity() {
                                 onReview = { nav.navigate("review") { launchSingleTop = true } },
                                 onPomodoro = { nav.navigate("pomodoro") { launchSingleTop = true } },
                                 onWhatsNew = { nav.navigate("whatsnew") { launchSingleTop = true } },
+                                onAssignments = { nav.navigate("assignments") { launchSingleTop = true } },
+                                onFlashcards = { nav.navigate("flashcards") { launchSingleTop = true } },
+                                onNewCard = {
+                                    flashcards.startNew()
+                                    nav.navigate("flashcards") { launchSingleTop = true }
+                                },
+                                onStudy = { nav.navigate("study") { launchSingleTop = true } },
                                 onStartDaily = {
                                     tracker.startDailyQuiz { ids ->
                                         if (ids.isNotEmpty()) {
@@ -341,10 +361,14 @@ class MainActivity : ComponentActivity() {
                                 onFinishFocus = tracker::finishFocus,
                                 onDiscardFocus = tracker::discardFocus,
                                 onLogStudy = tracker::logStudy,
+                                onAddReading = { source, done -> tracker.addReadingPlan(source, done) },
+                                onUpdateReading = tracker::updateReadingProgress,
+                                onDeleteReading = tracker::deleteReadingPlan,
                                 onDismissReminder = {
                                     tracker.dismissReminder()
                                     Toast.makeText(applicationContext, "Reminder dismissed until tomorrow.", Toast.LENGTH_SHORT).show()
-                                }
+                                },
+                                onClearReadingNotice = tracker::clearReadingNotice
                             )
                         }
                         composable("practice") {

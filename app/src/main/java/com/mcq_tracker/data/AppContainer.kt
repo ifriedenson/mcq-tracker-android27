@@ -53,6 +53,9 @@ object AppContainer {
     @Volatile
     private var importedNotes: ImportedNoteStore? = null
 
+    @Volatile
+    private var readingPlans: ReadingPlanStore? = null
+
     fun database(context: Context): McqDatabase {
         return database ?: synchronized(this) {
             database ?: Room.databaseBuilder(
@@ -83,7 +86,8 @@ object AppContainer {
                     McqDatabase.MIGRATION_20_21,
                     McqDatabase.MIGRATION_21_22,
                     McqDatabase.MIGRATION_22_23,
-                    McqDatabase.MIGRATION_23_24
+                    McqDatabase.MIGRATION_23_24,
+                    McqDatabase.MIGRATION_24_25
                 )
                 .build()
                 .also { database = it }
@@ -129,6 +133,12 @@ object AppContainer {
     fun importedNotes(context: Context): ImportedNoteStore {
         return importedNotes ?: synchronized(this) {
             importedNotes ?: ImportedNoteStore(database(context).importedNoteDao()).also { importedNotes = it }
+        }
+    }
+
+    fun readingPlans(context: Context): ReadingPlanStore {
+        return readingPlans ?: synchronized(this) {
+            readingPlans ?: ReadingPlanStore(database(context).readingPlanDao()).also { readingPlans = it }
         }
     }
 

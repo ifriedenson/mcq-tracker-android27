@@ -12,6 +12,21 @@ object WhatsNew {
 
     val RELEASES = listOf(
         Release(
+            version = "0.38.0",
+            date = "December 6, 2026",
+            title = "Today: study plan, readings, tasks and the due queue",
+            bullets = listOf(
+                "Today now uses the plugin's live count line, hidden-items link and ordered dashboard: reminder, starter checklist, study plan, readings, next exam, daily quiz, tasks, focus, merged due queue and flashcards.",
+                "The merged due queue combines due and new questions with flashcards and vocabulary, puts due before new and the oldest review first, and applies the daily cap to the whole list. The queue dialog can start either practice screen.",
+                "The Tasks card uses the plugin's review-first wording and the nearest three assignment deadlines, with the estimated today, next-seven-days and overdue workload.",
+                "The Study plan card reads a local topic-planner exam date and shows its countdown, readiness evidence, due/new/card counts, lecture/reading/assignment work and Start 10 min / Cram 10 min actions.",
+                "Reading plans are now local: the plugin's reading-plan block parser, reading days, off days, page distribution and behind/today chunk calculations drive a real Readings card and a local progress editor.",
+                "The Next up card uses the next local exam plan and recommends the matching AP released-FRQ resource. A calendar class card is not invented because Android has no class calendar.",
+                "The flashcards card shows local due/new counts and opens the card review screen. Pending AI grades remain unavailable because no AI grader is configured.",
+                "Reading plans live in a new Room table, so the schema moves from v24 to v25 with a real additive migration."
+            )
+        ),
+        Release(
             version = "0.37.0",
             date = "December 6, 2026",
             title = "Import app exports, documents and paper scans",

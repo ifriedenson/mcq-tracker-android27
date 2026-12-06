@@ -27,9 +27,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         FlashcardSettingsEntity::class,
         AgentSessionEntity::class,
         AgentStateEntity::class,
-        ImportedNoteEntity::class
+        ImportedNoteEntity::class,
+        ReadingPlanEntity::class
     ],
-    version = 24,
+    version = 25,
     exportSchema = false
 )
 abstract class McqDatabase : RoomDatabase() {
@@ -49,7 +50,22 @@ abstract class McqDatabase : RoomDatabase() {
 
     abstract fun importedNoteDao(): ImportedNoteDao
 
+    abstract fun readingPlanDao(): ReadingPlanDao
+
     companion object {
+        /** Adds the local reading-plan schedules used by Today. */
+        val MIGRATION_24_25 = object : Migration(24, 25) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `reading_plans` (" +
+                        "`id` TEXT NOT NULL PRIMARY KEY, " +
+                        "`source` TEXT NOT NULL, " +
+                        "`read` INTEGER NOT NULL, " +
+                        "`updatedAt` INTEGER NOT NULL)"
+                )
+            }
+        }
+
         /** Adds local notes imported from Evernote, Keep, Airtable, Notion, Bear and Roam exports. */
         val MIGRATION_23_24 = object : Migration(23, 24) {
             override fun migrate(db: SupportSQLiteDatabase) {

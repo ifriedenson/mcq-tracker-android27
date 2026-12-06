@@ -4,7 +4,7 @@ A local-first Android port of the [mcq-tracker Obsidian plugin](https://github.c
 Questions are Markdown notes in the plugin's format; the app reads them, practises them with the
 plugin's grading and spaced-review rules, and keeps every attempt in a local database.
 
-**Version:** 0.37.0 (versionCode 37).
+**Version:** 0.38.0 (versionCode 38).
 
 **Parity status:** see [`docs/parity-gaps.md`](parity-gaps.md). The core loop (parse → grade →
 schedule → import) and the practice settings are equivalent and tested; the plugin's larger modules
@@ -23,7 +23,13 @@ are inventoried there surface by surface, worst-first.
   OpenDocument, text, Markdown, CSV, HTML and RTF document reading and the provider-shaped
   extraction/OCR prompts are ported, but PDF text extraction, a real AI provider and camera OCR
   remain named boundaries.
-- **Today** with live due/new/total counts, readiness, accuracy and the weakest skill.
+- **Today** with the plugin’s live due/new/questions/hidden line, always-present hidden-items link,
+  three-step starter checklist, local study plan (countdown, readiness, due/new/card and work
+  evidence, Start/Cram), local reading plans with today’s chunk and progress, next exam with the
+  matching AP released-FRQ resource, review-first tasks and workload, the merged
+  questions/cards/vocabulary due queue with its daily cap and deferred count, and local flashcard
+  due/new counts. The class-calendar cards (attendance and next class), FRQ review, pending
+  AI-graded cards and the interleaved mixed-review modal are named boundaries, not stubbed counts.
 - **Study reminder** on Today, using the plugin's exact words and order: due questions, then new
   questions, then the daily quiz, only after the configured hour and until Dismiss today. The
   operating-system switch is separate and off by default; Android gets a `Study reminder`
@@ -234,9 +240,9 @@ mirrors, preview tokens).
 
 ## Verified on this VM (2026-12-06)
 
-- `gradle :app:testDebugUnitTest` → 555 tests, 0 failures (60 classes).
+- `gradle :app:testDebugUnitTest` → 572 tests, 0 failures (62 classes).
 - `gradle :app:assembleDebug` → BUILD SUCCESSFUL, `app/build/outputs/apk/debug/app-debug.apk`
-  (version 0.37.0, 19,756,308 bytes / 19.8 MB).
+  (version 0.38.0, 20,198,847 bytes / 20.2 MB).
 - `python3 tools/verify.py` → ALL PASS.
 - **Not verified:** no emulator was started here, so the APK has not been launched and the Compose
   screens have not been inspected on a device. Notification permission, channel delivery, Doze and
@@ -254,9 +260,12 @@ mirrors, preview tokens).
   role/command chip rows, long transcript, context picker, proposal cards and settings forms need an
   emulator pass. Its prompt construction, context bounds, retrieval, parsing, review/journal actions
   and ViewModel send/refusal paths are unit-tested with a fake provider; the shipped app has no
-  provider, so no real send was attempted. The new service-export import screen was not rendered on a device: its file picker, paste field,
-  result/error cards and imported-note list are compiled and its parser/store are unit-tested, but the
-  Compose layout and picker flow were not run. The new
+  provider, so no real send was attempted. The new Today dashboard and reading-plan dialogs were
+  not rendered on a device: the counts, cards, due-queue dialog, starter checklist, reading-plan
+  editor and the new navigation callbacks are compiled and their domain/store logic is unit-tested,
+  but the Compose layout, picker flow and keyboard handling were not run. The service-export import screen was also not rendered: its file
+  picker, paste field, result/error cards and imported-note list are compiled and its parser/store are
+  unit-tested, but the Compose layout and picker flow were not run. The new
   Study Tools and Study statistics screens were not rendered either: their tab row, long forms,
   heatmap cells, day-detail expansion, goal progress actions and Cornell copy button need an
   emulator pass. Draft and tab restoration is proven by a `SavedStateHandle` unit test, but no live
@@ -274,20 +283,20 @@ Build memory: 4 GB VM, no swap. `gradle.properties` caps Gradle at 1280 MB, the 
   encoding. Pure and unit-tested.
 - `domain/` — `ServiceImport` (the six service exports), `DocumentImport` (Office/text readers,
   page ranges, preflight, chunks and the exact extraction prompt), `OcrImport` and `PaperScanner`
-  (provider-shaped OCR prompts and the JPEG-backed PDF writer). Pure and unit-tested; provider
-  calls stay behind `AgentProvider`.
+  (provider-shaped OCR prompts and the JPEG-backed PDF writer), `TodayDashboard` and `ReadingPlan`.
+  Pure and unit-tested; provider calls stay behind `AgentProvider`.
 - `data/` — Room `questions`, `attempts`, `filter_presets`, `test_blueprints`, `note_reviews` and
   `welcome_state`, `pomodoro_state`, `whats_new_state`, `daily_quiz_state`, `study_sessions`,
   `focus_session`, `reference_graph_state`, `reference_studio_state`, `study_workspace_state`,
   `assignments`, `assignment_settings`, `flashcards`, `flashcard_settings`, `agent_sessions`,
-  `agent_state` and `imported_notes` (schema v24, with migrations through 23→24; 0.32.0 adds grades, lectures, time blocks and task
+  `agent_state`, `imported_notes` and `reading_plans` (schema v25, with migrations through 24→25; 0.32.0 adds grades, lectures, time blocks and task
   time/repeat inside the existing JSON row and needs no new migration, just as 0.31.0 added Study
   Flow and Annotations; 0.33.0 adds goals, Cornell notes and the extra lecture fields to the same
   JSON row, so it also needs no Room migration; 0.34.0 adds the `assignments` and
   `assignment_settings` tables in the real 20→21 migration, 0.35.0 adds `flashcards` and
   `flashcard_settings` in the real 21→22 migration, and 0.36.0 adds `agent_sessions` and
-  `agent_state` in the real 22→23 migration, and 0.37.0 adds `imported_notes` in the real
-  23→24 migration;
+  `agent_state` in the real 22→23 migration, 0.37.0 adds `imported_notes` in the real
+  23→24 migration, and 0.38.0 adds `reading_plans` in the real 24→25 migration;
   8→9 indexes
   the note due date, 9→10 adds the first-run state, 10→11 adds date attempted, 11→12 adds the saved
   Pomodoro clock, 12→13 adds the seen release version, 13→14 keeps the raw source note path, 14→15
@@ -300,7 +309,7 @@ Build memory: 4 GB VM, no swap. `gradle.properties` caps Gradle at 1280 MB, the 
   tables, `McqRepository`,
   `SettingsStore`, `FilterStore`, `ExamStore`, `ReviewStore`, `CalendarStore`, `PomodoroStore`,
   `ReferenceGraphStore`, `ReferenceStudioStore`, `StudyWorkspaceStore`, `AssignmentsStore`,
-  `FlashcardsStore`, `AgentStore`, `ImportedNoteStore`
+  `FlashcardsStore`, `AgentStore`, `ImportedNoteStore`, `ReadingPlanStore`
   (import preserves tracking; submit writes the attempt and the new schedule; skip logs without
   counting an attempt), `SettingsStore`/`SessionStore`, `AppContainer`.
 - `domain/StudyWorkspace.kt` and `ui/screens/StudyScreen.kt` — the eleven local workspace tabs:

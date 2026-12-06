@@ -4,21 +4,29 @@ import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.mcq_tracker.data.AssignmentsStore
+import com.mcq_tracker.data.FlashcardsStore
 import com.mcq_tracker.data.ImportSummary
 import com.mcq_tracker.data.McqRepository
 import com.mcq_tracker.data.QuestionEntity
+import com.mcq_tracker.data.ReadingPlanStore
 import com.mcq_tracker.data.SettingsStore
+import com.mcq_tracker.data.StudyWorkspaceStore
 import com.mcq_tracker.domain.Analytics
+import com.mcq_tracker.domain.Assignments
 import com.mcq_tracker.domain.DailyQuiz
+import com.mcq_tracker.domain.Flashcards
 import com.mcq_tracker.domain.FocusTimer
 import com.mcq_tracker.domain.HeatWeek
 import com.mcq_tracker.domain.ImportHealth
 import com.mcq_tracker.domain.OverallStats
+import com.mcq_tracker.domain.ReadingPlan
 import com.mcq_tracker.domain.Reminder
 import com.mcq_tracker.domain.SkillRow
 import com.mcq_tracker.domain.Stats
 import com.mcq_tracker.domain.StudyLog
 import com.mcq_tracker.domain.StudyStatus
+import com.mcq_tracker.domain.StudyWorkspace
 import com.mcq_tracker.importer.AndroidNotes
 import com.mcq_tracker.importer.ImportPreflight
 import com.mcq_tracker.importer.NoteImporter
@@ -51,6 +59,7 @@ data class TrackerState(
     val today: String = LocalDate.now().toString(),
     val questions: List<QuestionEntity> = emptyList(),
     val overall: OverallStats = OverallStats(0, 0, 0, 0, 0, 0, null, 0),
+    val dailyCap: Int = 0,
     val skills: List<SkillRow> = emptyList(),
     val weakest: SkillRow? = null,
     val heatmap: List<HeatWeek> = emptyList(),
@@ -63,7 +72,13 @@ data class TrackerState(
     val lastCourse: String = "",
     val reminder: Reminder.Model = Reminder.Model(),
     val reminderCounts: Reminder.Counts = Reminder.Counts(),
-    val hidden: List<HiddenItem> = emptyList()
+    val hidden: List<HiddenItem> = emptyList(),
+    val cards: List<Flashcards.Card> = emptyList(),
+    val cardSettings: Flashcards.Settings = Flashcards.Settings(),
+    val assignments: List<Assignments.Assignment> = emptyList(),
+    val assignmentSettings: Assignments.Settings = Assignments.Settings(),
+    val workspace: StudyWorkspace.State = StudyWorkspace.State(),
+    val readingPlans: List<ReadingPlan.Row> = emptyList()
 ) {
     val hiddenCount: Int get() = hidden.size
     val allHidden: Boolean get() = questions.isNotEmpty() && hidden.size == questions.size
@@ -82,7 +97,11 @@ data class ImportUi(
 class TrackerViewModel(
     private val context: Context,
     private val repo: McqRepository,
-    private val settingsStore: SettingsStore
+    private val settingsStore: SettingsStore,
+    private val assignmentsStore: AssignmentsStore,
+    private val flashcardsStore: FlashcardsStore,
+    private val workspaceStore: StudyWorkspaceStore,
+    private val readingPlanStore: ReadingPlanStore
 ) : ViewModel() {
     private val importState = MutableStateFlow(ImportUi())
     val imports: StateFlow<ImportUi> = importState.asStateFlow()
@@ -90,8 +109,7 @@ class TrackerViewModel(
     private val _focusNotice = MutableStateFlow<String?>(null)
     val focusNotice: StateFlow<String?> = _focusNotice.asStateFlow()
 
-    val state: StateFlow<TrackerState> =
-        combine(
+    private val baseState = combine(
             repo.observeQuestions(),
             settingsStore.settings,
             repo.observeDailyQuiz(),
@@ -121,6 +139,7 @@ class TrackerViewModel(
                 loading = false,
                 today = todayText,
                 questions = questions,
+                dailyCap = settings.dailyCap,
                 overall = Stats.overall(questions, todayText, dailyCap = settings.dailyCap),
                 skills = Stats.skills(questions),
                 weakest = Stats.weakest(questions),
@@ -136,7 +155,67 @@ class TrackerViewModel(
                 reminderCounts = Reminder.counts(questions, daily, todayText),
                 hidden = hidden
             )
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TrackerState())
+        }
+
+    private data class Extras(
+        val assignments: List<Assignments.Assignment>,
+        val assignmentSettings: Assignments.Settings,
+        val cards: List<Flashcards.Card>,
+        val cardSettings: Flashcards.Settings,
+        val workspace: StudyWorkspace.State,
+        val readings: List<ReadingPlan.Row>
+    )
+
+    private val extrasState = combine(
+        combine(assignmentsStore.observeAssignments(), assignmentsStore.observeSettings()) { rows, settings -> rows to settings },
+        combine(flashcardsStore.observeCards(), flashcardsStore.observeSettings()) { rows, settings -> rows to settings },
+        workspaceStore.observe(),
+        readingPlanStore.observe()
+    ) { assignmentPair, cardPair, workspace, readings ->
+        Extras(
+            assignments = assignmentPair.first,
+            assignmentSettings = assignmentPair.second,
+            cards = cardPair.first,
+            cardSettings = cardPair.second,
+            workspace = workspace,
+            readings = readings
+        )
+    }
+
+    val state: StateFlow<TrackerState> = combine(baseState, extrasState) { base, extras ->
+        base.copy(
+            assignments = extras.assignments,
+            assignmentSettings = extras.assignmentSettings,
+            cards = extras.cards,
+            cardSettings = extras.cardSettings,
+            workspace = extras.workspace,
+            readingPlans = extras.readings
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TrackerState())
+
+    private val _readingNotice = MutableStateFlow<String?>(null)
+    val readingNotice: StateFlow<String?> = _readingNotice.asStateFlow()
+
+    fun addReadingPlan(source: String, onDone: (Boolean, String) -> Unit = { _, _ -> }) {
+        viewModelScope.launch {
+            val result = readingPlanStore.save(source)
+            _readingNotice.value = result.message
+            onDone(result.ok, result.message)
+        }
+    }
+
+    fun updateReadingProgress(id: String, pages: Int) {
+        viewModelScope.launch { _readingNotice.value = readingPlanStore.updateRead(id, pages).message }
+    }
+
+    fun deleteReadingPlan(id: String) {
+        viewModelScope.launch {
+            readingPlanStore.delete(id)
+            _readingNotice.value = "Reading plan deleted."
+        }
+    }
+
+    fun clearReadingNotice() { _readingNotice.value = null }
 
     /** Known / Bury / Suspend / Exclude / Restore from the hidden-items manager. */
     fun setStatus(id: String, status: String) {
