@@ -27,6 +27,7 @@ import androidx.navigation.compose.rememberNavController
 import com.mcq_tracker.data.AppContainer
 import com.mcq_tracker.domain.SessionMode
 import com.mcq_tracker.ui.ExamViewModel
+import com.mcq_tracker.ui.PomodoroViewModel
 import com.mcq_tracker.ui.ReviewCalendarViewModel
 import com.mcq_tracker.ui.ReviewViewModel
 import com.mcq_tracker.ui.WelcomeViewModel
@@ -36,6 +37,7 @@ import com.mcq_tracker.ui.TrackerViewModel
 import com.mcq_tracker.ui.screens.DashboardScreen
 import com.mcq_tracker.ui.screens.ExamScreen
 import com.mcq_tracker.ui.screens.InsightsScreen
+import com.mcq_tracker.ui.screens.PomodoroScreen
 import com.mcq_tracker.ui.screens.ReviewCalendarScreen
 import com.mcq_tracker.ui.screens.ReviewScreen
 import com.mcq_tracker.ui.screens.WelcomeScreen
@@ -58,6 +60,7 @@ class MainActivity : ComponentActivity() {
         val examStore = AppContainer.exam(applicationContext)
         val reviewStore = AppContainer.review(applicationContext)
         val calendarStore = AppContainer.calendar(applicationContext)
+        val pomodoroStore = AppContainer.pomodoro(applicationContext)
         setContent {
             McqTrackerTheme {
                 val trackerFactory = viewModelFactory {
@@ -81,6 +84,9 @@ class MainActivity : ComponentActivity() {
                 val welcomeFactory = viewModelFactory {
                     initializer { WelcomeViewModel(repo) }
                 }
+                val pomodoroFactory = viewModelFactory {
+                    initializer { PomodoroViewModel(repo, pomodoroStore) }
+                }
                 val tracker: TrackerViewModel = viewModel(factory = trackerFactory)
                 val session: SessionViewModel = viewModel(factory = sessionFactory)
                 val filterPicker: FilterViewModel = viewModel(factory = filterFactory)
@@ -88,6 +94,7 @@ class MainActivity : ComponentActivity() {
                 val review: ReviewViewModel = viewModel(factory = reviewFactory)
                 val calendar: ReviewCalendarViewModel = viewModel(factory = calendarFactory)
                 val welcome: WelcomeViewModel = viewModel(factory = welcomeFactory)
+                val pomodoro: PomodoroViewModel = viewModel(factory = pomodoroFactory)
                 val trackerState by tracker.state.collectAsState()
                 val imports by tracker.imports.collectAsState()
                 val sessionState by session.state.collectAsState()
@@ -96,6 +103,7 @@ class MainActivity : ComponentActivity() {
                 val reviewState by review.state.collectAsState()
                 val calendarState by calendar.state.collectAsState()
                 val welcomeState by welcome.state.collectAsState()
+                val pomodoroState by pomodoro.state.collectAsState()
                 val settings by settingsStore.settings.collectAsState()
 
                 val nav = rememberNavController()
@@ -178,7 +186,8 @@ class MainActivity : ComponentActivity() {
                                 onHidden = { nav.navigate("hidden") { launchSingleTop = true } },
                                 onFilters = { nav.navigate("filters") { launchSingleTop = true } },
                                 onTimedTest = { nav.navigate("test") { launchSingleTop = true } },
-                                onReview = { nav.navigate("review") { launchSingleTop = true } }
+                                onReview = { nav.navigate("review") { launchSingleTop = true } },
+                                onPomodoro = { nav.navigate("pomodoro") { launchSingleTop = true } }
                             )
                         }
                         composable("practice") {
@@ -259,6 +268,16 @@ class MainActivity : ComponentActivity() {
                                 onCancelFinish = exam::cancelFinish,
                                 onTagMiss = exam::tagMiss,
                                 onNewTest = exam::newTest,
+                                onBack = { nav.popBackStack() }
+                            )
+                        }
+                        composable("pomodoro") {
+                            PomodoroScreen(
+                                state = pomodoroState,
+                                onToggle = pomodoro::toggle,
+                                onReset = pomodoro::reset,
+                                onSkip = pomodoro::skip,
+                                onSaveSettings = pomodoro::saveSettings,
                                 onBack = { nav.popBackStack() }
                             )
                         }

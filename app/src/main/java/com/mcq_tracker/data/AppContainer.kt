@@ -26,6 +26,9 @@ object AppContainer {
     @Volatile
     private var calendar: CalendarStore? = null
 
+    @Volatile
+    private var pomodoro: PomodoroStore? = null
+
     fun repository(context: Context): McqRepository {
         return repository ?: synchronized(this) {
             repository ?: McqRepository(
@@ -44,7 +47,8 @@ object AppContainer {
                         McqDatabase.MIGRATION_7_8,
                         McqDatabase.MIGRATION_8_9,
                         McqDatabase.MIGRATION_9_10,
-                        McqDatabase.MIGRATION_10_11
+                        McqDatabase.MIGRATION_10_11,
+                        McqDatabase.MIGRATION_11_12
                     )
                     .build()
                     .questionDao()
@@ -85,6 +89,12 @@ object AppContainer {
     fun calendar(context: Context): CalendarStore {
         return calendar ?: synchronized(this) {
             calendar ?: CalendarStore(context).also { calendar = it }
+        }
+    }
+
+    fun pomodoro(context: Context): PomodoroStore {
+        return pomodoro ?: synchronized(this) {
+            pomodoro ?: PomodoroStore(context).also { pomodoro = it }
         }
     }
 }

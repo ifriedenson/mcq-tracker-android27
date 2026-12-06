@@ -71,6 +71,12 @@ interface QuestionDao {
     @Query("SELECT * FROM welcome_state WHERE id = 1 LIMIT 1")
     fun observeWelcomeState(): Flow<WelcomeStateEntity?>
 
+    @Query("SELECT * FROM pomodoro_state WHERE id = 1 LIMIT 1")
+    suspend fun pomodoroState(): PomodoroStateEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertPomodoroState(state: PomodoroStateEntity)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertWelcomeState(state: WelcomeStateEntity)
 

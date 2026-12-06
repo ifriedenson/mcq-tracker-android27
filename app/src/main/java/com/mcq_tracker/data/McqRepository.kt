@@ -1,6 +1,7 @@
 package com.mcq_tracker.data
 
 import com.mcq_tracker.domain.MissReasons
+import com.mcq_tracker.domain.Pomodoro
 import com.mcq_tracker.domain.Scheduler
 import com.mcq_tracker.domain.StudyStatus
 import com.mcq_tracker.domain.Welcome
@@ -35,6 +36,26 @@ class McqRepository(private val dao: QuestionDao) {
     suspend fun byId(id: String): QuestionEntity? = dao.byId(id)
 
     fun observeNoteReviews(): Flow<List<NoteReviewEntity>> = dao.observeNoteReviews()
+
+    suspend fun pomodoroState(): Pomodoro.State? = dao.pomodoroState()?.let { row ->
+        Pomodoro.normalizeState(
+            row.phase, row.remainingSec, row.running, row.startedAt,
+            row.workSessions, row.completed, row.skipped, row.lastCompleted
+        )
+    }
+
+    suspend fun savePomodoro(state: Pomodoro.State) = dao.upsertPomodoroState(
+        PomodoroStateEntity(
+            phase = state.phase,
+            remainingSec = state.remainingSec,
+            running = state.running,
+            startedAt = state.startedAt,
+            workSessions = state.workSessions,
+            completed = state.completed,
+            skipped = state.skipped,
+            lastCompleted = state.lastCompleted
+        )
+    )
 
     fun observeWelcome(): Flow<Welcome.State> = dao.observeWelcomeState().map { row ->
         Welcome.normalize(row?.seenVersion, row?.dismissed == true, row?.completed?.split(",") ?: emptyList())

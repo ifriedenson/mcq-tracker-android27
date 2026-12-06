@@ -33,9 +33,9 @@ scheduling, queue, import) was checked line by line against `src/notes.js`,
 
 **Totals.** 96 rows were audited across the 16 surfaces. One (the original #2, "undo the last
 attempt") was an inventory error and is withdrawn — see the note under the closed table. That leaves
-**95 real gaps**: **33 closed** (12 in the first batch, 8 in the second, 3 in the third, 1 in the
+**95 real gaps**: **34 closed** (12 in the first batch, 8 in the second, 3 in the third, 1 in the
 fourth, 1 in the fifth, 2 in the sixth, 1 in the seventh, 1 in the eighth, 1 in the ninth, 1 in the
-tenth, 2 in this one) and **62 open** — 1 marked *next*, 61 marked *later*.
+tenth, 2 in the eleventh, 1 in this one) and **61 open** — 1 marked *next*, 60 marked *later*.
 
 At the start of the first batch the app was a visual scaffold: `TodayScreen`, `PracticeScreen` and
 `DashboardScreen` rendered hardcoded strings, the Room schema was never instantiated, and there was
@@ -81,6 +81,7 @@ screen polish.
 | C31 | First-run guide: the plugin's quick start and its three setup steps (try the example, answer and check, let the review come back), the four-choice example added as one ordinary MCQ and opened alone in practice, a come-back-tomorrow page explaining that Today lists the next review, Skip for now on every page with Android back treated as skip, the seen state stored in Room so it appears once per install, and no guide when questions already exist. The example's stem asks where Today is, because Android has no command palette; the plugin's Start-here Markdown note and its AI/module pages are not ported | `domain/Welcome.kt`, `data/WelcomeStateEntity.kt`, `ui/WelcomeViewModel.kt`, `ui/screens/WelcomeScreen.kt` | `welcome.js:74-174`, `welcome-modal.js:45-105` | `WelcomeTest` (6) |
 | C32 | Progress tab: this-week momentum (accuracy, attempts and active days, with deltas against the previous week), mastery bands Not tried / Needs work / Developing / Strong / Mastered computed from all-time counters or dated history over All time / 7 / 30 days, a course scope filter, the mastered trend against the previous window with the plugin's wording, per-band practice of the studyable questions in that band, 4/8/12-week Monday-first activity, and Next up with due/new/hidden counts and the weakest skill. Study minutes, the daily goal, course study time and FRQ panels are not shown: the app has no focus log, course registry or FRQ model | `domain/Insights.kt`, `ui/screens/InsightsScreen.kt` | `progress.js:1-417`, `insights-view.js:456-691` | `InsightsTest` (11) |
 | C33 | Error log tab: questions whose latest attempt was a miss, grouped by `last_error_type`; typed groups first, then by all-time miss count and reason; headings say `N still missed · N in all`; up to 8 rows with official id (or note id), skill, difficulty and date attempted, newest first, with Show all; a group practices as a fixed pool; untyped misses fall under No reason picked. Date attempted is read at import and written on every attempt | `domain/Insights.kt`, `ui/screens/InsightsScreen.kt`, `data/QuestionEntity.kt` | `stats.js:129-152`, `insights-view.js:1042-1087` | `InsightsTest` (11) |
+| C34 | Pomodoro: the plugin's dependency-free clock — focus/short/long lengths (25/5/15, each clamped 1–180, long break every 2–12 sessions, default 4), Start/Pause/Resume, Reset, Skip phase, one-phase completion that counts a work session only for focus, a long break on every nth session, auto-start breaks/focus rules, `MM:SS` and `N completed · N work sessions · running/paused`. The saved clock (phase, remaining seconds, running, wall-clock start) lives in Room: a reopened app recomputes from the real start and advances one phase, exactly like the plugin, instead of inventing elapsed minutes. The timer is independent of notes — it records no attempt, time spent or streak, attaches to no note and has no session history; the plugin's study log is a separate focus flow the app has not ported, so nothing there is faked | `domain/Pomodoro.kt`, `data/PomodoroStateEntity.kt`, `data/PomodoroStore.kt`, `ui/PomodoroViewModel.kt`, `ui/screens/PomodoroScreen.kt` | `pomodoro.js:1-195`, `pomodoro-view.js:80-160` | `PomodoroTest` (12) |
 
 Export writes question rows only: the app has no card model yet, so there are no `card` rows and
 the `deck` column is always empty. Source label and link are parsed at import from
@@ -131,7 +132,7 @@ answer (`polynomial.js`). That is **not** ported; it is open gap **#3**.
 | Settings | ladder, three confidence labels, due cap, default time target — persisted and read by the engine | validation mirrors the plugin; most plugin pages absent | module toggles, folders, FSRS, AI, backup, the other 40+ pages |
 | Practice | six types, grading, gate, verdict with per-choice tags and time vs target, miss-reason chips, Known/Bury/Suspend/Exclude, flag, pause, skip, cross-out undo, session resume, seeded matching shuffle, quick lengths, filter sets/presets/folder chains/pool counts | cram UI, adaptive pick modes | tools menu, fullscreen, keyboard shortcuts, whole-note skins |
 | Timed test | setup, sections and range, blueprints, pass mark, section clock and navigation, flags, answers and confidence, resume, answered-only recording, score review with filters and details | — | CBT, report |
-| Review sidebar | whole-note due list from `note_review` notes, four orders and filters, upcoming window, per-note estimates and add/replace target, groups, grade/postpone/remove, and the due-date calendar with month grid, day panel and month navigation | no card rows or card counts (no card model); no note viewer, so a row cannot open its note or start a note review | Pomodoro |
+| Review sidebar | whole-note due list from `note_review` notes, four orders and filters, upcoming window, per-note estimates and add/replace target, groups, grade/postpone/remove, the due-date calendar with month grid, day panel and month navigation, and the Pomodoro clock (also reachable from Today) | no card rows or card counts (no card model); no note viewer, so a row cannot open its note or start a note review | — |
 | Reference | — | — | all 14 sections, tools, AP score, mini-reference |
 | Insights / analytics | at-a-glance, weak spots, heatmap, Progress (momentum, mastery bands/trend/scope, per-band practice), Error log grouping | no study goal or study minutes (no focus log), no course or FRQ panels, no card counts; five tabs reduced to Overview, Progress and Error log | retention, concepts, calibration, embeds |
 | Study statistics | heatmap (dashboard) | — | 11 panels |
@@ -159,14 +160,13 @@ the screens that block daily use, then the large optional modules, then polish.
 | 5 | P1 | Practice | Fullscreen / distraction-free practice | Missing | `practice-fullscreen.js` | later |
 | 6 | P1 | Practice | Physical-keyboard shortcuts (1–5, Enter, F, P, N) | Missing (phone-first) | `practice-keys.js` | later |
 | 7 | P1 | Timed test | CBT exam mode | Missing | `cbt-exam.js` | later |
-| 8 | P1 | Review sidebar | Pomodoro strip + timer | Missing | `review-sidebar.js` timer | next |
-| 9 | P1 | Onboarding | Broken-note scan and import readiness diagnostics | Partial — import reports issues, no scan | `empty-state.js`, `importer.js:noteIssues` | later |
-| 10 | P1 | Onboarding | Module presets and module toggles | Missing | `welcome.js` presets, `settings-global.js` | later |
-| 11 | P1 | Onboarding | Starter packs (AP World 12, SAT Math 10) | Missing — 2 sample notes only | `welcome.js` starter pack | later |
-| 12 | P1 | Onboarding | What's New after an update | Missing | `whats-new.js` | later |
-| 13 | P1 | Insights | Concepts tab and knowledge record | Missing | `insights-view.js:806-992` | later |
-| 14 | P1 | Insights | Calibration and retention trend | Missing | `analytics.js:buildCalibration`, `buildRetention` | later |
-| 15 | P1 | Insights | Grade snapshot, courses to watch, course health, next exam | Partial — no courses/exams model | `analytics.js:buildDashboard`, `course-health.js` | later |
+| 8 | P1 | Onboarding | Broken-note scan and import readiness diagnostics | Partial — import reports issues, no scan | `empty-state.js`, `importer.js:noteIssues` | next |
+| 9 | P1 | Onboarding | Module presets and module toggles | Missing | `welcome.js` presets, `settings-global.js` | later |
+| 10 | P1 | Onboarding | Starter packs (AP World 12, SAT Math 10) | Missing — 2 sample notes only | `welcome.js` starter pack | later |
+| 11 | P1 | Onboarding | What's New after an update | Missing | `whats-new.js` | later |
+| 12 | P1 | Insights | Concepts tab and knowledge record | Missing | `insights-view.js:806-992` | later |
+| 13 | P1 | Insights | Calibration and retention trend | Missing | `analytics.js:buildCalibration`, `buildRetention` | later |
+| 14 | P1 | Insights | Grade snapshot, courses to watch, course health, next exam | Partial — no courses/exams model | `analytics.js:buildDashboard`, `course-health.js` | later |
 | 16 | P1 | Insights | `mcq-dashboard` embeds inside notes | Missing | `analytics-embed.js` | later |
 | 17 | P1 | Today | Daily quiz card + streak/freeze engine | Missing | `daily-quiz.js` | later |
 | 18 | P1 | Today | Study plan card: exam countdown, readiness evidence, plan actions | Missing | `study-plan.js:183`, `today-view.js` | later |
@@ -257,8 +257,9 @@ The other plugin pages (module toggles, folders, FSRS, AI, backup) are still abs
 ### Timed test and Review sidebar
 
 The timed test has its setup, taking and results; only CBT mode and the report remain. The review
-sidebar's due list and the review calendar are now present; the only remaining piece of that view is
-the Pomodoro strip, which the plugin lists as a separate tab.
+sidebar's due list and the review calendar are now present, and the Pomodoro strip becomes a
+standalone timer screen reached from Today: the strip only starts and pauses the same clock, so the
+view no longer has a gap.
 
 The due list is fed by whole-note review: `note-review.js` excludes notes that carry a question or
 card identity, so the app imports only notes marked `note_review: true` and never mixes questions
@@ -284,15 +285,16 @@ plugin's rendering; only its chrome needs parity.
 
 ## Verification
 
-- `gradle :app:testDebugUnitTest` — **164 tests, 0 failures** across nineteen classes: parser, grading
+- `gradle :app:testDebugUnitTest` — **176 tests, 0 failures** across twenty classes: parser, grading
   (including the seeded shuffle against the plugin's own JS output), scheduler (including skip),
   queue/stats (including the daily cap and history-based heatmap), import, settings rules,
   quick-practice sessions, result detail, study statuses, miss reasons, export, filters, the timed
   test and its results, the review sidebar model and actions, the review calendar forecast and grid, and
-  the first-run guide's visibility, state and example, and the Insights progress and error-log model.
+  the first-run guide's visibility, state and example, the Insights progress and error-log model, and
+the Pomodoro clock.
 - `gradle :app:assembleDebug` — **BUILD SUCCESSFUL**, `app/build/outputs/apk/debug/app-debug.apk`
-  (version 0.11.0, 16 MB), with Room migrations 1→2, 2→3, 3→4, 4→5, 5→6, 6→7, 7→8, 8→9,
-  9→10 and 10→11.
+  (version 0.12.0, 16 MB), with Room migrations 1→2, 2→3, 3→4, 4→5, 5→6, 6→7, 7→8, 8→9,
+  9→10, 10→11 and 11→12.
 - `python3 tools/verify.py` — **ALL PASS** (file set, Kotlin brace/package sanity, Obsidian
   frontmatter/answer/stimulus mirror, SRS mirror, preview tokens, preview HTTP 200).
 - Not verified: no emulator was started in this VM, so the APK has not been launched; UI layout and
@@ -300,6 +302,6 @@ plugin's rendering; only its chrome needs parity.
 
 ## Next batch (proposed)
 
-1. Review sidebar Pomodoro (#8).
-2. Remaining onboarding: broken-note scan, presets, starter packs and What's New (#9–#12).
-3. Insights concepts tab and knowledge record (#13).
+1. Remaining onboarding: broken-note scan, presets, starter packs and What's New (#8–#11).
+2. Insights concepts tab and knowledge record (#12).
+3. Calibration and retention trend (#13).

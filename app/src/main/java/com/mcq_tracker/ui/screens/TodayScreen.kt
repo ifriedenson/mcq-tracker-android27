@@ -46,7 +46,8 @@ fun TodayScreen(
     onHidden: () -> Unit,
     onFilters: () -> Unit,
     onTimedTest: () -> Unit,
-    onReview: () -> Unit
+    onReview: () -> Unit,
+    onPomodoro: () -> Unit
 ) {
     val overall = state.overall
     Column(
@@ -162,6 +163,9 @@ fun TodayScreen(
             }
             TextButton(onClick = onReview, modifier = Modifier.fillMaxWidth()) {
                 Text("Review schedule")
+            }
+            TextButton(onClick = onPomodoro, modifier = Modifier.fillMaxWidth()) {
+                Text("Pomodoro timer")
             }
         }
 

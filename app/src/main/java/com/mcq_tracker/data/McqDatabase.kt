@@ -12,9 +12,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         FilterPresetEntity::class,
         TestBlueprintEntity::class,
         NoteReviewEntity::class,
-        WelcomeStateEntity::class
+        WelcomeStateEntity::class,
+        PomodoroStateEntity::class
     ],
-    version = 11,
+    version = 12,
     exportSchema = false
 )
 abstract class McqDatabase : RoomDatabase() {
@@ -82,6 +83,24 @@ abstract class McqDatabase : RoomDatabase() {
         val MIGRATION_6_7 = object : Migration(6, 7) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE test_blueprints ADD COLUMN passScore INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        /** Adds the saved Pomodoro clock so a backgrounded app resumes honestly. */
+        val MIGRATION_11_12 = object : Migration(11, 12) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `pomodoro_state` (" +
+                        "`id` INTEGER NOT NULL PRIMARY KEY, " +
+                        "`phase` TEXT NOT NULL, " +
+                        "`remainingSec` INTEGER NOT NULL, " +
+                        "`running` INTEGER NOT NULL, " +
+                        "`startedAt` INTEGER NOT NULL, " +
+                        "`workSessions` INTEGER NOT NULL, " +
+                        "`completed` INTEGER NOT NULL, " +
+                        "`skipped` INTEGER NOT NULL, " +
+                        "`lastCompleted` TEXT NOT NULL)"
+                )
             }
         }
 
