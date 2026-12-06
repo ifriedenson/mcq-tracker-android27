@@ -11,7 +11,7 @@ class WhatsNewTest {
     @Test
     fun `the latest release is this version and every entry has readable bullets`() {
         val latest = WhatsNew.latest()!!
-        assertEquals("0.37.0", latest.version)
+        assertEquals("0.36.0", latest.version)
         assertTrue(latest.bullets.isNotEmpty())
         assertTrue(WhatsNew.RELEASES.all { it.bullets.isNotEmpty() && it.title.isNotBlank() && it.date.isNotBlank() })
     }

@@ -12,20 +12,6 @@ object WhatsNew {
 
     val RELEASES = listOf(
         Release(
-            version = "0.37.0",
-            date = "December 6, 2026",
-            title = "Import app exports, documents and paper scans",
-            bullets = listOf(
-                "Service exports now import locally from Evernote .enex, Google Keep JSON/HTML, Airtable JSON/CSV, Notion CSV/Markdown, Bear Markdown and Roam JSON. Content decides the format, so a renamed export still works; the plugin's 500-note, 200,000-character, 60-tag and 40-character tag bounds are kept.",
-                "Each record keeps its title, body, tags, created date, source service and URL as one local note in a new Room table, with the plugin's note Markdown, safe file names, (2) collision suffixes and repeated-import skip behaviour.",
-                "A new Import app export screen accepts a picked file or pasted text and lists the imported notes. The plugin's empty, invalid JSON, missing note/page/record and binary-bundle errors use its exact wording.",
-                "Word, PowerPoint, OpenDocument, text, Markdown, CSV, HTML and RTF documents now have a local reader with page ranges, the readability gate and the plugin's 9,000-character/5-page chunks. PDF text extraction still needs a PDF text engine; Android's PdfRenderer draws pages but does not expose their text.",
-                "The exact AI extraction prompt, answer-key/carry blocks, reply splitter and provider request shape are ported behind the existing AgentProvider seam. No provider, key or network call is invented, so document-to-question import stays Partial.",
-                "OCR keeps the plugin's vision prompt, cleanup and page-note builder, and the paper scanner keeps its JPEG checks, crop/rotation geometry and JPEG-backed PDF writer. A real run needs a configured vision provider and a camera capture screen, which this batch does not add.",
-                "Imported notes live in a new Room table, so the schema moves from v23 to v24 with a real additive migration."
-            )
-        ),
-        Release(
             version = "0.36.0",
             date = "December 6, 2026",
             title = "Study agent: prompts, context, tools and review",

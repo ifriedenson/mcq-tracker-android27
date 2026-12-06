@@ -13,16 +13,10 @@ fun interface AgentProvider {
     suspend fun complete(request: AgentRequest): String
 }
 
-data class AgentImage(val base64: String, val mime: String = "image/png")
-
 data class AgentRequest(
     val system: String,
     val messages: List<Agent.Message>,
-    val model: String,
-    /** The plugin's API chunk request uses `maxTokens: 8000`; OCR uses 1800; chat leaves this null. */
-    val maxTokens: Int? = null,
-    /** `aiVision`'s image list: base64 bytes plus MIME type, never a URL. */
-    val images: List<AgentImage> = emptyList()
+    val model: String
 )
 
 class AgentProviderUnavailable(message: String) : IllegalStateException(message)
