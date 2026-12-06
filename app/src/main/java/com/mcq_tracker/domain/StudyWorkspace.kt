@@ -27,6 +27,10 @@ object StudyWorkspace {
     const val MAX_GRADES = 500
     const val MAX_LECTURES = 300
     const val MAX_BLOCKS = 2000
+    const val MAX_GOALS = 200
+    const val MAX_GOAL_MINUTES = 100000
+    const val MAX_LECTURE_TOPICS = 1000
+    const val MAX_CORNELL = 200
     const val MAX_SOCRATIC = 100
     const val MAX_VOCAB = 1000
 
@@ -88,7 +92,41 @@ object StudyWorkspace {
         val date: String,
         val title: String,
         val topics: String = "",
+        val topicList: List<String> = emptyList(),
+        val notePath: String = "",
+        val processed: Boolean = false,
+        val processedOn: String = "",
+        val processedPath: String = "",
         val createdAt: Long = 0L
+    )
+
+    data class StudyGoal(
+        val id: String,
+        val title: String,
+        val course: String = "",
+        val targetMinutes: Int = 60,
+        val minutes: Int = 0,
+        val due: String = "",
+        val done: Boolean = false,
+        val createdAt: Long = 0L
+    )
+
+    data class CornellNote(
+        val id: String,
+        val title: String,
+        val course: String = "",
+        val source: String,
+        val createdAt: Long = 0L
+    )
+
+    data class GoalSummary(
+        val total: Int,
+        val open: Int,
+        val done: Int,
+        val minutes: Int,
+        val target: Int,
+        val percent: Int,
+        val next: StudyGoal?
     )
 
     data class CourseCard(
@@ -335,7 +373,9 @@ object StudyWorkspace {
         val tasks: List<Task> = emptyList(),
         val grades: List<Grade> = emptyList(),
         val lectures: List<Lecture> = emptyList(),
-        val blocks: List<TimeBlock> = emptyList()
+        val blocks: List<TimeBlock> = emptyList(),
+        val goals: List<StudyGoal> = emptyList(),
+        val cornellNotes: List<CornellNote> = emptyList()
     )
 
     data class PlanDay(val date: String, val topics: List<String>)
@@ -535,14 +575,152 @@ object StudyWorkspace {
         val on = day(date)
         val item = text(title)
         if (name.isEmpty() || on.isEmpty() || item.isEmpty()) return null
+        val cleanTopics = topics.replace(Regex("\\s+"), " ").trim().take(MAX_LECTURE_TOPICS)
         return Lecture(
             id = idFor("lecture", listOf(name, on, item, now.toString())),
             course = name,
             date = on,
             title = item,
-            topics = topics.trim().take(MAX_TEXT),
+            topics = cleanTopics,
+            topicList = parseTopicList(cleanTopics),
             createdAt = now
         )
+    }
+
+    fun parseTopicList(value: String): List<String> {
+        val out = ArrayList<String>()
+        for (item in value.split(Regex("[,;]"))) {
+            val topic = item.replace(Regex("\\s+"), " ").trim().take(200)
+            if (topic.isEmpty() || out.any { it.equals(topic, ignoreCase = true) }) continue
+            out += topic
+            if (out.size >= 100) break
+        }
+        return out
+    }
+
+    /** `Study Tools` lecture lines: `Course | YYYY-MM-DD | Lecture title | Optional topics`. */
+    fun parseLectureLines(text: String, now: Long = 0L): Pair<List<Lecture>, List<String>> {
+        val lectures = ArrayList<Lecture>()
+        val issues = ArrayList<String>()
+        text.replace("\r\n", "\n").replace("\r", "\n").split("\n").forEachIndexed { index, raw ->
+            val line = raw.trim()
+            if (line.isEmpty() || line.startsWith("#")) return@forEachIndexed
+            val parts = line.split("|").map { it.trim() }
+            if (parts.size < 3) {
+                issues += "Line ${index + 1}: use Course | YYYY-MM-DD | Lecture title."
+                return@forEachIndexed
+            }
+            val course = parts[0]
+            val date = parts[1]
+            val title = parts[2]
+            val topics = parts.drop(3).joinToString(" | ")
+            val lecture = createLecture(course, date, title, topics, now + index)
+            if (lecture == null) {
+                issues += "Line ${index + 1}: add a course, a real YYYY-MM-DD date and a title."
+            } else {
+                lectures += lecture.copy(
+                    id = idFor("lecture", listOf(course, date, title, (now + index).toString())),
+                    createdAt = if (now > 0) now + index else 0L
+                )
+            }
+        }
+        return lectures to issues
+    }
+
+    fun normalizeGoal(goal: StudyGoal): StudyGoal? {
+        val title = text(goal.title)
+        if (title.isEmpty()) return null
+        val target = goal.targetMinutes.coerceIn(1, MAX_GOAL_MINUTES)
+        val rawMinutes = goal.minutes.coerceIn(0, MAX_GOAL_MINUTES)
+        val done = goal.done || rawMinutes >= target
+        return goal.copy(
+            title = title,
+            course = text(goal.course),
+            targetMinutes = target,
+            minutes = if (done) maxOf(rawMinutes, target) else rawMinutes,
+            due = day(goal.due),
+            done = done
+        )
+    }
+
+    fun createStudyGoal(
+        title: String,
+        course: String,
+        targetMinutes: String,
+        due: String,
+        now: Long
+    ): StudyGoal? {
+        val clean = text(title)
+        if (clean.isEmpty()) return null
+        val target = (targetMinutes.trim().toIntOrNull() ?: 60).coerceIn(1, MAX_GOAL_MINUTES)
+        val on = day(due)
+        return normalizeGoal(
+            StudyGoal(
+                id = idFor("goal", listOf(clean, text(course), on, now.toString())),
+                title = clean,
+                course = text(course),
+                targetMinutes = target,
+                due = on,
+                createdAt = now
+            )
+        )
+    }
+
+    fun goalPercent(goal: StudyGoal?): Int {
+        if (goal == null || goal.targetMinutes <= 0) return 0
+        return ((goal.minutes.toDouble() / goal.targetMinutes) * 100).roundToInt().coerceIn(0, 100)
+    }
+
+    fun openGoals(goals: List<StudyGoal>): List<StudyGoal> = goals
+        .filter { !it.done }
+        .sortedWith(
+            compareBy<StudyGoal> { goal ->
+                when {
+                    goal.due.isNotEmpty() -> "0$\u0000${goal.due}"
+                    else -> "1\u0000"
+                }
+            }.thenByDescending { it.createdAt }
+        )
+
+    fun goalSummary(goals: List<StudyGoal>): GoalSummary {
+        val open = openGoals(goals)
+        val done = goals.count { it.done }
+        val minutes = goals.sumOf { it.minutes }
+        val target = goals.sumOf { it.targetMinutes }
+        return GoalSummary(
+            total = goals.size,
+            open = open.size,
+            done = done,
+            minutes = minutes,
+            target = target,
+            percent = if (target > 0) ((minutes.toDouble() / target) * 100).roundToInt().coerceIn(0, 100) else 0,
+            next = open.firstOrNull()
+        )
+    }
+
+    fun nextLecture(lectures: List<Lecture>, today: String): Lecture? {
+        val on = day(today).ifEmpty { LocalDate.now().toString() }
+        return lectures.filter { it.date >= on }
+            .sortedWith(compareBy<Lecture> { it.date }.thenBy { it.title })
+            .firstOrNull()
+    }
+
+    fun formatStudyMinutes(value: Int): String {
+        val minutes = value.coerceAtLeast(0)
+        val hours = minutes / 60
+        val rest = minutes % 60
+        return when {
+            hours > 0 && rest > 0 -> "${hours}h ${rest}m"
+            hours > 0 -> "${hours}h"
+            else -> "${rest}m"
+        }
+    }
+
+    fun examGoalFromPlan(plan: Plan, today: String, now: Long): StudyGoal? {
+        val course = text(plan.course)
+        if (course.isEmpty()) return null
+        val days = daysBetween(day(today).ifEmpty { LocalDate.now().toString() }, plan.examDate).toInt().coerceAtLeast(0)
+        return createStudyGoal("$course exam prep", course, maxOf(60, days * 45).toString(), addDays(today, days), now)
     }
 
     fun sameCourse(a: String, b: String): Boolean {
@@ -1412,7 +1590,22 @@ object StudyWorkspace {
             .filter { it.id.isNotBlank() && it.course.isNotBlank() && it.title.isNotBlank() && day(it.date).isNotEmpty() }
             .distinctBy { it.id }
             .take(MAX_LECTURES)
-            .map { it.copy(course = text(it.course), title = text(it.title), date = day(it.date), topics = it.topics.trim().take(MAX_TEXT)) },
+            .map {
+                val topics = it.topics.replace(Regex("\\s+"), " ").trim().take(MAX_LECTURE_TOPICS)
+                val processedOn = day(it.processedOn)
+                val processedPath = it.processedPath.trim().take(500)
+                it.copy(
+                    course = text(it.course),
+                    title = text(it.title),
+                    date = day(it.date),
+                    topics = topics,
+                    topicList = if (it.topicList.isEmpty()) parseTopicList(topics) else it.topicList.map(::text).filter { topic -> topic.isNotEmpty() }.distinctBy { topic -> topic.lowercase() }.take(100),
+                    notePath = it.notePath.trim().take(500),
+                    processed = it.processed || processedOn.isNotEmpty() || processedPath.isNotEmpty(),
+                    processedOn = processedOn,
+                    processedPath = processedPath
+                )
+            },
         blocks = state.blocks
             .filter { it.id.isNotBlank() && it.title.isNotBlank() && day(it.date).isNotEmpty() }
             .filter { it.untimed || (normalizeTime(it.start).isNotEmpty() && normalizeTime(it.end).isNotEmpty() && minutesOf(it.end) > minutesOf(it.start)) }
@@ -1428,6 +1621,24 @@ object StudyWorkspace {
                     course = text(it.course),
                     tags = it.tags.map(::tagValue).filter { tag -> tag.isNotEmpty() }.distinctBy { tag -> tag.lowercase() }.take(6),
                     notes = it.notes.trim().take(MAX_TEXT)
+                )
+            },
+        goals = state.goals
+            .filter { it.title.isNotBlank() }
+            .distinctBy { it.id.ifBlank { idFor("goal", listOf(it.title, it.course, it.due)) } }
+            .take(MAX_GOALS)
+            .mapNotNull { goal ->
+                normalizeGoal(goal.copy(id = goal.id.ifBlank { idFor("goal", listOf(goal.title, goal.course, goal.due)) }))
+            },
+        cornellNotes = state.cornellNotes
+            .filter { it.id.isNotBlank() && it.title.isNotBlank() && it.source.isNotBlank() }
+            .distinctBy { it.id }
+            .take(MAX_CORNELL)
+            .map { note ->
+                note.copy(
+                    title = text(note.title),
+                    course = text(note.course),
+                    source = note.source.take(MAX_TEXT)
                 )
             }
     )

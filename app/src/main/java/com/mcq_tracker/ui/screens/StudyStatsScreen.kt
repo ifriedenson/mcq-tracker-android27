@@ -1,0 +1,462 @@
+package com.mcq_tracker.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import com.mcq_tracker.domain.StudyStats
+import com.mcq_tracker.domain.StudyStats.Distribution
+import com.mcq_tracker.domain.StudyStats.Report
+import com.mcq_tracker.ui.StudyStatsViewModel
+import com.mcq_tracker.ui.components.SectionCard
+import com.mcq_tracker.ui.components.StatTile
+import com.mcq_tracker.ui.tokens.McqSpacing
+import kotlin.math.max
+import kotlin.math.roundToInt
+
+fun pct(value: Double?): String =
+    value?.let { "${(it * 100).roundToInt()}%" } ?: "—"
+
+private fun median(value: Double?, key: String): String {
+    if (value == null || !value.isFinite()) return "—"
+    val text = ((value * 100).roundToInt() / 100.0).toString()
+    return when (key) {
+        "seconds" -> "${text}s"
+        "intervals", "stability" -> "${text}d"
+        else -> text
+    }
+}
+
+/** `study-stats-view.js`, read-only over question and whole-note histories. */
+@Composable
+fun StudyStatsScreen(vm: StudyStatsViewModel, onBack: () -> Unit) {
+    val ui by vm.state.collectAsState()
+    val report = ui.report
+    var selectedHeat by remember { mutableStateOf("") }
+    var selectedDay by remember { mutableStateOf("") }
+
+    Column(Modifier.fillMaxSize().padding(McqSpacing.s16)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Study statistics", style = MaterialTheme.typography.displayLarge)
+                Text(
+                    "Read-only: true retention by maturity, memory-now, distributions, weekday rhythm, button mix, per-deck summaries, durable recall, a permanent heatmap and leeches.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
+            }
+            TextButton(onClick = onBack) { Text("Back") }
+        }
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = McqSpacing.s12),
+            verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
+        ) {
+            Text(
+                "Android has no card model. Card-only panels (memory now, interval/ease/stability/difficulty, decks and the maturity split) stay empty rather than borrowing question rows. Question and whole-note histories still feed the other counts, windows and wording.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.outline
+            )
+            SectionCard("At a glance") {
+                Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s24)) {
+                    StatTile("reviews", report.totals.reviews.toString())
+                    StatTile("card reviews", report.totals.cardReviews.toString())
+                    StatTile("study days", report.totals.studyDays.toString())
+                    StatTile("memory now", if (report.metrics.memoryNow == null) "—" else pct(report.metrics.memoryNow))
+                    StatTile("leeches", report.leeches.size.toString())
+                }
+            }
+            ButtonMix(report)
+            Durability(report)
+            Heatmap(report, selectedHeat) { selectedHeat = if (selectedHeat == it) "" else it }
+            Retention(report)
+            Memory(report)
+            Distributions(report)
+            Weekday(report)
+            Decks(report)
+            Days(report, selectedDay) { selectedDay = if (selectedDay == it) "" else it }
+            Leeches(report)
+        }
+    }
+}
+
+@Composable
+private fun ButtonMix(report: Report) {
+    SectionCard("Answer button mix") {
+        val mix = report.buttonMix
+        if (mix.total == 0) {
+            Text(
+                "No rated reviews yet. Grade a note, card or question to start the mix.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.outline
+            )
+            Text(
+                "On Android only whole-note grades are stored by rating, so a question review cannot add to this mix.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.outline
+            )
+        } else {
+            val max = max(mix.buckets.maxOfOrNull { it.count } ?: 0, 1)
+            mix.buckets.forEach { bucket ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
+                    Text(bucket.rating.replaceFirstChar { it.uppercase() }, modifier = Modifier.width(56.dp), style = MaterialTheme.typography.bodyMedium)
+                    LinearProgressIndicator(
+                        progress = { bucket.count.toFloat() / max },
+                        modifier = Modifier.weight(1f).height(8.dp)
+                    )
+                    Text("${bucket.count} · ${pct(bucket.share)}", style = MaterialTheme.typography.labelSmall)
+                }
+            }
+            Text(
+                "Again rate ${pct(mix.againRate)} across ${mix.total} rated review${if (mix.total == 1) "" else "s"}.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.outline
+            )
+        }
+        Text("Again rate by maturity", style = MaterialTheme.typography.titleSmall)
+        TableHeader(listOf("Maturity", "Rated", "Again", "Again rate"))
+        StudyStats.MATURITY_ORDER.forEach { id ->
+            val bucket = report.buttonMixByMaturity.byMaturity.getValue(id)
+            TableRow(
+                listOf(
+                    StudyStats.MATURITY_LABELS.getValue(id),
+                    bucket.total.toString(),
+                    bucket.again.toString(),
+                    pct(bucket.againRate)
+                )
+            )
+        }
+    }
+}
+
+@Composable
+private fun Durability(report: Report) {
+    SectionCard("Two-day durable recall") {
+        if (report.durability.total == 0) {
+            Text(
+                "No item has recorded a recall day yet.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.outline
+            )
+            Text(
+                "Durable recall needs the plugin's recall-day log. Android histories do not store it, so this stays empty.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.outline
+            )
+        } else {
+            val summary = report.durability
+            Text(
+                "${summary.durable} durable · ${summary.learning} still learning · " +
+                    "${pct(summary.retention)} of tracked items recalled on ${report.settings.durableDays}+ distinct days.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.outline
+            )
+            summary.rows.take(20).forEach { row ->
+                Text(row.title.ifEmpty { row.path }, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "${row.count}/${row.requiredDays} day${if (row.count == 1) "" else "s"}" +
+                        (if (row.durableOn.isNotEmpty()) " · durable ${row.durableOn}" else "") + " · ${row.path}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Heatmap(report: Report, selected: String, onSelect: (String) -> Unit) {
+    SectionCard("Study heatmap") {
+        val map = report.heatmap
+        Text(
+            "${map.activeDays} active day${if (map.activeDays == 1) "" else "s"} in the last ${map.weeks.size} week${if (map.weeks.size == 1) "" else "s"}. Built from stored review history; the plugin's permanent counters can exceed this when history is trimmed.",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.outline
+        )
+        Row(
+            Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            map.weeks.forEach { week ->
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    week.days.forEach { day ->
+                        Box(
+                            Modifier
+                                .size(14.dp)
+                                .clip(RoundedCornerShape(3.dp))
+                                .background(heatColor(day.level).copy(alpha = if (day.future) 0.3f else 1f))
+                                .clickable { onSelect(day.date) }
+                        )
+                    }
+                }
+            }
+        }
+        if (selected.isNotEmpty()) {
+            val detail = report.days.firstOrNull { it.date == selected }
+            if (detail == null) {
+                Text("$selected: no review recorded.", style = MaterialTheme.typography.labelSmall)
+            } else {
+                Text(selected, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "${detail.attempts} review${if (detail.attempts == 1) "" else "s"} · ${pct(detail.accuracy)} · " +
+                        "${detail.minutes} min · ${detail.cards} cards · ${detail.questions} questions · ${detail.notes} notes",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun heatColor(level: Int): Color = when (level) {
+    0 -> MaterialTheme.colorScheme.surfaceVariant
+    1 -> MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
+    2 -> MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+    3 -> MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
+    else -> MaterialTheme.colorScheme.primary
+}
+
+@Composable
+private fun Retention(report: Report) {
+    SectionCard("True retention by maturity") {
+        TableHeader(listOf("Maturity", "Reviews", "Retention"))
+        StudyStats.MATURITY_ORDER.forEach { id ->
+            val row = report.retention.byMaturity.getValue(id)
+            TableRow(listOf(row.label, row.attempts.toString(), pct(row.retention)))
+        }
+        TableRow(listOf("All reviews", report.retention.all.attempts.toString(), pct(report.retention.all.retention)))
+        Text(
+            "Card maturity is not available on Android, so all three buckets are empty. The plugin fills them from card intervals only.",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.outline
+        )
+    }
+}
+
+@Composable
+private fun Memory(report: Report) {
+    SectionCard("Memory now") {
+        if (report.metrics.memoryNow == null) {
+            Text(
+                "No FSRS card state yet. Review a card with FSRS to estimate recall.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.outline
+            )
+        } else {
+            Text(pct(report.metrics.memoryNow), style = MaterialTheme.typography.headlineSmall)
+            Text(
+                "${report.metrics.memoryCards} FSRS card${if (report.metrics.memoryCards == 1) "" else "s"} with a stability estimate.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.outline
+            )
+            LinearProgressIndicator(
+                progress = { report.metrics.memoryNow.toFloat() },
+                modifier = Modifier.fillMaxWidth().height(8.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun Distributions(report: Report) {
+    SectionCard("Distributions") {
+        val entries = listOf(
+            "Answer time" to report.timing.seconds,
+            "Interval" to report.metrics.intervals,
+            "Ease" to report.metrics.ease,
+            "FSRS stability" to report.metrics.stability,
+            "FSRS difficulty" to report.metrics.difficulty
+        )
+        entries.forEach { (label, dist) ->
+            DistributionBlock(label, dist, if (label == "Answer time") "seconds" else label)
+        }
+        val timing = report.timing
+        if (timing.targeted > 0) {
+            Text(
+                "${timing.slow.count} of ${timing.targeted} timed answer${if (timing.targeted == 1) "" else "s"} " +
+                    "went over ${timing.slow.threshold}× target (${pct(timing.slow.share)}). Average ${timing.averageSeconds}s; " +
+                    "${timing.fast} were at or under 75% of target.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.outline
+            )
+            timing.slow.rows.take(5).forEach { row ->
+                Text(
+                    "${row.title.ifEmpty { row.path }} · ${row.seconds}s against ${row.target}s target (${row.ratio}×) · ${row.date}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
+            }
+        } else {
+            Text(
+                "Set a target time on a question to flag slow answers; timed reviews are counted even without a target.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.outline
+            )
+        }
+    }
+}
+
+@Composable
+private fun DistributionBlock(label: String, dist: Distribution, key: String) {
+    Text(label, style = MaterialTheme.typography.titleSmall)
+    if (dist.total == 0) {
+        Text("No data yet.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+        return
+    }
+    if (dist.median != null) {
+        Text("Median ${median(dist.median, key)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+    }
+    val max = max(dist.buckets.maxOfOrNull { it.count } ?: 0, 1)
+    dist.buckets.forEach { bucket ->
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
+            Text(bucket.label, modifier = Modifier.width(64.dp), style = MaterialTheme.typography.labelSmall)
+            LinearProgressIndicator(
+                progress = { bucket.count.toFloat() / max },
+                modifier = Modifier.weight(1f).height(6.dp)
+            )
+            Text(bucket.count.toString(), style = MaterialTheme.typography.labelSmall)
+        }
+    }
+}
+
+@Composable
+private fun Weekday(report: Report) {
+    SectionCard("Weekday rhythm") {
+        val max = max(report.weekday.maxOfOrNull { it.attempts } ?: 0, 1)
+        report.weekday.forEach { day ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
+                Text(day.label, modifier = Modifier.width(40.dp), style = MaterialTheme.typography.bodyMedium)
+                LinearProgressIndicator(
+                    progress = { day.attempts.toFloat() / max },
+                    modifier = Modifier.weight(1f).height(8.dp)
+                )
+                Text(
+                    "${day.attempts} · ${pct(day.accuracy)}",
+                    modifier = Modifier.width(72.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Decks(report: Report) {
+    SectionCard("Per-deck breakdown") {
+        if (report.decks.isEmpty()) {
+            Text(
+                "No cards yet, so there is no deck to compare.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.outline
+            )
+        }
+    }
+}
+
+@Composable
+private fun Days(report: Report, selected: String, onSelect: (String) -> Unit) {
+    SectionCard("Day detail") {
+        if (report.days.isEmpty()) {
+            Text("No review history yet.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline)
+            return@SectionCard
+        }
+        report.days.take(30).forEach { day ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(day.date, style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        "${day.attempts} review${if (day.attempts == 1) "" else "s"} · ${pct(day.accuracy)} · " +
+                            "${day.minutes} min · ${day.cards} cards · ${day.questions} questions · ${day.notes} notes",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                }
+                TextButton(onClick = { onSelect(day.date) }) {
+                    Text(if (day.date == selected) "Shown" else "Show")
+                }
+            }
+            if (day.date == selected) {
+                day.items.forEach { item ->
+                    Text(
+                        "${item.kind} · ${item.title} · ${if (item.correct) "correct" else "missed"} · ${item.maturity}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Leeches(report: Report) {
+    SectionCard("Leeches worth refactoring") {
+        if (report.leeches.isEmpty()) {
+            Text(
+                "No item has reached the leech threshold.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.outline
+            )
+            Text(
+                "Android can reconstruct a current whole-note lapse streak from note history; question and card leeches are not stored.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.outline
+            )
+            return@SectionCard
+        }
+        report.leeches.forEach { row ->
+            Text(row.title, style = MaterialTheme.typography.titleSmall)
+            Text(
+                "${row.kind} · ${row.lapses} lapse${if (row.lapses == 1) "" else "s"} · ${row.path}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.outline
+            )
+        }
+    }
+}
+
+@Composable
+private fun TableHeader(labels: List<String>) {
+    Row(Modifier.fillMaxWidth()) {
+        labels.forEach { label ->
+            Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+        }
+    }
+}
+
+@Composable
+private fun TableRow(values: List<String>) {
+    Row(Modifier.fillMaxWidth()) {
+        values.forEach { value ->
+            Text(value, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}

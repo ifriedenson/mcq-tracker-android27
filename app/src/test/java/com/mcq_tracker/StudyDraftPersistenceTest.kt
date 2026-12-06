@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import com.mcq_tracker.data.StudyWorkspaceDao
 import com.mcq_tracker.data.StudyWorkspaceEntity
 import com.mcq_tracker.data.StudyWorkspaceStore
+import com.mcq_tracker.domain.Cornell
 import com.mcq_tracker.domain.StudyWorkspace
 import com.mcq_tracker.ui.StudyTab
 import com.mcq_tracker.ui.StudyViewModel
@@ -129,9 +130,29 @@ class StudyDraftPersistenceTest {
         val loaded = store.load()
         assertEquals(listOf(grade), loaded.grades)
         assertEquals(listOf(lecture), loaded.lectures)
+        assertEquals(listOf("ATP", "membranes"), loaded.lectures.single().topicList)
         assertEquals(listOf(block), loaded.blocks)
         assertEquals("18:00", loaded.tasks.single().time)
         assertEquals("weekly", loaded.tasks.single().repeat)
+    }
+
+    @Test
+    fun goalsAndCornellNotesRoundTripThroughTheWorkspaceCodec() = runTest(dispatcher) {
+        val store = StudyWorkspaceStore(FakeStudyWorkspaceDao())
+        val goal = StudyWorkspace.createStudyGoal("Finish unit 3", "Biology", "120", "2026-12-20", 1000L)!!
+        val note = StudyWorkspace.CornellNote(
+            id = "cornell-1",
+            title = "Cellular respiration",
+            course = "Biology",
+            source = Cornell.buildNote("Cellular respiration", "Biology", "2026-12-06"),
+            createdAt = 2000L
+        )
+        store.save(StudyWorkspace.State(goals = listOf(goal), cornellNotes = listOf(note)))
+
+        val loaded = store.load()
+        assertEquals(listOf(goal), loaded.goals)
+        assertEquals(note.id, loaded.cornellNotes.single().id)
+        assertEquals(note.source, loaded.cornellNotes.single().source)
     }
 
     @Test

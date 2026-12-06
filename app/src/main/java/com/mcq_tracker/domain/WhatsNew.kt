@@ -12,6 +12,19 @@ object WhatsNew {
 
     val RELEASES = listOf(
         Release(
+            version = "0.33.0",
+            date = "December 6, 2026",
+            title = "Study statistics and Study Tools",
+            bullets = listOf(
+                "Study statistics ports the plugin's eleven read-only panels from real question and whole-note review histories: totals, answer mix, durable recall, heatmap, retention, memory, distributions, weekday rhythm, decks, day detail and leeches. Counts, windows and wording follow the plugin.",
+                "Card-only numbers stay empty because Android has no card model: memory now, interval/ease/stability/difficulty, per-deck rows and retention by card maturity are not faked from question reviews. Durable recall also stays empty because the app does not store the plugin's recall-day log.",
+                "The heatmap is rebuilt from stored review history, so trimming a history can lower it; the plugin's permanent counters survive trimming. Leeches are reconstructed for whole notes from their current again streak.",
+                "Study Tools adds the plugin's Overview, Goals, Lectures and Cornell notes. Goals keep target minutes, due dates, +15m/+30m, Done, Reopen and Delete; lectures have the single and bulk lines with the plugin's issue wording; Cornell has the cue-first template, parser and generated Markdown.",
+                "Android has no vault, so a created Cornell note is kept as local Markdown you can copy, not written to a file and not given Recall mode. That is the remaining Study Tools boundary.",
+                "The plugin's web browser is closed as removed-at-source: version 1.308.2 deleted it, so it is not ported."
+            )
+        ),
+        Release(
             version = "0.32.0",
             date = "December 6, 2026",
             title = "Courses, course health, time blocks and task repeats",

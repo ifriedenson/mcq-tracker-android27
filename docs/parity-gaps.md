@@ -4,6 +4,12 @@
 `main`, commit `07d7aab` ("Close the Flashcards section of the UI audit"), plugin version
 **1.307.45** (476 module groups, 3351 exports, 256 commands, 22 registered views).
 
+> **Snapshot caveat (browser row).** The local reference snapshot is **1.307.45** and still contains
+> `src/web-browser.js` and `src/web-browser-view.js`. The project owner confirmed that the upstream
+> plugin's **1.308.2** deleted the web browser entirely. Row #51 is therefore closed as
+> removed-at-source on that release evidence; the older local snapshot cannot demonstrate the
+> removal, and this document does not pretend it does.
+
 The plugin is vendored read-only at `reference/mcq-tracker-plugin/` (git-ignored: it is a 65 MB
 clone). Refresh it with:
 
@@ -30,14 +36,15 @@ scheduling, queue, import) was checked line by line against `src/notes.js`,
 | **Equivalent** | The same inputs produce the same decisions as the plugin; covered by a unit test. |
 | **Partial** | The surface exists but a named behaviour differs; the difference is stated. |
 | **Missing** | No Android implementation. |
+| **Removed at source** | The plugin deleted the surface; there is nothing to port. |
 
 **Totals.** 96 rows were audited across the 16 surfaces. One (the original #2, "undo the last
 attempt") was an inventory error and is withdrawn — see the note under the closed table. That leaves
 The audit started from 96 gaps; the four Reference summary rows were replaced by one closed core row and eleven section rows, seven of which have since shipped as C42–C48, and the old concepts row was split into mastery and knowledge record.
-**62 closed C rows** (12 in the first batch, 8 in the second, 3 in the third, 1 in the
+**64 closed C rows** (12 in the first batch, 8 in the second, 3 in the third, 1 in the
 fourth, 1 in the fifth, 2 in the sixth, 1 in the seventh, 1 in the eighth, 1 in the ninth, 1 in the
 tenth, 2 in the eleventh, 1 in the twelfth, 2 in the thirteenth, 2 in the fourteenth,
-1 in the fifteenth, 1 in the sixteenth, 1 in the seventeenth, 4 in the eighteenth, 1 in the nineteenth, 1 in the twentieth, 1 in the twenty-first, 3 in the twenty-second, 2 in the twenty-third, 1 in the twenty-fourth, 2 in the twenty-fifth, 3 in the twenty-sixth, 2 in the twenty-seventh, 1 in the twenty-eighth) and **45 open gaps** — all marked *later*, none *next*. Batches 29–31 start the largest row, #32: eleven of its twenty-one tabs are now built and the row stays Partial for the other ten. The graph row was split: C46 closes batch 4a, C47 closes batch 4b, C48 closes batch 4c, C49–C51 close geometry, 3D and vector fields, C52–C53 close AP score and AP resources, C54 closes the Practice mini-reference, C55 closes fullscreen, C56 closes the physical keyboard map, C57 closes the preflight half of import trust, C58 closes local multi-note Quick add, C59 closes the broken-note scan, C60 closes expression equivalence, C61 closes the eight pick modes, and C62 closes the study reminder. C57 does not close #55, which stays Partial for the missing-source-file audit, so **61 gaps are fully closed**. Of the 45 open rows, **38 are P1 and 7 are P2**. #4 stays Partial: its drawer and most tools are in place, but text-selection highlights and the break/open-note extras remain open. #25–#31 are no longer open gaps.
+1 in the fifteenth, 1 in the sixteenth, 1 in the seventeenth, 4 in the eighteenth, 1 in the nineteenth, 1 in the twentieth, 1 in the twenty-first, 3 in the twenty-second, 2 in the twenty-third, 1 in the twenty-fourth, 2 in the twenty-fifth, 3 in the twenty-sixth, 2 in the twenty-seventh, 1 in the twenty-eighth, 2 in the twenty-ninth) and **44 open gaps** — all marked *later*, none *next*. Batches 29–33 start the largest row, #32: eleven of its twenty-one tabs are now built and the row stays Partial for the other ten. C64 builds #33 and #34, which stay Partial for their no-vault and no-card boundaries; C65 closes #51 as removed-at-source, not as Android work. The graph row was split: C46 closes batch 4a, C47 closes batch 4b, C48 closes batch 4c, C49–C51 close geometry, 3D and vector fields, C52–C53 close AP score and AP resources, C54 closes the Practice mini-reference, C55 closes fullscreen, C56 closes the physical keyboard map, C57 closes the preflight half of import trust, C58 closes local multi-note Quick add, C59 closes the broken-note scan, C60 closes expression equivalence, C61 closes the eight pick modes, C62 closes the study reminder, C64 builds Study statistics and Tools, and C65 closes #51 as removed-at-source. C57 does not close #55, which stays Partial for the missing-source-file audit, so **62 gaps are fully closed**. Of the 44 open rows, **37 are P1 and 7 are P2**. #4 stays Partial: its drawer and most tools are in place, but text-selection highlights and the break/open-note extras remain open. #25–#31 are no longer open gaps.
 
 At the start of the first batch the app was a visual scaffold: `TodayScreen`, `PracticeScreen` and
 `DashboardScreen` rendered hardcoded strings, the Room schema was never instantiated, and there was
@@ -115,6 +122,8 @@ screen polish.
 | C61 | All eight plugin pick modes, in the plugin's menu order and with its exact predicates and weights: `smart` (any studyable item, weighted due 5 / unseen 4 / missed 3 / otherwise 1, flagged ×2), `adaptive`, `due`, `unseen`, `missed` (last result incorrect), `cram` (returns the planner's first item), `flagged` and `random` (weight 1). A queue repeats `pickQuestion` over the shrinking pool, avoids the recent paths, then the last recent path, then stops avoiding them, so a planned session holds every eligible question once. Adaptive is the separate `mastery-picker.js` selector: course-scoped skill/unit/topic/subtopic/test/exam/course/section/tag facets plus source-note/difficulty/question-type context, a course-scoped shrinkage prior, weakness priority with evidence, pace, skips and unseen bonus, a 75%-with-five-attempts release for a missed item, a similar different question first, a same-area second pass, an any-eligible fallback and an exhausted least-recently-attempted last resort. `ADAPTIVE` uses that selector, not just difficulty weighting. The app keeps `WEAK` as its own weakest-skill shortcut, outside the plugin picker, and parses old `MIXED`/`NEW` preset and session strings to `SMART`/`UNSEEN`. The daily due cap still applies to due and smart pools as the app's C17 rule; plugin modes themselves do not change grading, so every mode uses the same answer rules. | `domain/QuestionQueue.kt`, `domain/MasteryPicker.kt`, `domain/Filters.kt`, `ui/screens/FilterScreen.kt`, `ui/screens/ExamScreen.kt`, `ui/SessionViewModel.kt` | `constants.js:45-54`, `filters.js:32-40,219-275`, `mastery-picker.js:1-448`, `quick-practice.js:11-23` | `PickModesTest` (23) |
 | C62 | Study reminder: the plugin's exact state machine, not an Android-shaped nudge. Due questions beat new questions beat the daily quiz, in the plugin's singular/plural wording; the card appears only when the reminder is on, the text is non-empty, the local hour is at or past the configured 0–23 hour, and today has not been dismissed. `lastShown` suppresses only the one-time OS delivery, so the Today card stays visible all day, exactly like the plugin. Dismiss writes both `dismissed` and `lastShown` for the local day. Android adds the delivery the plugin leaves to the browser: a real `Study reminder` notification channel, `MCQ Tracker` title, plugin body cap, tag replacement, a daily `AlarmManager` alarm at the next `HH:00`, and a boot/update/clock-change receiver that re-arms it. `setAndAllowWhileIdle` is deliberately inexact, so no exact-alarm permission is needed; Doze may deliver after the hour. Android 13's `POST_NOTIFICATIONS` prompt appears only from the opt-in switch or **Request permission**, and a blocked channel leaves the in-app card working. Two platform substitutions are unavoidable: the app has no Obsidian status-bar item, so the settings copy drops "and in the status bar", and the plugin's "desktop notification" is a "system notification". Reminder settings persist in `mcq-settings`; the Room schema does not change. | `domain/Reminder.kt`, `reminder/ReminderNotifications.kt`, `reminder/ReminderScheduler.kt`, `reminder/ReminderNotifier.kt`, `reminder/ReminderReceiver.kt`, `reminder/BootReceiver.kt`, `data/SettingsStore.kt`, `ui/TrackerViewModel.kt`, `ui/screens/TodayScreen.kt`, `ui/screens/SettingsScreen.kt`, `MainActivity.kt`, `AndroidManifest.xml` | `reminder.js:1-90`, `os-notifications.js:1-105`, `today-view.js:346-368`, `plugin.js:11074-11134`, `settings-global.js:384-434` | `ReminderTest` (8) |
 | C63 | Study workspace batch 2: local courses, course health, time blocks and the task leftovers. Grades clamp score 0–100 and weight 0.1–100, the dashboard groups subjects, lectures, absences and grades case-insensitively, and the weighted average rounds to one decimal with A–F letters. Lectures and absences produce the plugin's `subjectSummary` attendance percentage; **divergence:** the plugin's `courseDashboard` currently omits `attendance`, so its health check cannot fire, while the port feeds the real percentage into the check the health module already documents. Course health otherwise ports the 0/100 threshold, 1–120-day window and 1–50-session defaults (75/14/3), the exact grade/lecture/attendance/overdue/exam/folder checks, and at-risk/watch/good ordering. Time blocks port normalisation, untimed storage, type defaults, day filtering/order and the Monday/Sunday week start; only Day and Week are rendered because block tasks, routines, projects, backlog, the drag canvas, calendar overlay and note export need models the app lacks. Task tag rename preserves casing in its message and merges duplicates case-insensitively; Remind is the plugin's in-app due-task notice, not an OS notification; repeat rules are daily/weekday/weekly and schedule one successor from the due date. Retention's forecast is ported and tested but no tab is rendered. | `domain/StudyWorkspace.kt`, `data/StudyWorkspaceStore.kt`, `ui/StudyViewModel.kt`, `ui/screens/StudyScreen.kt` | `study-workspace.js:784-895,945-1130,1293-1340`, `course-health.js:1-185`, `study-tools.js:70-120`, `time-blocks.js:266-390,465-525`, `task-tags.js`, `study-workspace-view.js:1054-1155,1491-1575,2040-2345,3242-3284` | `StudyWorkspaceTest` (course, health, time-block, retention, repeat and tag cases), `StudyDraftPersistenceTest` (codec round trip) |
+| C65 | Web browser: **removed at source**, not ported. The project owner's 1.308.2 release note says the plugin deleted the browser entirely, so tabs, bookmarks, history, zoom, search engines and the private tab have no upstream surface left. This is not Android implementation work and adds no code or test. The local vendored 1.307.45 snapshot still contains `src/web-browser.js` and `src/web-browser-view.js`; the snapshot caveat at the top records why that older evidence does not contradict the 1.308.2 removal. | `docs/parity-gaps.md` | plugin 1.308.2 removal; local snapshot 1.307.45 (stale for this row) | none |
+| C64 | Study statistics and Study Tools. **Statistics:** all eleven read-only panels use the plugin's headings and wording, with review counts from question and whole-note histories, the plugin's maturity labels, rating labels, weekday labels, `maxRows` 200, 12 heatmap weeks, leech threshold 5 and two-day durable setting. Timing keeps the <10s/10–30s/30–60s/60–120s/2–5m/5m+ buckets, median, target-relative slow (>1.5×) and fast (≤75%) rules; weekday, day detail and the Monday-first heatmap match the plugin. **Divergences:** card-only panels stay empty rather than borrowing review rows (retention by card maturity, memory now, interval/ease/stability/difficulty, decks and the maturity split); durable recall stays empty because Android does not store recall days; the heatmap is rebuilt from history, so a 500-row history trim can lower it while the plugin's permanent counters survive; whole-note leeches are the current consecutive `again` run, while question and card leeches are not stored; question and card ratings are not in the button mix, whole-note grades are. **Tools:** Overview/Goals/Lectures/Cornell with the plugin's copy; goal normalisation, ids, summary, due ordering, +15m/+30m, Done, Reopen and Delete; lecture single/bulk lines with exact issue wording and compiled fields; Cornell parser, template, generated Markdown, highlights and explicit issues. **Divergence:** Android has no vault, so Create note stores local Markdown for copying instead of writing a file or enabling the block's Recall mode; module switches are absent. Goals, Cornell notes and the extra lecture fields share the existing Study workspace JSON row. | `domain/StudyStats.kt`, `domain/Cornell.kt`, `domain/StudyWorkspace.kt`, `data/StudyWorkspaceStore.kt`, `ui/StudyStatsViewModel.kt`, `ui/StudyToolsViewModel.kt`, `ui/screens/StudyStatsScreen.kt`, `ui/screens/StudyToolsScreen.kt`, `ui/screens/StudyScreen.kt`, `MainActivity.kt` | `study-stats.js:1-480`, `study-stats-view.js:72-392`, `study-tools.js:1-285`, `study-tools-view.js:140-482`, `cornell.js:23-184` | `StudyStatsTest` (8), `StudyToolsTest` (11), `StudyToolsViewModelTest` (3), `StudyDraftPersistenceTest` (goals/Cornell round trip) |
 
 Export writes question rows only: the app has no card model yet, so there are no `card` rows and
 the `deck` column is always empty. Source label and link are parsed at import from
@@ -169,18 +178,18 @@ answer (`polynomial.js`). That is **not** ported; it is open gap **#3**.
 | Review sidebar | whole-note due list from `note_review` notes, four orders and filters, upcoming window, per-note estimates and add/replace target, groups, grade/postpone/remove, the due-date calendar with month grid, day panel and month navigation, and the Pomodoro clock (also reachable from Today) | no card rows or card counts (no card model); no note viewer, so a row cannot open its note or start a note review | — |
 | Reference | formulas with subject/search filters, constants, the periodic table and element detail, the unit-circle, trig-identity, codon and Punnett sheets, the unit converter, the calculator, SMILES structures, the matrix calculator, the graph through batch 4c (parser, viewport, axes/grid/ticks, explicit/implicit/inequality/polar/parametric/point/slider rows, complex domain coloring, the editable table and regressions, folders, background images, bounded history, slider Play and PNG/CSV/print export), batch 5 (Euclidean geometry, the 3D surface/camera/curve view, and the P/Q vector field), batch 6 (the eight-course AP score calculator and official AP link packs), and the Practice SAT reference sheet — all local | AP practice-exam history and saved resource notes are vault-only boundaries | — |
 | Insights / analytics | at-a-glance, weak spots, heatmap, Progress (momentum, mastery bands/trend/scope, per-band practice), Error log grouping, Concepts mastery by source note, confidence calibration and the 8-week retention trend | the study log is not repeated here, so there are no study-minute or goal tiles, no course or FRQ panels, no card counts; five tabs reduced to Overview, Progress, Error log and Concepts | knowledge-record index (needs a vault), course health panels, note embeds |
-| Study statistics | heatmap (dashboard) | — | 11 panels |
+| Study statistics | all eleven panels, counts, windows and wording over real question and whole-note histories; Monday-first heatmap from history; whole-note button mix and current leech streak | card maturity retention, memory now, interval/ease/stability/difficulty, per-deck rows and the maturity split stay empty (no card model); durable recall stays empty (no recall-day log); heatmap can differ from the plugin's permanent counters after history trimming | card-only statistics |
 | Study workspace | Feynman, topic planner, Study Flow's local capture/inbox/review/understood list, subjects/projects/absences, courses with weighted grades and a lecture/absence log, local tasks with tag rename, in-app Remind and daily/weekday/weekly repeats, time blocks with Day/Week summaries, Annotations' local quote/question/answer index, Deep Notes' five Socratic prompts, the Vocabulary dictionary with its review ladder, and Course health over grades, attendance, overdue tasks, exam plans and folders, with the section picker and the plugin's empty-state copy | 11 of 21 tabs; Study Flow, Annotations, Courses, Time blocks and Course health are Partial for the reasons in the boundary table; Retention's pure forecast is ported and tested but its tab is deferred because the app has no card model; mirror-to-note and the vault checklist still need a vault; Vocabulary's vault glossary and WordNet lookup are boundaries | recall, retention, reading, citations, quiz index, lectures, read aloud, bookmarks, AI feedback, PDF annotations |
-| Study tools | — | — | goals, lectures, Cornell |
+| Study tools | Overview, Goals, Lectures, Cornell notes; goal target/due/+15m/+30m/Done/Reopen/Delete; single and bulk lecture entry with issue wording; Cornell cue-first parser/template/generated Markdown and highlights | no vault: Create note stores local Markdown for copying, not a file and not block Recall; module switches absent; no Generate practice without a note path | vault-backed Cornell creation and lecture practice |
 | Assignments | — | — | gradebook, workload, GPA |
 | Flashcards / Cards | — | — | browse, review, 4 schedulers, import/export, sync, occlusion |
 | Agent | — | — | chat, retrieval, tools, edits, providers |
-| Web browser | — | — | tabs, bookmarks, history, search engines |
+| Web browser | — | — | **Removed at source in plugin 1.308.2** — nothing to port |
 | Import | folder/files/paste/samples, both starter packs, preflight report before a write with no partial writes, local multi-block Quick add, post-import broken-row scan, issues and duplicates reported | PDF/OCR/AI/service imports | vault missing-source audit, AI extraction, all other formats |
 
 ---
 
-## Study workspace boundaries (batches 29–32)
+## Study workspace boundaries (batches 29–33)
 
 The workspace shell and eleven tabs above are real screens with working actions. Three of the new
 tabs are explicitly Partial rather than stubbed: Courses, Time blocks and Course health each render
@@ -205,6 +214,24 @@ rendered as empty panels; each needs a model or a platform surface the app does 
 | Bookmarks | Points at audio attachments in the vault and copies media links; vault-only. |
 | AI feedback | Needs an AI provider and its scores beside the manual ones; mobile AI is a separate decision. |
 | PDF annotations | Reads PDF annotation sidecars in the vault; vault-only. |
+
+## Study statistics and tools boundaries (batch 33)
+
+The calculations are pure ports, but these are the points where an Android number or action is **not** the plugin's:
+
+| Area | What differs, and why |
+| --- | --- |
+| Card statistics | There is no card model. Retention by card maturity, memory now, interval/ease/stability/difficulty, per-deck rows and the maturity split are empty. Question or note rows are never relabelled as cards. |
+| Durable recall | The plugin logs a distinct recall day per item. Android stores attempts and note grades but not recall days, so the panel says no item has recorded one. |
+| Heatmap | The plugin reads permanent `studyCounters`; Android rebuilds the same 12 Monday-first weeks from stored history. A 500-row question history trim or a note history trim can lower old cells, so the count can differ. |
+| Button mix | Whole-note grades are stored in the history's answer column and counted. Question attempts store the chosen answer, not a confidence/grade, so question reviews cannot contribute; card reviews do not exist. |
+| Leeches | Whole-note leeches are reconstructed from the current consecutive `again` run. Question leeches need a stored leech flag and card leeches need cards; neither is invented. |
+| Settings | The Statistics screen uses the plugin defaults (200 rows, 12 weeks, threshold 5, durable days 2). The plugin's settings controls are not exposed. |
+| Open | The plugin's leech **Open** button needs a vault file. Android shows the path and title only. |
+| Cornell creation | The parser, template, generated Markdown and highlighting are ported, but Android has no vault. **Create note** saves local Markdown that can be copied; it does not write a `.md` file and cannot enable the block's Recall mode. |
+| Lecture practice | A lecture's compiled note path can be stored, but Generate practice needs the vault note and card generation. A lecture without a note path shows Not compiled and no action. |
+| Delete | Goals and lectures delete immediately. The plugin wraps deletion in its toast undo; that toast is not part of this screen. |
+| Module switches | Study goals, lecture log and Cornell notes are always available; Android has no plugin module registry. |
 
 ## Worst-first gap list
 
@@ -234,8 +261,8 @@ the screens that block daily use, then the large optional modules, then polish.
 | 19 | P1 | Today | Next class/exam and AP resource attach | Missing | `today-view.js`, `ap-resources.js` | later |
 | 20 | P1 | Today | Merged due queue across questions and cards, deferred-by-cap row | Partial — questions only | `due-queue.js:buildDueQueue` | later |
 | 32 | P1 | Study workspace | All 21 tabs (Feynman, recall, planner, flow, subjects, courses, tasks, time blocks, annotations, deep notes, retention, vocabulary, reading, citations, quiz index, course health, lectures, read aloud, bookmarks, AI feedback, PDF annotations) | **Partial** — eleven tabs now ship: Feynman, topic planner, Study Flow, subjects, **Courses**, tasks, **Time blocks**, Annotations, Deep Notes, Vocabulary and **Course health**. Courses adds weighted grades, letters, a lecture log and attendance; Course health adds the local Good/Watch/At-risk report with the plugin's 75%/14-day/3-session defaults and exact checks; Time blocks adds block CRUD, time normalisation and Day/Week summaries. Tasks now has tag rename, in-app Remind and the three repeat rules, with one follow-up per completion. Retention's pure forecast is ported and tested but no tab is shown because the app has no cards. **Partial:** Courses lacks class-note dots and Overview; Time blocks lacks block tasks, drag canvas, calendar overlay, routines, backlog, projects and note export; Course health lacks Overview and Canvas. **Not in this batch:** the other ten tabs, mirror-to-note and the vault checklist (no vault), the plugin's module switches. All new arrays reuse the existing Room row, so 0.32.0 needs no schema migration. **Not verified here:** the Compose layout, the eleven-tab row, long forms and live rotation/process-death restoration need a device | `study-workspace-view.js:451-3638`, `study-workspace.js:71-1561` | later |
-| 33 | P1 | Study tools | Goals, lectures and Cornell notes | Missing | `study-tools-view.js:174-450` | later |
-| 34 | P1 | Study statistics | Eleven panels (totals, answer mix, durable recall, retention, memory, distributions, weekday rhythm, decks, day detail, leeches) | Partial — one heatmap on the dashboard | `study-stats-view.js`, `study-stats.js` | later |
+| 33 | P1 | Study tools | Goals, lectures and Cornell notes | **Partial by C64** — Overview, Goals, Lectures and Cornell notes ship with the plugin's copy; goals have target/due/+15m/+30m/Done/Reopen/Delete, lectures have single and bulk entry with exact issue wording, and Cornell has the cue-first parser/template/generated Markdown. **Boundary:** no vault, so Create note keeps local Markdown for copying instead of writing a file or adding block Recall mode; the plugin's module switches are absent, and a lecture without a note path has no Generate practice action. | `study-tools-view.js:140-482`, `study-tools.js:1-285`, `cornell.js:23-184` | later |
+| 34 | P1 | Study statistics | Eleven panels (totals, answer mix, durable recall, retention, memory, distributions, weekday rhythm, decks, day detail, leeches) | **Partial by C64** — all eleven panels, headings and wording ship over real question and whole-note histories. **Deferred:** card maturity retention, memory now, interval/ease/stability/difficulty, per-deck rows and the maturity split remain empty because there is no card model; durable recall remains empty because recall days are not stored. The heatmap is rebuilt from history rather than permanent counters, and question ratings are absent from the button mix. | `study-stats-view.js:72-392`, `study-stats.js:1-480` | later |
 | 35 | P1 | Assignments | Gradebook, workload, GPA, letter grades | Missing | `assignments-view.js`, `assignments.js` | later |
 | 36 | P1 | Assignments | Course/category settings and grade math | Missing | `assignments-settings.js` | later |
 | 37 | P1 | Flashcards | Browse / review / summary card states | Missing | `cards-view.js:432-1519` | later |
@@ -252,7 +279,7 @@ the screens that block daily use, then the large optional modules, then polish.
 | 48 | P1 | Agent | Proposed edits, review and edit journal | Missing | `agent-edit-review.js`, `agent-edit-journal.js` | later |
 | 49 | P1 | Agent | Providers, keys, models, local OpenCode server | Missing — OpenCode is desktop-only | `ai-connection.js`, `opencode-manager.js` | later |
 | 50 | P1 | Agent | PDF attachments, branches, memory, skills, projects | Missing | `chat-pdf.js`, `chat-branches.js`, `chat-memory.js` | later |
-| 51 | P1 | Web browser | Tabs, bookmarks, history, zoom, search engines, private tab | Missing | `web-browser-view.js`, `web-browser.js` | later |
+| 51 | P1 | Web browser | Tabs, bookmarks, history, zoom, search engines, private tab | **Removed at source** — plugin 1.308.2 deleted the web browser entirely, so there is no surface to port. The local 1.307.45 reference still has both browser files; see the snapshot caveat above. Closed by C65 as removed, not done on Android. | `web-browser-view.js`, `web-browser.js` | removed |
 | 52 | P1 | Import | PDF / PowerPoint / Word import with AI extraction | Missing | `pdf.js`, `importer.js`, `ai-import-modal.js` | later |
 | 53 | P1 | Import | OCR and paper scanner | Missing | `ocr.js`, `paper-scanner.js` | later |
 | 54 | P1 | Import | Quick add: paste many notes, split markers, AI-generated questions | Closed by C58 for the local paste path; AI generation and AI split markers remain out | `quick-add.js`, `importer.js:splitNotes` | done |
@@ -336,21 +363,22 @@ catalog plus Formulas, Constants, Periodic table and Sheets; batch 2 added the u
 calculator; batch 3 added SMILES structures and the matrix calculator. Batch 4 is split: 4a shipped the
 graph parser, viewport and explicit Cartesian plotting; 4b added polar, complex and parametric rows,
 implicit/inequality and point/slider rows, the data table and regression, and 4c adds folders, images,
-history and exports; batch 5 added Euclidean geometry, the software-rendered 3D surface/camera/curve view and the P/Q vector field; batch 6 added the eight-course AP score calculator and AP resources link packs; batch 7 adds the Practice SAT reference sheet. **Reference is complete.** Study workspace is 21 independent tabs; Assignments is pure local arithmetic and the most portable once courses exist.
+history and exports; batch 5 added Euclidean geometry, the software-rendered 3D surface/camera/curve view and the P/Q vector field; batch 6 added the eight-course AP score calculator and AP resources link packs; batch 7 adds the Practice SAT reference sheet. **Reference is complete.** Study workspace is 21 independent tabs; Study statistics and Study Tools are now built as separate screens, with their card-only and vault boundaries recorded above. Assignments is pure local arithmetic and the most portable once courses exist.
 
 ### Flashcards, Agent, Web browser
 
 Flashcards is effectively a second product (its own model, four schedulers, 18 import formats).
 The Agent depends on a model provider; OpenCode downloads and runs a local server binary and should
 not be ported to Android — the feasible path is the OpenAI-compatible direct-API chat plus local
-vault retrieval. The web browser is only an iframe in Obsidian, so a native WebView can exceed the
-plugin's rendering; only its chrome needs parity.
+vault retrieval. The web browser was deleted from the plugin in 1.308.2, so it is **removed at
+source**: there is no Android surface to build and #51 is not pending work. The older local
+1.307.45 snapshot still contains it; the snapshot caveat above records that version mismatch.
 
 ---
 
 ## Verification
 
-- `gradle :app:testDebugUnitTest` — **449 tests, 0 failures** across forty-eight classes: parser,
+- `gradle :app:testDebugUnitTest` — **472 tests, 0 failures** across fifty-one classes: parser,
   grading (including the seeded shuffle against the plugin's own JS output and the polynomial
   expression suite with every refusal case), scheduler (including skip), queue/stats (including the
   daily cap and history-based heatmap, the eight pick modes and the adaptive mastery selector),
@@ -377,13 +405,18 @@ plugin's rendering; only its chrome needs parity.
   SavedStateHandle restore that proves the active tab and half-written fields survive both rotation
   and process death, plus grade clamping/weighted dashboards, attendance-based course health,
   time-block normalisation/Day/Week summaries, the retention forecast counts, the three repeat
-  rules with follow-up de-duplication, tag-rename merging and the grades/lectures/blocks codec.
+  rules with follow-up de-duplication, tag-rename merging and the grades/lectures/blocks codec,
+  plus the Study statistics totals/timing/distribution/heatmap/button-mix/leech rules and the empty
+  card-only panels, the Study Tools goal summary/order, bulk lecture parser, Cornell parser/template/
+  highlights and generated note, their codec round trip, and the ViewModel's goal/lecture/Cornell
+  actions.
 - `gradle :app:assembleDebug` — **BUILD SUCCESSFUL**, `app/build/outputs/apk/debug/app-debug.apk`
-  (version 0.32.0, 19,184,277 bytes / 19.2 MB).
-  The Room schema stays at v20: 0.32.0 extends the existing `study_workspace_state` JSON with
-  `grades`, `lectures`, `blocks`, task `time` and task `repeat`, so no migration is needed and an
-  older row decodes those arrays and fields as empty; 0.31.0 had added `flow` and `annotations`
-  the same way. 19→20 created the workspace row. Reminder settings remain in the `mcq-settings`
+  (version 0.33.0, 18,253,111 bytes / 18.3 MB).
+  The Room schema stays at v20: 0.32.0 extended the existing `study_workspace_state` JSON with
+  `grades`, `lectures`, `blocks`, task `time` and task `repeat`, and 0.33.0 adds `goals`,
+  `cornellNotes` and extra lecture fields to the same JSON, so no migration is needed and an older
+  row decodes those arrays and fields as empty; 0.31.0 had added `flow` and `annotations` the same
+  way. 19→20 created the workspace row. Reminder settings remain in the `mcq-settings`
   preferences. The prior v19 migration was: 18→19 adds six `TEXT NOT NULL DEFAULT ''` columns on
   `questions`
   for the adaptive facets (`topic`, `subtopic`, `exam`, `tagsJson`, `declaredType`, `sourceNote`).
@@ -415,8 +448,9 @@ engineering size, not user value.
 **Cheap, roughly one focused pass:** #55's missing-source half, #14 and #44. #17 and #9 are no
 longer one-pass items: #17 now has its lecture/absence logs and attendance maths but still needs
 a class calendar and the after-class setting, while #9 needs a module registry with four absent
-surfaces. **Largest surfaces:** #32, #34, #33, #35/#36, the eight card rows, the Agent rows,
-#51, #52/#53, #56, #3, #7 and the course/exam cards (#11, #13, #15, #16).
+surfaces. **Largest surfaces:** #32, #35/#36, the eight card rows, the Agent rows,
+#52/#53, #56, #3, #7 and the course/exam cards (#11, #13, #15, #16). #33 and #34 are built but
+stay Partial for Cornell's vault file and the card-only statistics; #51 was removed at source.
 
 The order is dependency-first and front-loads small work that makes the existing screens complete.
 Batches 29–31 start #32 at order 33; the rest of the list remains unscheduled.
@@ -453,15 +487,15 @@ Batches 29–31 start #32 at order 33; the rest of the list remains unscheduled.
 | 28 | #43 AnkiConnect and CouchDB sync | L | Network, conflict and retry semantics; last among the card essentials. |
 | 29 | #45 AI card generation | L | Depends on an Agent/provider decision and should not block local cards. |
 | 30 | #3 Whole-note review and card skins | L | Large practice surface that needs cards and overlaps the existing Review work. |
-| 31 | #34 Study statistics panels | L | Most panels derive from attempts already stored, so start the Study cluster here. |
-| 32 | #33 Study tools: goals, lectures, Cornell | L | Three standalone note tools; contain them before the 21-tab workspace. |
+| — | #34 Study statistics panels | — | Built in C64. Only card-only panels, durable recall, the permanent-counter difference and leech Open remain; they need cards, recall days or a vault, not another local calculation. |
+| — | #33 Study tools: goals, lectures, Cornell | — | Built in C64. Cornell file creation/Recall mode and lecture practice need a vault; module switches need a registry. |
 | 33 | #32 Study workspace, 21 tabs | L | **Eleven of twenty-one tabs ship after batch 32:** the shell, Feynman, topic planner, Study Flow, subjects, Courses, tasks, Time blocks, Annotations, Deep Notes, Vocabulary and Course health. Courses, Time blocks and Course health are Partial for the surfaces named above; Retention's maths is ported but its tab waits for cards. The vault/card/AI/audio tabs stay boundaries. |
 | 34 | #7 CBT exam mode | L | A separate test runner over the existing timed-test engine. |
 | 35 | #46 Agent chat panel | L | Needs provider networking and a new conversation UI. |
 | 36 | #47 Agent retrieval, note context and citations | L | Note context needs a vault; imported-question retrieval is the honest subset until then. |
 | 37 | #48 Agent proposed edits and journal | L | Depends on #46 and a safe write path. |
 | 38 | #50 Agent PDFs, branches, memory and skills | L | Expands the Agent only after its core loop works. |
-| 39 | #51 Web browser | L | A native WebView is self-contained but only reaches parity after its chrome and security model. |
+| — | #51 Web browser | — | Removed at source in plugin 1.308.2; do not port. |
 | 40 | #52 PDF, PowerPoint and Word AI import | L | Needs provider extraction and file parsing, with a clear cost and privacy boundary. |
 | 41 | #53 OCR and paper scanner | L | Needs camera capture and an OCR pipeline; highest setup cost of the imports. |
 | 42 | #56 Notion, Evernote, Keep, Bear, Roam and Airtable import | L | Many one-off adapters with low daily value compared with the core loop. |

@@ -52,6 +52,8 @@ import com.mcq_tracker.ui.WelcomeViewModel
 import com.mcq_tracker.ui.WhatsNewViewModel
 import com.mcq_tracker.ui.FilterViewModel
 import com.mcq_tracker.ui.SessionViewModel
+import com.mcq_tracker.ui.StudyStatsViewModel
+import com.mcq_tracker.ui.StudyToolsViewModel
 import com.mcq_tracker.ui.StudyViewModel
 import com.mcq_tracker.ui.TrackerViewModel
 import com.mcq_tracker.ui.screens.DashboardScreen
@@ -70,6 +72,8 @@ import com.mcq_tracker.ui.screens.PracticeScreen
 import com.mcq_tracker.ui.screens.ReferenceScreen
 import com.mcq_tracker.ui.screens.SettingsScreen
 import com.mcq_tracker.ui.screens.StudyScreen
+import com.mcq_tracker.ui.screens.StudyStatsScreen
+import com.mcq_tracker.ui.screens.StudyToolsScreen
 import com.mcq_tracker.ui.screens.TodayScreen
 import com.mcq_tracker.ui.tokens.McqTrackerTheme
 
@@ -119,6 +123,12 @@ class MainActivity : ComponentActivity() {
                 val studyFactory = viewModelFactory {
                     initializer { StudyViewModel(studyWorkspaceStore, createSavedStateHandle()) }
                 }
+                val studyToolsFactory = viewModelFactory {
+                    initializer { StudyToolsViewModel(studyWorkspaceStore) }
+                }
+                val studyStatsFactory = viewModelFactory {
+                    initializer { StudyStatsViewModel(repo) }
+                }
                 val tracker: TrackerViewModel = viewModel(factory = trackerFactory)
                 val session: SessionViewModel = viewModel(factory = sessionFactory)
                 val filterPicker: FilterViewModel = viewModel(factory = filterFactory)
@@ -129,6 +139,8 @@ class MainActivity : ComponentActivity() {
                 val pomodoro: PomodoroViewModel = viewModel(factory = pomodoroFactory)
                 val whatsNew: WhatsNewViewModel = viewModel(factory = whatsNewFactory)
                 val study: StudyViewModel = viewModel(factory = studyFactory)
+                val studyTools: StudyToolsViewModel = viewModel(factory = studyToolsFactory)
+                val studyStats: StudyStatsViewModel = viewModel(factory = studyStatsFactory)
                 val trackerState by tracker.state.collectAsState()
                 val imports by tracker.imports.collectAsState()
                 val sessionState by session.state.collectAsState()
@@ -329,7 +341,18 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                         composable("study") {
-                            StudyScreen(state = studyState, vm = study)
+                            StudyScreen(
+                                state = studyState,
+                                vm = study,
+                                onOpenTools = { nav.navigate("studytools") { launchSingleTop = true } },
+                                onOpenStats = { nav.navigate("studystats") { launchSingleTop = true } }
+                            )
+                        }
+                        composable("studytools") {
+                            StudyToolsScreen(vm = studyTools, onBack = { nav.popBackStack() })
+                        }
+                        composable("studystats") {
+                            StudyStatsScreen(vm = studyStats, onBack = { nav.popBackStack() })
                         }
                         composable("reference") {
                             ReferenceScreen(onBack = { nav.popBackStack() })

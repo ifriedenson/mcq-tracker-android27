@@ -56,6 +56,8 @@ class StudyWorkspaceStore(private val dao: StudyWorkspaceDao) {
         .put("grades", JSONArray().apply { state.grades.forEach { put(encodeGrade(it)) } })
         .put("lectures", JSONArray().apply { state.lectures.forEach { put(encodeLecture(it)) } })
         .put("blocks", JSONArray().apply { state.blocks.forEach { put(encodeBlock(it)) } })
+        .put("goals", JSONArray().apply { state.goals.forEach { put(encodeGoal(it)) } })
+        .put("cornellNotes", JSONArray().apply { state.cornellNotes.forEach { put(encodeCornellNote(it)) } })
         .toString()
 
     private fun decode(source: String): StudyWorkspace.State {
@@ -75,7 +77,9 @@ class StudyWorkspaceStore(private val dao: StudyWorkspaceDao) {
                     tasks = decodeArray(root.optJSONArray("tasks")) { decodeTask(it) },
                     grades = decodeArray(root.optJSONArray("grades")) { decodeGrade(it) },
                     lectures = decodeArray(root.optJSONArray("lectures")) { decodeLecture(it) },
-                    blocks = decodeArray(root.optJSONArray("blocks")) { decodeBlock(it) }
+                    blocks = decodeArray(root.optJSONArray("blocks")) { decodeBlock(it) },
+                    goals = decodeArray(root.optJSONArray("goals")) { decodeGoal(it) },
+                    cornellNotes = decodeArray(root.optJSONArray("cornellNotes")) { decodeCornellNote(it) }
                 )
             )
         }.getOrDefault(StudyWorkspace.State())
@@ -372,6 +376,11 @@ class StudyWorkspaceStore(private val dao: StudyWorkspaceDao) {
         .put("date", lecture.date)
         .put("title", lecture.title)
         .put("topics", lecture.topics)
+        .put("topicList", JSONArray(lecture.topicList))
+        .put("notePath", lecture.notePath)
+        .put("processed", lecture.processed)
+        .put("processedOn", lecture.processedOn)
+        .put("processedPath", lecture.processedPath)
         .put("createdAt", lecture.createdAt)
 
     private fun decodeLecture(source: JSONObject): StudyWorkspace.Lecture? {
@@ -385,8 +394,68 @@ class StudyWorkspaceStore(private val dao: StudyWorkspaceDao) {
             date = date,
             title = title,
             topics = source.optString("topics", ""),
+            topicList = decodeStrings(source.optJSONArray("topicList")),
+            notePath = source.optString("notePath", ""),
+            processed = source.optBoolean("processed", false),
+            processedOn = source.optString("processedOn", ""),
+            processedPath = source.optString("processedPath", ""),
             createdAt = source.optLong("createdAt", 0L)
         )
+    }
+
+    private fun encodeGoal(goal: StudyWorkspace.StudyGoal): JSONObject = JSONObject()
+        .put("id", goal.id)
+        .put("title", goal.title)
+        .put("course", goal.course)
+        .put("targetMinutes", goal.targetMinutes)
+        .put("minutes", goal.minutes)
+        .put("due", goal.due)
+        .put("done", goal.done)
+        .put("createdAt", goal.createdAt)
+
+    private fun decodeGoal(source: JSONObject): StudyWorkspace.StudyGoal? {
+        val title = source.optString("title", "").trim()
+        if (title.isEmpty()) return null
+        return StudyWorkspace.StudyGoal(
+            id = source.optString("id", ""),
+            title = title,
+            course = source.optString("course", ""),
+            targetMinutes = source.optInt("targetMinutes", 60),
+            minutes = source.optInt("minutes", 0),
+            due = source.optString("due", ""),
+            done = source.optBoolean("done", false),
+            createdAt = source.optLong("createdAt", 0L)
+        )
+    }
+
+    private fun encodeCornellNote(note: StudyWorkspace.CornellNote): JSONObject = JSONObject()
+        .put("id", note.id)
+        .put("title", note.title)
+        .put("course", note.course)
+        .put("source", note.source)
+        .put("createdAt", note.createdAt)
+
+    private fun decodeCornellNote(source: JSONObject): StudyWorkspace.CornellNote? {
+        val title = source.optString("title", "").trim()
+        val text = source.optString("source", "")
+        if (title.isEmpty() || text.isBlank()) return null
+        return StudyWorkspace.CornellNote(
+            id = source.optString("id", ""),
+            title = title,
+            course = source.optString("course", ""),
+            source = text,
+            createdAt = source.optLong("createdAt", 0L)
+        )
+    }
+
+    private fun decodeStrings(array: JSONArray?): List<String> {
+        if (array == null) return emptyList()
+        val out = ArrayList<String>()
+        for (index in 0 until array.length()) {
+            val value = array.optString(index, "").trim()
+            if (value.isNotEmpty()) out += value
+        }
+        return out
     }
 
     private fun encodeBlock(block: StudyWorkspace.TimeBlock): JSONObject = JSONObject()

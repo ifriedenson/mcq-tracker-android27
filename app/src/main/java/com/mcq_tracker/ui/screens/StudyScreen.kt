@@ -48,23 +48,33 @@ import kotlin.math.roundToInt
 
 /**
  * The core of the plugin's 21-tab Study workspace: the section picker, the
- * eight local tabs (Feynman, topic planner, study flow, subjects, tasks,
- * annotations, deep notes and vocabulary) and their empty states. Vault-, card-,
- * AI- and audio-backed tabs are not rendered as empty screens; they are a
- * stated boundary in `docs/parity-gaps.md`.
+ * eleven local tabs (Feynman, topic planner, study flow, subjects, courses,
+ * tasks, time blocks, annotations, deep notes, vocabulary and course health)
+ * and their empty states. Vault-, card-, AI- and audio-backed tabs are not
+ * rendered as empty screens; they are a stated boundary in `docs/parity-gaps.md`.
+ * Study Tools and Study statistics are separate screens, matching the plugin's
+ * separate views, and are reachable here.
  */
 @Composable
-fun StudyScreen(state: StudyUi, vm: StudyViewModel) {
+fun StudyScreen(state: StudyUi, vm: StudyViewModel, onOpenTools: () -> Unit, onOpenStats: () -> Unit) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(McqSpacing.s16),
         verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
     ) {
         Text("Study workspace", style = MaterialTheme.typography.displayLarge)
         Text(
-            "Eight local sections work without a vault: explain a concept, plan topic passes, capture excerpts and annotations, track subjects and keep the next study task visible.",
+            "Eleven local sections work without a vault: explain a concept, plan topic passes, capture excerpts and annotations, track subjects and keep the next study task visible.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.outline
         )
+        Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
+            OutlinedButton(onClick = onOpenTools, modifier = Modifier.weight(1f).heightIn(min = McqSpacing.touchMin)) {
+                Text("Study Tools")
+            }
+            OutlinedButton(onClick = onOpenStats, modifier = Modifier.weight(1f).heightIn(min = McqSpacing.touchMin)) {
+                Text("Statistics")
+            }
+        }
         if (state.message.isNotBlank()) {
             Card(Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(McqSpacing.s12), verticalAlignment = Alignment.CenterVertically) {

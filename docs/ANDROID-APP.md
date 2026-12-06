@@ -4,7 +4,7 @@ A local-first Android port of the [mcq-tracker Obsidian plugin](https://github.c
 Questions are Markdown notes in the plugin's format; the app reads them, practises them with the
 plugin's grading and spaced-review rules, and keeps every attempt in a local database.
 
-**Version:** 0.32.0 (versionCode 32).
+**Version:** 0.33.0 (versionCode 33).
 
 **Parity status:** see [`docs/parity-gaps.md`](parity-gaps.md). The core loop (parse → grade →
 schedule → import) and the practice settings are equivalent and tested; the plugin's larger modules
@@ -51,6 +51,22 @@ are inventoried there surface by surface, worst-first.
   blocks for block tasks, the drag canvas, the calendar overlay, routines, backlog and note export.
   Retention's forecast is ported and tested but its tab is deferred because there are no cards.
   The other ten tabs are listed as boundaries in `docs/parity-gaps.md`; they are not empty screens.
+- **Study Tools**, reached from the Study workspace: the plugin's Overview, Goals, Lectures and
+  Cornell notes. Goals keep a title, course, target minutes and due date, with +15m/+30m, Done,
+  Reopen, Delete and **Use next exam** from a future plan. Lectures have the single form and the
+  `Course | YYYY-MM-DD | title | topics` bulk parser with the plugin's issue wording. Cornell notes
+  have the cue-first parser, template, generated Markdown and margin-term highlighting. Android has
+  no vault, so **Create note** keeps local Markdown you can copy instead of writing a note or
+  enabling Recall mode; that is the stated Tools boundary.
+- **Study statistics**, also reached from the Study workspace: the plugin's eleven read-only panels —
+  totals, answer button mix, two-day durable recall, Monday-first heatmap, retention by maturity,
+  memory now, distributions, weekday rhythm, per-deck breakdown, day detail and leeches. Counts and
+  windows come from real question attempts and whole-note review histories, with the plugin's
+  headings and wording. Card-only panels stay empty rather than pretending question rows are cards:
+  card maturity retention, memory now, interval/ease/stability/difficulty, decks and the maturity
+  split. Durable recall is empty because recall days are not stored. The heatmap is built from
+  history rather than permanent counters, so trimming history can lower old cells; whole-note
+  leeches use the current `again` streak.
 - **Practice** with all six question types (MCQ, select-all, True/False, written/numeric, matching,
   self-graded), the answer-and-confidence gate, skip, cross-out with undo, the per-choice result
   review (your answer / correct answer, both select-all sets, matching rows, time vs target),
@@ -174,9 +190,9 @@ mirrors, preview tokens).
 
 ## Verified on this VM (2026-12-06)
 
-- `gradle :app:testDebugUnitTest` → 449 tests, 0 failures (48 classes).
+- `gradle :app:testDebugUnitTest` → 472 tests, 0 failures (51 classes).
 - `gradle :app:assembleDebug` → BUILD SUCCESSFUL, `app/build/outputs/apk/debug/app-debug.apk`
-  (version 0.32.0, 19,184,277 bytes / 19.2 MB).
+  (version 0.33.0, 18,253,111 bytes / 18.3 MB).
 - `python3 tools/verify.py` → ALL PASS.
 - **Not verified:** no emulator was started here, so the APK has not been launched and the Compose
   screens have not been inspected on a device. Notification permission, channel delivery, Doze and
@@ -184,9 +200,11 @@ mirrors, preview tokens).
   run; they are compiled and their pure decision logic is unit-tested. The Study workspace was not
   rendered on a device: the eleven-tab row, long forms, keyboard/IME behaviour, score chips and the
   subject/plan chip selectors need an emulator pass, as do the Courses grade/lecture forms, Course
-  health rows, the Time blocks Day/Week controls and the new task repeat/tag/Remind controls. Draft
-  and tab restoration is proven by a `SavedStateHandle` unit test, but no live rotation or process
-  death was run.
+  health rows, the Time blocks Day/Week controls and the task repeat/tag/Remind controls. The new
+  Study Tools and Study statistics screens were not rendered either: their tab row, long forms,
+  heatmap cells, day-detail expansion, goal progress actions and Cornell copy button need an
+  emulator pass. Draft and tab restoration is proven by a `SavedStateHandle` unit test, but no live
+  rotation or process death was run.
 
 Build memory: 4 GB VM, no swap. `gradle.properties` caps Gradle at 1280 MB, the Kotlin daemon at
 1024 MB, disables parallel execution and limits workers to 2. Do not raise these on this host.
@@ -203,7 +221,8 @@ Build memory: 4 GB VM, no swap. `gradle.properties` caps Gradle at 1280 MB, the 
   `focus_session`, `reference_graph_state`, `reference_studio_state` and `study_workspace_state`
   (schema v20, with migrations through 19→20; 0.32.0 adds grades, lectures, time blocks and task
   time/repeat inside the existing JSON row and needs no new migration, just as 0.31.0 added Study
-  Flow and Annotations;
+  Flow and Annotations; 0.33.0 adds goals, Cornell notes and the extra lecture fields to the same
+  JSON row, so it also needs no Room migration;
   8→9 indexes
   the note due date, 9→10 adds the first-run state, 10→11 adds date attempted, 11→12 adds the saved
   Pomodoro clock, 12→13 adds the seen release version, 13→14 keeps the raw source note path, 14→15
@@ -225,6 +244,13 @@ Build memory: 4 GB VM, no swap. `gradle.properties` caps Gradle at 1280 MB, the 
   `StudyDrafts` keeps every form field and the active tab in `SavedStateHandle`; the store
   serialises the models to the single `study_workspace_state` row and normalises every read. The
   plugin's ids use the shared FNV-1a helper, so fixed id expectations are unit-tested.
+- `domain/StudyStats.kt`, `domain/Cornell.kt`, `ui/StudyStatsViewModel.kt`,
+  `ui/StudyToolsViewModel.kt`, `ui/screens/StudyStatsScreen.kt` and
+  `ui/screens/StudyToolsScreen.kt` — the Study statistics and Tools ports. Statistics reads
+  `QuestionEntity.historyJson` and `NoteReviewEntity.historyJson`, keeps card-only panels empty and
+  documents every count that can differ; Tools owns goal/lecture/Cornell actions over the same
+  workspace row. Goals and Cornell notes are normalised and round-tripped by
+  `StudyWorkspaceStore`; `StudyToolsTest` covers the parser/template and id rules.
 - `reminder/` — `ReminderNotifications` (channel and post), `ReminderScheduler` (AlarmManager),
   `ReminderNotifier` (the one locked delivery decision) and the alarm/boot receivers. `domain/Reminder.kt`
   is the plugin's pure state machine; `domain/Attendance.kt` and `domain/ModulePresets.kt` port the
