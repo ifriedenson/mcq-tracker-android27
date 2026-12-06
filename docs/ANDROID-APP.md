@@ -4,7 +4,7 @@ A local-first Android port of the [mcq-tracker Obsidian plugin](https://github.c
 Questions are Markdown notes in the plugin's format; the app reads them, practises them with the
 plugin's grading and spaced-review rules, and keeps every attempt in a local database.
 
-**Version:** 0.33.0 (versionCode 33).
+**Version:** 0.34.0 (versionCode 34).
 
 **Parity status:** see [`docs/parity-gaps.md`](parity-gaps.md). The core loop (parse → grade →
 schedule → import) and the practice settings are equivalent and tested; the plugin's larger modules
@@ -67,6 +67,16 @@ are inventoried there surface by surface, worst-first.
   split. Durable recall is empty because recall days are not stored. The heatmap is built from
   history rather than permanent counters, so trimming history can lower old cells; whole-note
   leeches use the current `again` streak.
+- **Assignments & grades**, reached from Dashboard: the plugin's local gradebook with title, course,
+  type, due date, status, points, earned score, category weight and optional time estimate. Create,
+  edit, mark done and delete work locally. Tasks have Open/All/Graded filters, overdue/today/soon
+  labels and the plugin's sorting; the overview ports today/next-seven-days/overdue workload,
+  credit-weighted and unweighted GPA and the final-score target. Course cards show category weights,
+  ungraded counts, A–F letters and the exact target wording. Assignment settings cover the default
+  target grade, final weight, all six category weights and per-course credits, target and final
+  weight. **Boundary:** the plugin stores assignments as Markdown notes with a Tasks checkbox;
+  Android stores Room rows, so opening a note, writing that checkbox and importing existing
+  assignment notes need a vault and are not claimed.
 - **Practice** with all six question types (MCQ, select-all, True/False, written/numeric, matching,
   self-graded), the answer-and-confidence gate, skip, cross-out with undo, the per-choice result
   review (your answer / correct answer, both select-all sets, matching rows, time vs target),
@@ -190,9 +200,9 @@ mirrors, preview tokens).
 
 ## Verified on this VM (2026-12-06)
 
-- `gradle :app:testDebugUnitTest` → 472 tests, 0 failures (51 classes).
+- `gradle :app:testDebugUnitTest` → 486 tests, 0 failures (53 classes).
 - `gradle :app:assembleDebug` → BUILD SUCCESSFUL, `app/build/outputs/apk/debug/app-debug.apk`
-  (version 0.33.0, 18,253,111 bytes / 18.3 MB).
+  (version 0.34.0, 18,367,799 bytes / 18.4 MB).
 - `python3 tools/verify.py` → ALL PASS.
 - **Not verified:** no emulator was started here, so the APK has not been launched and the Compose
   screens have not been inspected on a device. Notification permission, channel delivery, Doze and
@@ -200,7 +210,10 @@ mirrors, preview tokens).
   run; they are compiled and their pure decision logic is unit-tested. The Study workspace was not
   rendered on a device: the eleven-tab row, long forms, keyboard/IME behaviour, score chips and the
   subject/plan chip selectors need an emulator pass, as do the Courses grade/lecture forms, Course
-  health rows, the Time blocks Day/Week controls and the task repeat/tag/Remind controls. The new
+  health rows, the Time blocks Day/Week controls and the task repeat/tag/Remind controls. The
+  Assignments gradebook, task filters, editor fields, course cards and category/course settings
+  were not rendered on a device either; their maths, codec and ViewModel actions are unit-tested,
+  but layout, keyboard/IME behaviour and rotation were not run. The new
   Study Tools and Study statistics screens were not rendered either: their tab row, long forms,
   heatmap cells, day-detail expansion, goal progress actions and Cornell copy button need an
   emulator pass. Draft and tab restoration is proven by a `SavedStateHandle` unit test, but no live
@@ -219,10 +232,11 @@ Build memory: 4 GB VM, no swap. `gradle.properties` caps Gradle at 1280 MB, the 
 - `data/` — Room `questions`, `attempts`, `filter_presets`, `test_blueprints`, `note_reviews` and
   `welcome_state`, `pomodoro_state`, `whats_new_state`, `daily_quiz_state`, `study_sessions`,
   `focus_session`, `reference_graph_state`, `reference_studio_state` and `study_workspace_state`
-  (schema v20, with migrations through 19→20; 0.32.0 adds grades, lectures, time blocks and task
+  (schema v21, with migrations through 20→21; 0.32.0 adds grades, lectures, time blocks and task
   time/repeat inside the existing JSON row and needs no new migration, just as 0.31.0 added Study
   Flow and Annotations; 0.33.0 adds goals, Cornell notes and the extra lecture fields to the same
-  JSON row, so it also needs no Room migration;
+  JSON row, so it also needs no Room migration; 0.34.0 adds the `assignments` and
+  `assignment_settings` tables in the real 20→21 migration;
   8→9 indexes
   the note due date, 9→10 adds the first-run state, 10→11 adds date attempted, 11→12 adds the saved
   Pomodoro clock, 12→13 adds the seen release version, 13→14 keeps the raw source note path, 14→15
@@ -231,9 +245,10 @@ Build memory: 4 GB VM, no swap. `gradle.properties` caps Gradle at 1280 MB, the 
   geometry, 3D and vector-field workspaces, and 18→19 adds the six adaptive-facet columns to
   `questions`; 0.28.0 kept v19 because the reminder lives in `mcq-settings`, and 0.29.0 adds
   19→20, the one `study_workspace_state` row that holds Feynman cycles, plans, subjects, absences
-  and tasks as a bounded JSON document), `McqRepository`,
+  and tasks as a bounded JSON document), 20→21 adds the `assignments` and `assignment_settings`
+  tables, `McqRepository`,
   `SettingsStore`, `FilterStore`, `ExamStore`, `ReviewStore`, `CalendarStore`, `PomodoroStore`,
-  `ReferenceGraphStore`, `ReferenceStudioStore`, `StudyWorkspaceStore`
+  `ReferenceGraphStore`, `ReferenceStudioStore`, `StudyWorkspaceStore`, `AssignmentsStore`
   (import preserves tracking; submit writes the attempt and the new schedule; skip logs without
   counting an attempt), `SettingsStore`/`SessionStore`, `AppContainer`.
 - `domain/StudyWorkspace.kt` and `ui/screens/StudyScreen.kt` — the eleven local workspace tabs:
@@ -244,6 +259,12 @@ Build memory: 4 GB VM, no swap. `gradle.properties` caps Gradle at 1280 MB, the 
   `StudyDrafts` keeps every form field and the active tab in `SavedStateHandle`; the store
   serialises the models to the single `study_workspace_state` row and normalises every read. The
   plugin's ids use the shared FNV-1a helper, so fixed id expectations are unit-tested.
+- `domain/Assignments.kt`, `data/AssignmentEntity.kt`, `data/AssignmentsStore.kt`,
+  `ui/AssignmentsViewModel.kt`, `ui/screens/AssignmentsScreen.kt` — the local assignment gradebook.
+  The domain keeps the plugin's types, statuses, due state, category and assignment weights, the
+  graded/missing/excused rules, letters, GPA and `neededOnFinal`; `AssignmentsStore` serialises
+  category and course settings to one JSON row and owns the `AssignmentDao`; the screen has the
+  task filters, edit form, course cards and settings. There is no vault note or Tasks write.
 - `domain/StudyStats.kt`, `domain/Cornell.kt`, `ui/StudyStatsViewModel.kt`,
   `ui/StudyToolsViewModel.kt`, `ui/screens/StudyStatsScreen.kt` and
   `ui/screens/StudyToolsScreen.kt` — the Study statistics and Tools ports. Statistics reads

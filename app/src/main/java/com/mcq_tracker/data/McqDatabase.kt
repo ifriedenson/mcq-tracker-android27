@@ -20,9 +20,11 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         FocusSessionEntity::class,
         ReferenceGraphStateEntity::class,
         ReferenceStudioStateEntity::class,
-        StudyWorkspaceEntity::class
+        StudyWorkspaceEntity::class,
+        AssignmentEntity::class,
+        AssignmentSettingsEntity::class
     ],
-    version = 20,
+    version = 21,
     exportSchema = false
 )
 abstract class McqDatabase : RoomDatabase() {
@@ -34,7 +36,40 @@ abstract class McqDatabase : RoomDatabase() {
 
     abstract fun studyWorkspaceDao(): StudyWorkspaceDao
 
+    abstract fun assignmentDao(): AssignmentDao
+
     companion object {
+        /** Adds local assignments and their one settings row without touching existing work. */
+        val MIGRATION_20_21 = object : Migration(20, 21) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `assignments` (" +
+                        "`id` TEXT NOT NULL PRIMARY KEY, " +
+                        "`title` TEXT NOT NULL, " +
+                        "`course` TEXT NOT NULL, " +
+                        "`type` TEXT NOT NULL, " +
+                        "`category` TEXT NOT NULL, " +
+                        "`due` TEXT NOT NULL, " +
+                        "`examTime` TEXT NOT NULL, " +
+                        "`topicsJson` TEXT NOT NULL, " +
+                        "`estimate` INTEGER NOT NULL, " +
+                        "`weight` REAL NOT NULL, " +
+                        "`status` TEXT NOT NULL, " +
+                        "`points` REAL, " +
+                        "`earned` REAL, " +
+                        "`percentInput` REAL, " +
+                        "`createdAt` INTEGER NOT NULL, " +
+                        "`updatedAt` INTEGER NOT NULL)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `assignment_settings` (" +
+                        "`id` INTEGER NOT NULL PRIMARY KEY, " +
+                        "`stateJson` TEXT NOT NULL, " +
+                        "`updatedAt` INTEGER NOT NULL)"
+                )
+            }
+        }
+
         /** Adds the one local Study workspace row (Feynman, planner, subjects, tasks). */
         val MIGRATION_19_20 = object : Migration(19, 20) {
             override fun migrate(db: SupportSQLiteDatabase) {

@@ -12,6 +12,19 @@ object WhatsNew {
 
     val RELEASES = listOf(
         Release(
+            version = "0.34.0",
+            date = "December 6, 2026",
+            title = "Assignments and weighted grades",
+            bullets = listOf(
+                "Assignments adds a local gradebook: title, course, type, due date, status, points, earned score, weight inside a category and an optional time estimate. Create, edit, mark done and delete work without a vault.",
+                "Course grades use the plugin's weighted category maths and assignment-weight fallback. Missing work is zero, excused work is excluded, ungraded work waits for a score, and an empty course shows no grade instead of zero.",
+                "The screen ports the plugin's workload buckets, credit-weighted and unweighted GPA, A–F letters and “what do I need on the final” estimate, with the Open/All/Graded task filters and exact empty-state wording.",
+                "Assignment settings cover the default target grade, final weight, all six category weights, per-course credits, targets and final weights, and adding a course.",
+                "Android has no vault, so assignments are local records rather than Markdown notes: opening a note, writing the Tasks checkbox and importing existing assignment notes remain the Assignments boundary.",
+                "Assignments live in new Room tables, so the schema moves from v20 to v21 with a real additive migration. The other ten Study workspace tabs remain a boundary; this batch adds no tab."
+            )
+        ),
+        Release(
             version = "0.33.0",
             date = "December 6, 2026",
             title = "Study statistics and Study Tools",
