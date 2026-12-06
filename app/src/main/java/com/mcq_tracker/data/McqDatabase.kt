@@ -22,9 +22,11 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ReferenceStudioStateEntity::class,
         StudyWorkspaceEntity::class,
         AssignmentEntity::class,
-        AssignmentSettingsEntity::class
+        AssignmentSettingsEntity::class,
+        FlashcardEntity::class,
+        FlashcardSettingsEntity::class
     ],
-    version = 21,
+    version = 22,
     exportSchema = false
 )
 abstract class McqDatabase : RoomDatabase() {
@@ -38,7 +40,44 @@ abstract class McqDatabase : RoomDatabase() {
 
     abstract fun assignmentDao(): AssignmentDao
 
+    abstract fun flashcardDao(): FlashcardDao
+
     companion object {
+        /** Adds the local flashcard library and its one settings row. */
+        val MIGRATION_21_22 = object : Migration(21, 22) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `flashcards` (" +
+                        "`id` TEXT NOT NULL PRIMARY KEY, " +
+                        "`title` TEXT NOT NULL, " +
+                        "`deck` TEXT NOT NULL, " +
+                        "`course` TEXT NOT NULL, " +
+                        "`kind` TEXT NOT NULL, " +
+                        "`cardType` TEXT NOT NULL, " +
+                        "`front` TEXT NOT NULL, " +
+                        "`back` TEXT NOT NULL, " +
+                        "`studyStatus` TEXT NOT NULL, " +
+                        "`attempts` INTEGER NOT NULL, " +
+                        "`correctCount` INTEGER NOT NULL, " +
+                        "`streak` INTEGER NOT NULL, " +
+                        "`nextReview` TEXT NOT NULL, " +
+                        "`nextReviewAt` TEXT NOT NULL, " +
+                        "`intervalDays` INTEGER NOT NULL, " +
+                        "`sm2` TEXT NOT NULL, " +
+                        "`fsrs` TEXT NOT NULL, " +
+                        "`dataJson` TEXT NOT NULL, " +
+                        "`createdAt` INTEGER NOT NULL, " +
+                        "`updatedAt` INTEGER NOT NULL)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `flashcard_settings` (" +
+                        "`id` INTEGER NOT NULL PRIMARY KEY, " +
+                        "`stateJson` TEXT NOT NULL, " +
+                        "`updatedAt` INTEGER NOT NULL)"
+                )
+            }
+        }
+
         /** Adds local assignments and their one settings row without touching existing work. */
         val MIGRATION_20_21 = object : Migration(20, 21) {
             override fun migrate(db: SupportSQLiteDatabase) {

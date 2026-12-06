@@ -46,6 +46,7 @@ import com.mcq_tracker.reminder.ReminderNotifications
 import com.mcq_tracker.reminder.ReminderScheduler
 import com.mcq_tracker.ui.AssignmentsViewModel
 import com.mcq_tracker.ui.ExamViewModel
+import com.mcq_tracker.ui.FlashcardsViewModel
 import com.mcq_tracker.ui.PomodoroViewModel
 import com.mcq_tracker.ui.ReviewCalendarViewModel
 import com.mcq_tracker.ui.ReviewViewModel
@@ -60,6 +61,7 @@ import com.mcq_tracker.ui.TrackerViewModel
 import com.mcq_tracker.ui.screens.AssignmentsScreen
 import com.mcq_tracker.ui.screens.DashboardScreen
 import com.mcq_tracker.ui.screens.ExamScreen
+import com.mcq_tracker.ui.screens.FlashcardsScreen
 import com.mcq_tracker.ui.screens.InsightsScreen
 import com.mcq_tracker.ui.screens.PomodoroScreen
 import com.mcq_tracker.ui.screens.ReviewCalendarScreen
@@ -92,6 +94,7 @@ class MainActivity : ComponentActivity() {
         val pomodoroStore = AppContainer.pomodoro(applicationContext)
         val studyWorkspaceStore = AppContainer.studyWorkspace(applicationContext)
         val assignmentsStore = AppContainer.assignments(applicationContext)
+        val flashcardsStore = AppContainer.flashcards(applicationContext)
         ReminderNotifications.ensureChannel(applicationContext)
         setContent {
             McqTrackerTheme {
@@ -135,6 +138,9 @@ class MainActivity : ComponentActivity() {
                 val assignmentsFactory = viewModelFactory {
                     initializer { AssignmentsViewModel(assignmentsStore) }
                 }
+                val flashcardsFactory = viewModelFactory {
+                    initializer { FlashcardsViewModel(flashcardsStore) }
+                }
                 val tracker: TrackerViewModel = viewModel(factory = trackerFactory)
                 val session: SessionViewModel = viewModel(factory = sessionFactory)
                 val filterPicker: FilterViewModel = viewModel(factory = filterFactory)
@@ -148,6 +154,7 @@ class MainActivity : ComponentActivity() {
                 val studyTools: StudyToolsViewModel = viewModel(factory = studyToolsFactory)
                 val studyStats: StudyStatsViewModel = viewModel(factory = studyStatsFactory)
                 val assignments: AssignmentsViewModel = viewModel(factory = assignmentsFactory)
+                val flashcards: FlashcardsViewModel = viewModel(factory = flashcardsFactory)
                 val trackerState by tracker.state.collectAsState()
                 val imports by tracker.imports.collectAsState()
                 val sessionState by session.state.collectAsState()
@@ -372,11 +379,15 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onExport = { nav.navigate("export") { launchSingleTop = true } },
                                 onInsights = { nav.navigate("insights") { launchSingleTop = true } },
-                                onAssignments = { nav.navigate("assignments") { launchSingleTop = true } }
+                                onAssignments = { nav.navigate("assignments") { launchSingleTop = true } },
+                                onFlashcards = { nav.navigate("flashcards") { launchSingleTop = true } }
                             )
                         }
                         composable("assignments") {
                             AssignmentsScreen(vm = assignments, onBack = { nav.popBackStack() })
+                        }
+                        composable("flashcards") {
+                            FlashcardsScreen(vm = flashcards, onBack = { nav.popBackStack() })
                         }
                         composable("import") {
                             ImportScreen(

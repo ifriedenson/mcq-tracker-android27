@@ -4,7 +4,7 @@ A local-first Android port of the [mcq-tracker Obsidian plugin](https://github.c
 Questions are Markdown notes in the plugin's format; the app reads them, practises them with the
 plugin's grading and spaced-review rules, and keeps every attempt in a local database.
 
-**Version:** 0.34.0 (versionCode 34).
+**Version:** 0.35.0 (versionCode 35).
 
 **Parity status:** see [`docs/parity-gaps.md`](parity-gaps.md). The core loop (parse → grade →
 schedule → import) and the practice settings are equivalent and tested; the plugin's larger modules
@@ -49,7 +49,8 @@ are inventoried there surface by surface, worst-first.
   Annotations is Partial only for Use current selection and Open source, which need a note editor.
   Courses is Partial for class-note dots and Overview, Course health for Overview/Canvas, and Time
   blocks for block tasks, the drag canvas, the calendar overlay, routines, backlog and note export.
-  Retention's forecast is ported and tested but its tab is deferred because there are no cards.
+  Retention's forecast is ported and tested but its tab is deferred because it is not wired to the
+  local card store.
   The other ten tabs are listed as boundaries in `docs/parity-gaps.md`; they are not empty screens.
 - **Study Tools**, reached from the Study workspace: the plugin's Overview, Goals, Lectures and
   Cornell notes. Goals keep a title, course, target minutes and due date, with +15m/+30m, Done,
@@ -77,6 +78,19 @@ are inventoried there surface by surface, worst-first.
   weight. **Boundary:** the plugin stores assignments as Markdown notes with a Tasks checkbox;
   Android stores Room rows, so opening a note, writing that checkbox and importing existing
   assignment notes need a vault and are not claimed.
+- **Flashcards & decks**, reached from Dashboard: a local deck library with title/front/back, deck,
+  course, card type, vocabulary mode, flip or typed answer, strictness and a per-card scheduler.
+  Create, edit and delete work; browse shows due/new counts, deck and course filters, search and the
+  plugin's empty-state wording, and quality triage reports duplicate fronts, long fronts, echoed
+  answers and single-cloze cards. Review ports the plugin's ladder, SM-2, FSRS 5.4.1 (default
+  weights, retention clamp, no short-term/fuzz step) and cram (Again 3m / Hard 5m / Good 10m /
+  Easy 1d), with four interval previews, same-day and adaptive ladder rules, and local-history
+  replay when a card switches scheduler. Typed answers use the plugin's normalization, variants,
+  small-typo Levenshtein matching, numeric/unit comparison and partial credit. The mother-cram loop
+  offers only Know / Do not know and never changes a due date. **Boundaries:** cards are Room rows,
+  not vault notes, so source-note opening, Markdown/embed rendering, image-occlusion drawing, the
+  18 import/8 export formats, AnkiConnect/CouchDB sync, plain-Markdown/SFC fenced notes and AI
+  generation remain stated gaps.
 - **Practice** with all six question types (MCQ, select-all, True/False, written/numeric, matching,
   self-graded), the answer-and-confidence gate, skip, cross-out with undo, the per-choice result
   review (your answer / correct answer, both select-all sets, matching rows, time vs target),
@@ -146,8 +160,8 @@ are inventoried there surface by surface, worst-first.
 - The plugin's ladder scheduling (1-3-7-21-60; guess 2 days; miss tomorrow), select-all set
   grading, numeric tolerances/units, `stimulus_id` borrowing and the note answer-key formats.
 
-Not built yet: Flashcards, the study workspace, Insights' remaining tabs, the AI agent, the web
-browser and the plugin's remaining settings pages.
+Not built yet: the study workspace's vault and card-only readings, Insights' remaining tabs, the
+AI agent, the web browser and the plugin's remaining settings pages.
 They are listed in the parity doc with the plugin source evidence for each.
 
 ## Note format
@@ -200,9 +214,9 @@ mirrors, preview tokens).
 
 ## Verified on this VM (2026-12-06)
 
-- `gradle :app:testDebugUnitTest` → 486 tests, 0 failures (53 classes).
+- `gradle :app:testDebugUnitTest` → 500 tests, 0 failures (55 classes).
 - `gradle :app:assembleDebug` → BUILD SUCCESSFUL, `app/build/outputs/apk/debug/app-debug.apk`
-  (version 0.34.0, 18,367,799 bytes / 18.4 MB).
+  (version 0.35.0, 19,696,728 bytes / 19.7 MB).
 - `python3 tools/verify.py` → ALL PASS.
 - **Not verified:** no emulator was started here, so the APK has not been launched and the Compose
   screens have not been inspected on a device. Notification permission, channel delivery, Doze and
@@ -213,7 +227,10 @@ mirrors, preview tokens).
   health rows, the Time blocks Day/Week controls and the task repeat/tag/Remind controls. The
   Assignments gradebook, task filters, editor fields, course cards and category/course settings
   were not rendered on a device either; their maths, codec and ViewModel actions are unit-tested,
-  but layout, keyboard/IME behaviour and rotation were not run. The new
+  but layout, keyboard/IME behaviour and rotation were not run. The new Flashcards library, editor,
+  review and settings screens were not rendered on a device either; their scheduling, grading,
+  codec and ViewModel actions are unit-tested, but layout, long forms, chips, the four grade
+  buttons and rotation were not run. The new
   Study Tools and Study statistics screens were not rendered either: their tab row, long forms,
   heatmap cells, day-detail expansion, goal progress actions and Cornell copy button need an
   emulator pass. Draft and tab restoration is proven by a `SavedStateHandle` unit test, but no live
@@ -231,12 +248,14 @@ Build memory: 4 GB VM, no swap. `gradle.properties` caps Gradle at 1280 MB, the 
   encoding. Pure and unit-tested.
 - `data/` — Room `questions`, `attempts`, `filter_presets`, `test_blueprints`, `note_reviews` and
   `welcome_state`, `pomodoro_state`, `whats_new_state`, `daily_quiz_state`, `study_sessions`,
-  `focus_session`, `reference_graph_state`, `reference_studio_state` and `study_workspace_state`
-  (schema v21, with migrations through 20→21; 0.32.0 adds grades, lectures, time blocks and task
+  `focus_session`, `reference_graph_state`, `reference_studio_state`, `study_workspace_state`,
+  `assignments`, `assignment_settings`, `flashcards` and `flashcard_settings`
+  (schema v22, with migrations through 21→22; 0.32.0 adds grades, lectures, time blocks and task
   time/repeat inside the existing JSON row and needs no new migration, just as 0.31.0 added Study
   Flow and Annotations; 0.33.0 adds goals, Cornell notes and the extra lecture fields to the same
   JSON row, so it also needs no Room migration; 0.34.0 adds the `assignments` and
-  `assignment_settings` tables in the real 20→21 migration;
+  `assignment_settings` tables in the real 20→21 migration, and 0.35.0 adds `flashcards` and
+  `flashcard_settings` in the real 21→22 migration;
   8→9 indexes
   the note due date, 9→10 adds the first-run state, 10→11 adds date attempted, 11→12 adds the saved
   Pomodoro clock, 12→13 adds the seen release version, 13→14 keeps the raw source note path, 14→15
@@ -248,7 +267,8 @@ Build memory: 4 GB VM, no swap. `gradle.properties` caps Gradle at 1280 MB, the 
   and tasks as a bounded JSON document), 20→21 adds the `assignments` and `assignment_settings`
   tables, `McqRepository`,
   `SettingsStore`, `FilterStore`, `ExamStore`, `ReviewStore`, `CalendarStore`, `PomodoroStore`,
-  `ReferenceGraphStore`, `ReferenceStudioStore`, `StudyWorkspaceStore`, `AssignmentsStore`
+  `ReferenceGraphStore`, `ReferenceStudioStore`, `StudyWorkspaceStore`, `AssignmentsStore`,
+  `FlashcardsStore`
   (import preserves tracking; submit writes the attempt and the new schedule; skip logs without
   counting an attempt), `SettingsStore`/`SessionStore`, `AppContainer`.
 - `domain/StudyWorkspace.kt` and `ui/screens/StudyScreen.kt` — the eleven local workspace tabs:
@@ -265,11 +285,18 @@ Build memory: 4 GB VM, no swap. `gradle.properties` caps Gradle at 1280 MB, the 
   graded/missing/excused rules, letters, GPA and `neededOnFinal`; `AssignmentsStore` serialises
   category and course settings to one JSON row and owns the `AssignmentDao`; the screen has the
   task filters, edit form, course cards and settings. There is no vault note or Tasks write.
+- `domain/Flashcards.kt`, `domain/CardScheduler.kt`, `domain/CardGrading.kt`,
+  `data/FlashcardEntity.kt`, `data/FlashcardsStore.kt`, `ui/FlashcardsViewModel.kt`,
+  `ui/screens/FlashcardsScreen.kt` — the local card library. `Flashcards` owns normalisation,
+  create/edit, due/new queues, stats, decks, triage, cloze/mask parsing and Markdown export;
+  `CardScheduler` owns the ladder, SM-2, FSRS 5.4.1 and cram arithmetic; `CardGrading` owns typed
+  matching and partial credit. `FlashcardsStore` serialises card extras and deck settings, and the
+  screen covers browse, review, summary, editor and settings.
 - `domain/StudyStats.kt`, `domain/Cornell.kt`, `ui/StudyStatsViewModel.kt`,
   `ui/StudyToolsViewModel.kt`, `ui/screens/StudyStatsScreen.kt` and
   `ui/screens/StudyToolsScreen.kt` — the Study statistics and Tools ports. Statistics reads
-  `QuestionEntity.historyJson` and `NoteReviewEntity.historyJson`, keeps card-only panels empty and
-  documents every count that can differ; Tools owns goal/lecture/Cornell actions over the same
+  `QuestionEntity.historyJson` and `NoteReviewEntity.historyJson`, keeps card-only panels empty
+  because they are not wired to the Flashcards store, and documents every count that can differ; Tools owns goal/lecture/Cornell actions over the same
   workspace row. Goals and Cornell notes are normalised and round-tripped by
   `StudyWorkspaceStore`; `StudyToolsTest` covers the parser/template and id rules.
 - `reminder/` — `ReminderNotifications` (channel and post), `ReminderScheduler` (AlarmManager),

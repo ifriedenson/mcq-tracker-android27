@@ -12,6 +12,19 @@ object WhatsNew {
 
     val RELEASES = listOf(
         Release(
+            version = "0.35.0",
+            date = "December 6, 2026",
+            title = "Flashcards: decks, review and the four schedulers",
+            bullets = listOf(
+                "Flashcards now has a local deck library with the plugin's empty-state wording, deck and course filters, search, due/new counts, quality triage and a review screen with flip or typed answers.",
+                "The review loop ports the plugin's ladder, SM-2 and FSRS 5.4.1 scheduling, cram ratings and the Know / Do not know mother-cram loop. Intervals are the plugin's values, not new spacing, and switching a card's scheduler replays its local history.",
+                "Typed cards use the plugin's strictness levels, accepted variants, small-typo matching, numeric/unit comparison and partial-credit rules. No AI grading is called.",
+                "Image occlusion cards keep the image path, mask box and hidden label, but Android has no vault image resolver, so the mask is described rather than drawn over the diagram.",
+                "Vault flashcards, note opening, 18 import and 8 export formats, AnkiConnect/CouchDB sync, plain-Markdown/SFC note rendering and AI generation remain stated boundaries rather than invented stand-ins.",
+                "Cards and deck settings live in two new Room tables, so the schema moves from v21 to v22 with a real additive migration."
+            )
+        ),
+        Release(
             version = "0.34.0",
             date = "December 6, 2026",
             title = "Assignments and weighted grades",

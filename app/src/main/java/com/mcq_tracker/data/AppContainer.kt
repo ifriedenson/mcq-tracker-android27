@@ -44,6 +44,9 @@ object AppContainer {
     @Volatile
     private var assignments: AssignmentsStore? = null
 
+    @Volatile
+    private var flashcards: FlashcardsStore? = null
+
     fun database(context: Context): McqDatabase {
         return database ?: synchronized(this) {
             database ?: Room.databaseBuilder(
@@ -71,7 +74,8 @@ object AppContainer {
                     McqDatabase.MIGRATION_17_18,
                     McqDatabase.MIGRATION_18_19,
                     McqDatabase.MIGRATION_19_20,
-                    McqDatabase.MIGRATION_20_21
+                    McqDatabase.MIGRATION_20_21,
+                    McqDatabase.MIGRATION_21_22
                 )
                 .build()
                 .also { database = it }
@@ -99,6 +103,12 @@ object AppContainer {
     fun studyWorkspace(context: Context): StudyWorkspaceStore {
         return studyWorkspace ?: synchronized(this) {
             studyWorkspace ?: StudyWorkspaceStore(database(context).studyWorkspaceDao()).also { studyWorkspace = it }
+        }
+    }
+
+    fun flashcards(context: Context): FlashcardsStore {
+        return flashcards ?: synchronized(this) {
+            flashcards ?: FlashcardsStore(database(context).flashcardDao()).also { flashcards = it }
         }
     }
 
