@@ -16,7 +16,9 @@ enum class StudyTab(val label: String) {
     FEYNMAN("Feynman"),
     PLANNER("Topic planner"),
     SUBJECTS("Subjects"),
-    TASKS("Tasks")
+    TASKS("Tasks"),
+    DEEP_NOTES("Deep Notes"),
+    VOCABULARY("Vocabulary")
 }
 
 data class StudyUi(
@@ -24,6 +26,7 @@ data class StudyUi(
     val tab: StudyTab = StudyTab.FEYNMAN,
     val workspace: StudyWorkspace.State = StudyWorkspace.State(),
     val activeSessionId: String = "",
+    val activeDeepNotesId: String = "",
     val activePlanId: String = "",
     val message: String = ""
 )
@@ -44,15 +47,19 @@ class StudyViewModel(private val store: StudyWorkspaceStore) : ViewModel() {
             store.observe().collect { workspace ->
                 val current = _state.value
                 val sessions = StudyWorkspace.savedFeynman(workspace.feynman)
+                val deep = StudyWorkspace.savedDeepNotes(workspace.deepNotes)
                 val plans = workspace.plans.sortedBy { it.examDate.ifEmpty { "9999-12-31" } }
                 val sessionId = current.activeSessionId.takeIf { id -> sessions.any { it.id == id } }
                     ?: (sessions.firstOrNull { !it.completed } ?: sessions.firstOrNull())?.id.orEmpty()
+                val deepId = current.activeDeepNotesId.takeIf { id -> deep.any { it.id == id } }
+                    ?: (deep.firstOrNull { !it.completed } ?: deep.firstOrNull())?.id.orEmpty()
                 val planId = current.activePlanId.takeIf { id -> plans.any { it.id == id } }
                     ?: plans.firstOrNull()?.id.orEmpty()
                 _state.value = current.copy(
                     loading = false,
                     workspace = workspace,
                     activeSessionId = sessionId,
+                    activeDeepNotesId = deepId,
                     activePlanId = planId
                 )
             }
@@ -73,6 +80,10 @@ class StudyViewModel(private val store: StudyWorkspaceStore) : ViewModel() {
 
     fun openPlan(id: String) {
         _state.value = _state.value.copy(activePlanId = id, message = "")
+    }
+
+    fun openDeepNotes(id: String) {
+        _state.value = _state.value.copy(activeDeepNotesId = id, message = "")
     }
 
     private fun mutate(transform: (StudyWorkspace.State) -> Pair<StudyWorkspace.State, String?>) {
@@ -167,6 +178,125 @@ class StudyViewModel(private val store: StudyWorkspaceStore) : ViewModel() {
             val session = state.feynman.firstOrNull { it.id == sessionId }
                 ?: return@mutate state to ""
             state.copy(feynman = state.feynman.filterNot { it.id == sessionId }) to "Deleted “${session.topic}”."
+        }
+    }
+
+    /* ---- Deep Notes ------------------------------------------------------- */
+
+    fun startDeepNotes(topic: String, course: String) {
+        val session = StudyWorkspace.createDeepNotes(topic, course, System.currentTimeMillis())
+        if (session == null) {
+            _state.value = _state.value.copy(message = "Add a topic first.")
+            return
+        }
+        mutate { state ->
+            state.copy(deepNotes = (state.deepNotes + session).takeLast(StudyWorkspace.MAX_SOCRATIC)) to "Session started."
+        }
+        _state.value = _state.value.copy(activeDeepNotesId = session.id)
+    }
+
+    fun advanceDeepNotes(sessionId: String, answer: String) {
+        if (answer.trim().isEmpty()) {
+            _state.value = _state.value.copy(message = "Write an answer before moving on.")
+            return
+        }
+        val now = System.currentTimeMillis()
+        mutate { state ->
+            val session = state.deepNotes.firstOrNull { it.id == sessionId }
+                ?: return@mutate state to "That session is no longer saved."
+            val step = session.step.coerceIn(0, StudyWorkspace.SOCRATIC_STEPS.lastIndex)
+            val key = StudyWorkspace.deepNotesStepKey(step)
+            val answers = session.answers + (key to answer)
+            val last = step == StudyWorkspace.SOCRATIC_STEPS.lastIndex
+            val updated = session.copy(
+                step = if (last) StudyWorkspace.SOCRATIC_STEPS.size else step + 1,
+                answers = answers,
+                completed = last,
+                updatedAt = now
+            )
+            state.copy(deepNotes = state.deepNotes.map { if (it.id == sessionId) updated else it }) to
+                if (last) "Session complete." else "Saved. Next prompt."
+        }
+    }
+
+    fun goBackDeepNotes(sessionId: String, answer: String) {
+        val now = System.currentTimeMillis()
+        mutate { state ->
+            val session = state.deepNotes.firstOrNull { it.id == sessionId }
+                ?: return@mutate state to "That session is no longer saved."
+            val step = session.step.coerceIn(0, StudyWorkspace.SOCRATIC_STEPS.lastIndex)
+            if (step == 0) return@mutate state to ""
+            val key = StudyWorkspace.deepNotesStepKey(step)
+            val updated = session.copy(
+                step = step - 1,
+                answers = session.answers + (key to answer),
+                updatedAt = now
+            )
+            state.copy(deepNotes = state.deepNotes.map { if (it.id == sessionId) updated else it }) to ""
+        }
+    }
+
+    fun deleteDeepNotes(sessionId: String) {
+        mutate { state ->
+            val session = state.deepNotes.firstOrNull { it.id == sessionId }
+                ?: return@mutate state to ""
+            state.copy(deepNotes = state.deepNotes.filterNot { it.id == sessionId }) to "Deleted “${session.topic}”."
+        }
+        if (_state.value.activeDeepNotesId == sessionId) {
+            _state.value = _state.value.copy(activeDeepNotesId = "")
+        }
+    }
+
+    /* ---- Vocabulary ------------------------------------------------------- */
+
+    fun addVocab(term: String, definition: String, example: String, language: String, media: String) {
+        val word = StudyWorkspace.createVocab(
+            term = term,
+            definition = definition,
+            example = example,
+            language = language,
+            media = media,
+            now = System.currentTimeMillis()
+        )
+        if (word == null) {
+            _state.value = _state.value.copy(message = "Add a term first.")
+            return
+        }
+        mutate { state ->
+            state.copy(vocabulary = (state.vocabulary + word).takeLast(StudyWorkspace.MAX_VOCAB)) to "Word added."
+        }
+    }
+
+    fun importVocab(text: String) {
+        val parsed = StudyWorkspace.parseVocabLines(text, System.currentTimeMillis())
+        if (parsed.words.isEmpty()) {
+            _state.value = _state.value.copy(message = "No valid lines. Use term | definition.")
+            return
+        }
+        mutate { state ->
+            val next = (state.vocabulary + parsed.words).takeLast(StudyWorkspace.MAX_VOCAB)
+            state.copy(vocabulary = next) to
+                "Imported ${parsed.words.size} word${if (parsed.words.size == 1) "" else "s"}." +
+                if (parsed.issues.isNotEmpty()) " ${parsed.issues.first()}" else ""
+        }
+    }
+
+    fun reviewVocab(wordId: String, grade: String) {
+        val today = LocalDate.now().toString()
+        mutate { state ->
+            val word = state.vocabulary.firstOrNull { it.id == wordId }
+                ?: return@mutate state to ""
+            val next = StudyWorkspace.reviewVocab(word, grade, today) ?: return@mutate state to ""
+            state.copy(vocabulary = state.vocabulary.map { if (it.id == wordId) next else it }) to
+                "Rated ${word.term} ${grade.lowercase()}."
+        }
+    }
+
+    fun deleteVocab(wordId: String) {
+        mutate { state ->
+            val word = state.vocabulary.firstOrNull { it.id == wordId }
+                ?: return@mutate state to ""
+            state.copy(vocabulary = state.vocabulary.filterNot { it.id == wordId }) to "Deleted “${word.term}”."
         }
     }
 

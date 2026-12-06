@@ -12,6 +12,19 @@ object WhatsNew {
 
     val RELEASES = listOf(
         Release(
+            version = "0.30.0",
+            date = "December 6, 2026",
+            title = "Study workspace: Deep Notes and Vocabulary",
+            bullets = listOf(
+                "Deep Notes runs the plugin's five Socratic prompts from a claim through assumptions, evidence, a counterexample and synthesis, with the same required answers, Back and Finish rules. No model is called.",
+                "A finished Deep Notes session shows every saved answer; sessions stay in update order and can be deleted without touching a note.",
+                "Vocabulary stores the plugin's term, definition, optional example, language and media fields, with search and the same due-date-then-term ordering.",
+                "Again, Good and Easy move a word along the 1/3/7/21/60/120-day ladder, with the plugin's review, correct, streak, lapse and due counters; New words are due immediately.",
+                "A bulk list accepts the plugin's term | definition | example | media lines, reports a bad line the same way and keeps media only when it looks like an embed, link or file.",
+                "Both tabs reuse the Study workspace's Room row, so no schema migration is needed; saved sessions and words survive rotation, process death and a restart."
+            )
+        ),
+        Release(
             version = "0.29.0",
             date = "December 6, 2026",
             title = "Study workspace: the local core",

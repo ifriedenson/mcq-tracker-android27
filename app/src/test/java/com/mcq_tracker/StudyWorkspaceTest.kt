@@ -153,6 +153,114 @@ class StudyWorkspaceTest {
     }
 
     @Test
+    fun deepNotesUseTheFiveSocraticPromptsAndPluginIds() {
+        val session = StudyWorkspace.createDeepNotes("Natural selection", "Biology", 1000L)
+        assertNotNull(session)
+        assertEquals("socratic-b0r3gw", session!!.id)
+        assertEquals(5, StudyWorkspace.SOCRATIC_STEPS.size)
+        assertEquals("Clarify the claim", StudyWorkspace.SOCRATIC_STEPS.first().title)
+        assertEquals("Synthesize", StudyWorkspace.SOCRATIC_STEPS.last().title)
+        assertEquals("clarify", StudyWorkspace.deepNotesStepKey(0))
+        assertEquals("synthesis", StudyWorkspace.deepNotesStepKey(9))
+        assertNull(StudyWorkspace.createDeepNotes(" ", "Biology", 1L))
+    }
+
+    @Test
+    fun deepNotesSortByUpdateAndCompletePastStepFive() {
+        val old = StudyWorkspace.SocraticSession(id = "a", topic = "A", updatedAt = 10, createdAt = 20)
+        val newer = StudyWorkspace.SocraticSession(id = "b", topic = "B", updatedAt = 30, createdAt = 5)
+        assertEquals(listOf("b", "a"), StudyWorkspace.savedDeepNotes(listOf(old, newer)).map { it.id })
+        val normalized = StudyWorkspace.normalize(
+            StudyWorkspace.State(deepNotes = listOf(StudyWorkspace.SocraticSession("d", "Topic", step = 9)))
+        ).deepNotes.single()
+        assertTrue(normalized.completed)
+        assertEquals(5, normalized.step)
+    }
+
+    @Test
+    fun vocabularyIdsAndReviewLadderMatchThePlugin() {
+        val word = StudyWorkspace.createVocab(
+            term = "osmosis",
+            definition = "Movement of water across a membrane",
+            example = "",
+            language = "Biology",
+            media = "",
+            now = 2000L
+        )
+        assertNotNull(word)
+        assertEquals("vocab-1e437ok", word!!.id)
+        assertEquals(1, StudyWorkspace.vocabSummary(listOf(word), "2026-12-06").fresh)
+        assertEquals(1, StudyWorkspace.vocabSummary(listOf(word), "2026-12-06").due)
+
+        val first = StudyWorkspace.reviewVocab(word, "good", "2026-12-06")!!
+        assertEquals(1, first.interval)
+        assertEquals("2026-12-07", first.due)
+        assertEquals(1, first.reviews)
+        assertEquals(1, first.correct)
+        assertEquals(1, first.streak)
+        assertEquals("good", first.lastGrade)
+
+        val second = StudyWorkspace.reviewVocab(first, "good", "2026-12-07")!!
+        assertEquals(3, second.interval)
+        assertEquals("2026-12-10", second.due)
+        val third = StudyWorkspace.reviewVocab(second, "easy", "2026-12-10")!!
+        assertEquals(21, third.interval)
+        val hard = StudyWorkspace.reviewVocab(third, "hard", "2026-12-10")!!
+        assertEquals(21, hard.interval)
+        assertEquals(4, hard.reviews)
+        assertEquals(4, hard.correct)
+
+        val lapse = StudyWorkspace.reviewVocab(hard, "again", "2026-12-11")!!
+        assertEquals(1, lapse.interval)
+        assertEquals("2026-12-12", lapse.due)
+        assertEquals(0, lapse.streak)
+        assertEquals(1, lapse.lapses)
+        assertEquals(4, lapse.correct)
+        assertEquals(5, lapse.reviews)
+
+        val top = StudyWorkspace.reviewVocab(
+            StudyWorkspace.VocabWord("v", "Term", interval = 120),
+            "good",
+            "2026-12-06"
+        )!!
+        assertEquals(120, top.interval)
+    }
+
+    @Test
+    fun vocabularySummaryAndOrderingFollowDueThenTerm() {
+        val words = listOf(
+            StudyWorkspace.VocabWord("b", "beta", due = "2026-12-07", reviews = 2, correct = 1, streak = 1),
+            StudyWorkspace.VocabWord("a", "alpha", due = "", reviews = 0),
+            StudyWorkspace.VocabWord("c", "gamma", due = "2026-12-06", reviews = 3, correct = 3, streak = 3)
+        )
+        assertEquals(listOf("a", "c", "b"), StudyWorkspace.orderedVocab(words).map { it.id })
+        val summary = StudyWorkspace.vocabSummary(words, "2026-12-06")
+        assertEquals(3, summary.total)
+        assertEquals(2, summary.due)
+        assertEquals(1, summary.fresh)
+        assertEquals(2, summary.learned)
+        assertEquals(5, summary.reviews)
+        assertEquals(4, summary.correct)
+        assertEquals(80, summary.accuracy)
+    }
+
+    @Test
+    fun bulkVocabularyParsingKeepsMediaAndReportsBadLines() {
+        val parsed = StudyWorkspace.parseVocabLines(
+            "# comment\nATP | energy currency | ATP powers the cell.\nCell membrane | boundary | example | diagram.png\nBad line\nTerm | definition | example | extra",
+            3000L
+        )
+        assertEquals(3, parsed.words.size)
+        assertEquals(listOf("Line 4: use term | definition."), parsed.issues)
+        assertEquals("diagram.png", parsed.words[1].media)
+        assertEquals("example | extra", parsed.words[2].example)
+        assertTrue(StudyWorkspace.looksLikeMedia("![[diagram.png]]"))
+        assertTrue(StudyWorkspace.looksLikeMedia("https://example.com/a.png"))
+        assertFalse(StudyWorkspace.looksLikeMedia("diagram"))
+        assertNull(StudyWorkspace.createVocab(" ", "definition", "", "", "", 1L))
+    }
+
+    @Test
     fun subjectsCarryProjectsAbsencesAndTheNextDueProject() {
         val subject = StudyWorkspace.Subject(
             id = "s",

@@ -85,6 +85,8 @@ fun StudyScreen(state: StudyUi, vm: StudyViewModel) {
             StudyTab.PLANNER -> PlannerSection(state, vm)
             StudyTab.SUBJECTS -> SubjectsSection(state, vm)
             StudyTab.TASKS -> TasksSection(state, vm)
+            StudyTab.DEEP_NOTES -> DeepNotesSection(state, vm)
+            StudyTab.VOCABULARY -> VocabularySection(state, vm)
         }
     }
 }
@@ -617,6 +619,264 @@ private fun TasksSection(state: StudyUi, vm: StudyViewModel) {
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.outline
     )
+}
+
+@Composable
+private fun DeepNotesSection(state: StudyUi, vm: StudyViewModel) {
+    var topic by remember { mutableStateOf("") }
+    var course by remember { mutableStateOf("") }
+    SectionCard("Start a guided Socratic session") {
+        Text(
+            "Five local prompts move from a claim to assumptions, evidence, a counterexample and synthesis. No model is called.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.outline
+        )
+        OutlinedTextField(topic, { topic = it }, label = { Text("Topic") }, placeholder = { Text("Natural selection") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(course, { course = it }, label = { Text("Course") }, placeholder = { Text("Biology") }, modifier = Modifier.fillMaxWidth())
+        Button(onClick = {
+            vm.startDeepNotes(topic, course)
+            topic = ""
+            course = ""
+        }) { Text("Start session") }
+    }
+
+    val sessions = StudyWorkspace.savedDeepNotes(state.workspace.deepNotes)
+    if (sessions.isEmpty()) {
+        EmptyState(
+            "Interrogate one idea",
+            listOf(
+                "Start with a claim you want to test.",
+                "Move through five local Socratic prompts.",
+                "Finish at synthesis; no model is called."
+            )
+        )
+        return
+    }
+    val active = sessions.firstOrNull { it.id == state.activeDeepNotesId } ?: sessions.first()
+    if (active.completed) {
+        SectionCard(active.topic) {
+            Text(
+                (if (active.course.isNotBlank()) "${active.course} · " else "") + "Complete",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.outline
+            )
+            Text("You reached synthesis. Review the answers below or start another session.", style = MaterialTheme.typography.bodyMedium)
+            StudyWorkspace.SOCRATIC_STEPS.forEach { step ->
+                val answer = active.answers[step.key].orEmpty()
+                if (answer.isNotBlank()) {
+                    Text(step.title, style = MaterialTheme.typography.titleSmall)
+                    Text(answer, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+    } else {
+        val step = active.step.coerceIn(0, StudyWorkspace.SOCRATIC_STEPS.lastIndex)
+        val current = StudyWorkspace.SOCRATIC_STEPS[step]
+        var answer by remember(active.id, step) { mutableStateOf(active.answers[current.key].orEmpty()) }
+        SectionCard(active.topic) {
+            Text(
+                (if (active.course.isNotBlank()) "${active.course} · " else "") +
+                    "Step ${step + 1} of ${StudyWorkspace.SOCRATIC_STEPS.size}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.outline
+            )
+            Text("Step ${step + 1}: ${current.title}", style = MaterialTheme.typography.titleMedium)
+            Text(current.prompt, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline)
+            OutlinedTextField(
+                answer,
+                { answer = it },
+                label = { Text("Deep Notes answer") },
+                placeholder = { Text("Write your answer in your own words.") },
+                minLines = 6,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
+                if (step > 0) {
+                    OutlinedButton(onClick = { vm.goBackDeepNotes(active.id, answer) }) { Text("Back") }
+                }
+                Button(onClick = { vm.advanceDeepNotes(active.id, answer) }) {
+                    Text(if (step == StudyWorkspace.SOCRATIC_STEPS.lastIndex) "Finish session" else "Next prompt")
+                }
+            }
+        }
+    }
+
+    SectionCard("Saved sessions") {
+        sessions.forEach { session ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(session.topic, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                    Text(
+                        (if (session.course.isNotBlank()) "${session.course} · " else "") +
+                            if (session.completed) "Complete" else "Step ${session.step + 1} of ${StudyWorkspace.SOCRATIC_STEPS.size}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                }
+                TextButton(onClick = { vm.openDeepNotes(session.id) }) {
+                    Text(if (session.id == active.id) "Open" else "Review")
+                }
+                TextButton(onClick = { vm.deleteDeepNotes(session.id) }) { Text("Delete") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VocabularySection(state: StudyUi, vm: StudyViewModel) {
+    var term by remember { mutableStateOf("") }
+    var definition by remember { mutableStateOf("") }
+    var example by remember { mutableStateOf("") }
+    var language by remember { mutableStateOf("") }
+    var media by remember { mutableStateOf("") }
+    SectionCard("Add a word") {
+        Text(
+            "The dictionary is local. Review ratings move each word along a simple 1/3/7/21-day ladder; no note or card schedule is changed.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.outline
+        )
+        OutlinedTextField(term, { term = it }, label = { Text("Term") }, placeholder = { Text("osmosis") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(definition, { definition = it }, label = { Text("Definition") }, placeholder = { Text("Movement of water across a membrane") }, minLines = 2, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(example, { example = it }, label = { Text("Example (optional)") }, placeholder = { Text("Water enters the cell.") }, minLines = 2, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(language, { language = it }, label = { Text("Language (optional)") }, placeholder = { Text("Biology") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(media, { media = it }, label = { Text("Media (optional)") }, placeholder = { Text("![[diagram.png]]") }, modifier = Modifier.fillMaxWidth())
+        Button(onClick = {
+            vm.addVocab(term, definition, example, language, media)
+            term = ""
+            definition = ""
+            example = ""
+            language = ""
+            media = ""
+        }) { Text("Add word") }
+    }
+
+    val words = state.workspace.vocabulary
+    if (words.isEmpty()) {
+        EmptyState(
+            "Start a local word bank",
+            listOf(
+                "Add a term, definition and optional example.",
+                "Bulk import a list when you have one.",
+                "Review each word on a simple 1/3/7/21-day ladder."
+            )
+        )
+    }
+
+    var bulkOpen by remember { mutableStateOf(false) }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(McqSpacing.s12), verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Bulk import a word list", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                TextButton(onClick = { bulkOpen = !bulkOpen }) { Text(if (bulkOpen) "Close" else "Open") }
+            }
+            if (bulkOpen) {
+                var lines by remember { mutableStateOf("") }
+                Text(
+                    "One word per line: term | definition | optional example | optional media (a vault embed, link or file path).",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
+                OutlinedTextField(
+                    lines,
+                    { lines = it },
+                    label = { Text("Words") },
+                    placeholder = { Text("ATP | energy currency | ATP powers the cell.") },
+                    minLines = 5,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Button(onClick = {
+                    vm.importVocab(lines)
+                    lines = ""
+                }) { Text("Import words") }
+            }
+        }
+    }
+
+    if (words.isEmpty()) {
+        Text(
+            "The read-only glossary and WordNet lookup read vault notes; they are a documented boundary for this batch.",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.outline
+        )
+        return
+    }
+
+    val summary = StudyWorkspace.vocabSummary(words, LocalDate.now().toString())
+    Card(Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(McqSpacing.s12), horizontalArrangement = Arrangement.spacedBy(McqSpacing.s12)) {
+            VocabStat(summary.total.toString(), "words")
+            VocabStat(summary.due.toString(), "due")
+            VocabStat(summary.fresh.toString(), "new")
+            VocabStat(summary.learned.toString(), "reviewed")
+            VocabStat(if (summary.accuracy > 0) "${summary.accuracy}%" else "—", "accuracy")
+        }
+    }
+
+    var filter by remember { mutableStateOf("") }
+    SectionCard("Dictionary") {
+        OutlinedTextField(
+            filter,
+            { filter = it },
+            label = { Text("Search vocabulary") },
+            placeholder = { Text("Search terms, definitions and examples") },
+            modifier = Modifier.fillMaxWidth()
+        )
+        val visible = StudyWorkspace.orderedVocab(words).filter {
+            "${it.term} ${it.definition} ${it.example} ${it.language} ${it.media}".lowercase().contains(filter.lowercase())
+        }
+        if (visible.isEmpty()) {
+            Text("No word matches that search.", style = MaterialTheme.typography.bodyMedium)
+        }
+        visible.forEach { word ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(McqSpacing.s2)) {
+                    Text(word.term, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                    if (word.definition.isNotBlank()) {
+                        Text(word.definition, style = MaterialTheme.typography.bodySmall)
+                    }
+                    if (word.example.isNotBlank()) {
+                        Text("Example: ${word.example}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                    }
+                    if (word.media.isNotBlank()) {
+                        Text("Media: ${word.media}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                    }
+                    val statsText = if (word.reviews > 0) {
+                        "${word.reviews} review${if (word.reviews == 1) "" else "s"} · ${word.correct}/${word.reviews} correct · streak ${word.streak}" +
+                            (if (word.lapses > 0) " · ${word.lapses} lapse${if (word.lapses == 1) "" else "s"}" else "") +
+                            " · due ${word.due.ifBlank { "now" }}"
+                    } else {
+                        "New"
+                    }
+                    Text(
+                        (if (word.language.isNotBlank()) "${word.language} · " else "") + statsText,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                }
+                Column {
+                    Row {
+                        TextButton(onClick = { vm.reviewVocab(word.id, "again") }) { Text("Again") }
+                        TextButton(onClick = { vm.reviewVocab(word.id, "good") }) { Text("Good") }
+                        TextButton(onClick = { vm.reviewVocab(word.id, "easy") }) { Text("Easy") }
+                    }
+                    TextButton(onClick = { vm.deleteVocab(word.id) }) { Text("Delete") }
+                }
+            }
+        }
+    }
+    Text(
+        "The read-only glossary and WordNet lookup read vault notes; they are a documented boundary for this batch.",
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.outline
+    )
+}
+
+@Composable
+private fun VocabStat(value: String, label: String) {
+    Column {
+        Text(value, style = MaterialTheme.typography.titleMedium)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+    }
 }
 
 @Composable

@@ -21,6 +21,10 @@ object StudyWorkspace {
     const val MAX_TOPICS = 80
     const val MAX_TASKS = 500
     const val MAX_PROJECTS = 50
+    const val MAX_SOCRATIC = 100
+    const val MAX_VOCAB = 1000
+
+    val VOCAB_LADDER = listOf(1, 3, 7, 21, 60, 120)
 
     val FEYNMAN_STEPS = listOf("Explain it simply", "Find the gaps", "Simplify and connect", "Teach it back")
     val FEYNMAN_KEYS = listOf("explain", "gaps", "simplify", "teach")
@@ -31,6 +35,16 @@ object StudyWorkspace {
         "Explain it again as if teaching someone who has never seen it."
     )
     val SCORE_LABELS = listOf("Clarity", "Accuracy", "Simplicity")
+
+    data class SocraticStep(val key: String, val title: String, val prompt: String)
+
+    val SOCRATIC_STEPS = listOf(
+        SocraticStep("clarify", "Clarify the claim", "State the idea in one sentence. What exactly are you trying to understand?"),
+        SocraticStep("assumptions", "Surface assumptions", "What must already be true for this idea to work? Which assumptions are weakest?"),
+        SocraticStep("evidence", "Find the evidence", "What observation, example or source would support this? What would contradict it?"),
+        SocraticStep("counterexample", "Test a counterexample", "Invent a case where the idea breaks. What does that case reveal?"),
+        SocraticStep("synthesis", "Synthesize", "Explain the idea again, including the boundary you found and how you would teach it.")
+    )
 
     data class Scores(val clarity: Int = 0, val accuracy: Int = 0, val simplicity: Int = 0) {
         fun value(key: String): Int = when (key) {
@@ -61,6 +75,46 @@ object StudyWorkspace {
         val completed: Boolean = false,
         val createdAt: Long = 0L,
         val updatedAt: Long = 0L
+    )
+
+    data class SocraticSession(
+        val id: String,
+        val topic: String,
+        val course: String = "",
+        val step: Int = 0,
+        val answers: Map<String, String> = emptyMap(),
+        val completed: Boolean = false,
+        val createdAt: Long = 0L,
+        val updatedAt: Long = 0L
+    )
+
+    data class VocabWord(
+        val id: String,
+        val term: String,
+        val definition: String = "",
+        val example: String = "",
+        val media: String = "",
+        val language: String = "",
+        val due: String = "",
+        val interval: Int = 0,
+        val reviews: Int = 0,
+        val correct: Int = 0,
+        val streak: Int = 0,
+        val lapses: Int = 0,
+        val lastGrade: String = "",
+        val last: String = "",
+        val createdAt: Long = 0L
+    )
+
+    data class VocabSummary(
+        val total: Int,
+        val due: Int,
+        val fresh: Int,
+        val learned: Int,
+        val reviews: Int,
+        val correct: Int,
+        val accuracy: Int,
+        val withMedia: Int
     )
 
     data class Project(
@@ -120,6 +174,8 @@ object StudyWorkspace {
 
     data class State(
         val feynman: List<FeynmanSession> = emptyList(),
+        val deepNotes: List<SocraticSession> = emptyList(),
+        val vocabulary: List<VocabWord> = emptyList(),
         val subjects: List<Subject> = emptyList(),
         val absences: List<Absence> = emptyList(),
         val plans: List<Plan> = emptyList(),
@@ -232,6 +288,130 @@ object StudyWorkspace {
 
     fun savedFeynman(sessions: List<FeynmanSession>): List<FeynmanSession> =
         sessions.sortedWith(compareByDescending<FeynmanSession> { it.updatedAt }.thenByDescending { it.createdAt })
+
+    /* ---- Deep Notes ------------------------------------------------------- */
+
+    fun createDeepNotes(topic: String, course: String, now: Long): SocraticSession? {
+        val name = text(topic)
+        if (name.isEmpty()) return null
+        return SocraticSession(
+            id = idFor("socratic", listOf(name, text(course), now.toString())),
+            topic = name,
+            course = text(course),
+            createdAt = now,
+            updatedAt = now
+        )
+    }
+
+    fun savedDeepNotes(sessions: List<SocraticSession>): List<SocraticSession> =
+        sessions.sortedWith(compareByDescending<SocraticSession> { it.updatedAt }.thenByDescending { it.createdAt })
+
+    fun deepNotesStepKey(step: Int): String =
+        SOCRATIC_STEPS[step.coerceIn(0, SOCRATIC_STEPS.lastIndex)].key
+
+    /* ---- Vocabulary ------------------------------------------------------- */
+
+    fun createVocab(
+        term: String,
+        definition: String,
+        example: String,
+        language: String,
+        media: String,
+        now: Long
+    ): VocabWord? {
+        val clean = text(term)
+        if (clean.isEmpty()) return null
+        return VocabWord(
+            id = idFor("vocab", listOf(clean, definition.trim().take(MAX_TEXT), now.toString())),
+            term = clean,
+            definition = definition.trim().take(MAX_TEXT),
+            example = example.trim().take(MAX_TEXT),
+            media = media.trim().take(500),
+            language = text(language),
+            createdAt = now
+        )
+    }
+
+    /** `reviewVocabWord`: the plugin's 1/3/7/21/60/120 ladder and scoring counters. */
+    fun reviewVocab(word: VocabWord, grade: String, today: String): VocabWord? {
+        if (word.id.isBlank()) return null
+        val day = day(today).ifEmpty { LocalDate.now().toString() }
+        val value = if (grade.lowercase() in listOf("again", "hard", "good", "easy")) grade.lowercase() else "good"
+        val current = word.interval
+        fun ladderAt(index: Int): Int = VOCAB_LADDER[index.coerceIn(0, VOCAB_LADDER.lastIndex)]
+        val interval = when (value) {
+            "hard" -> current.coerceAtLeast(1)
+            "good" -> ladderAt(VOCAB_LADDER.indexOf(current) + 1)
+            "easy" -> ladderAt(VOCAB_LADDER.indexOf(current) + 2)
+            else -> 1
+        }
+        val reviews = word.reviews + 1
+        val correct = if (value == "again") word.correct else (word.correct + 1).coerceAtMost(reviews)
+        val streak = if (value == "again") 0 else word.streak + 1
+        val lapses = word.lapses + if (value == "again") 1 else 0
+        return word.copy(
+            due = addDays(day, interval),
+            interval = interval,
+            reviews = reviews,
+            correct = correct,
+            streak = streak,
+            lapses = lapses,
+            lastGrade = value,
+            last = day
+        )
+    }
+
+    fun vocabSummary(words: List<VocabWord>, today: String): VocabSummary {
+        val day = day(today).ifEmpty { LocalDate.now().toString() }
+        val reviews = words.sumOf { it.reviews.coerceAtLeast(0) }
+        val correct = words.sumOf { it.correct.coerceAtLeast(0) }
+        return VocabSummary(
+            total = words.size,
+            due = words.count { it.due.isEmpty() || it.due <= day },
+            fresh = words.count { it.reviews == 0 },
+            learned = words.count { it.reviews > 0 },
+            reviews = reviews,
+            correct = correct,
+            accuracy = if (reviews > 0) Math.round((correct.toDouble() / reviews) * 100).toInt() else 0,
+            withMedia = words.count { it.media.isNotEmpty() }
+        )
+    }
+
+    fun orderedVocab(words: List<VocabWord>): List<VocabWord> =
+        words.sortedWith(compareBy<VocabWord> { it.due }.thenBy { it.term })
+
+    data class VocabParse(val words: List<VocabWord>, val issues: List<String>)
+
+    /** `parseVocabLines`: `term | definition | example | media` or `term :: definition`. */
+    fun parseVocabLines(raw: String, now: Long): VocabParse {
+        val words = ArrayList<VocabWord>()
+        val issues = ArrayList<String>()
+        val lines = raw.replace("\r\n", "\n").replace("\r", "\n").split('\n')
+        lines.forEachIndexed { index, line ->
+            val clean = line.trim()
+            if (clean.isEmpty() || clean.startsWith("#")) return@forEachIndexed
+            val parts = clean.split(Regex("\\s*\\|\\s*|\\s*::\\s*")).map { it.trim() }
+            if (parts.size < 2 || parts[0].isEmpty() || parts[1].isEmpty()) {
+                issues += "Line ${index + 1}: use term | definition."
+                return@forEachIndexed
+            }
+            val example = parts.getOrElse(2) { "" }
+            var media = ""
+            var exampleText = example
+            val third = parts.getOrElse(3) { "" }
+            if (third.isNotEmpty() && looksLikeMedia(third)) {
+                media = third
+            } else if (parts.size > 3) {
+                exampleText = parts.drop(2).filter { it.isNotEmpty() }.joinToString(" | ")
+            }
+            createVocab(parts[0], parts[1], exampleText, "", media, now)?.let { words += it }
+        }
+        return VocabParse(words, issues)
+    }
+
+    fun looksLikeMedia(value: String): Boolean =
+        Regex("^(?:!?\\[\\[|https?://)", RegexOption.IGNORE_CASE).containsMatchIn(value) ||
+            Regex("\\.(?:png|jpe?g|gif|webp|svg|mp3|wav|m4a|mp4|pdf)$", RegexOption.IGNORE_CASE).containsMatchIn(value)
 
     fun createSubject(name: String, folder: String, colorValue: String, now: Long): Subject? {
         val clean = text(name)
@@ -485,6 +665,40 @@ object StudyWorkspace {
                     answers = it.answers.mapValues { (_, value) -> value.take(MAX_TEXT) },
                     scores = scores(it.scores.clarity, it.scores.accuracy, it.scores.simplicity),
                     completed = completed
+                )
+            },
+        deepNotes = state.deepNotes
+            .filter { it.topic.isNotBlank() && it.id.isNotBlank() }
+            .distinctBy { it.id }
+            .take(MAX_SOCRATIC)
+            .map {
+                val completed = it.completed || it.step >= SOCRATIC_STEPS.size
+                it.copy(
+                    topic = text(it.topic),
+                    course = text(it.course),
+                    step = if (completed) SOCRATIC_STEPS.size else it.step.coerceIn(0, SOCRATIC_STEPS.lastIndex),
+                    answers = it.answers.mapValues { (_, value) -> value.take(MAX_TEXT) },
+                    completed = completed
+                )
+            },
+        vocabulary = state.vocabulary
+            .filter { it.term.isNotBlank() && it.id.isNotBlank() }
+            .distinctBy { it.id }
+            .take(MAX_VOCAB)
+            .map {
+                it.copy(
+                    term = text(it.term),
+                    definition = it.definition.take(MAX_TEXT),
+                    example = it.example.take(MAX_TEXT),
+                    media = it.media.take(500),
+                    language = text(it.language),
+                    due = day(it.due),
+                    interval = it.interval.coerceIn(0, 3650),
+                    reviews = it.reviews.coerceAtLeast(0),
+                    correct = it.correct.coerceIn(0, it.reviews.coerceAtLeast(0)),
+                    streak = it.streak.coerceAtLeast(0),
+                    lapses = it.lapses.coerceAtLeast(0),
+                    last = day(it.last)
                 )
             },
         subjects = state.subjects

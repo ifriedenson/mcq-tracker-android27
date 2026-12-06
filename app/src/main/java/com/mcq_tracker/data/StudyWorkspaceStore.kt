@@ -45,6 +45,8 @@ class StudyWorkspaceStore(private val dao: StudyWorkspaceDao) {
 
     private fun encode(state: StudyWorkspace.State): String = JSONObject()
         .put("feynman", JSONArray().apply { state.feynman.forEach { put(encodeSession(it)) } })
+        .put("deepNotes", JSONArray().apply { state.deepNotes.forEach { put(encodeSocratic(it)) } })
+        .put("vocabulary", JSONArray().apply { state.vocabulary.forEach { put(encodeVocab(it)) } })
         .put("subjects", JSONArray().apply { state.subjects.forEach { put(encodeSubject(it)) } })
         .put("absences", JSONArray().apply { state.absences.forEach { put(encodeAbsence(it)) } })
         .put("plans", JSONArray().apply { state.plans.forEach { put(encodePlan(it)) } })
@@ -58,6 +60,8 @@ class StudyWorkspaceStore(private val dao: StudyWorkspaceDao) {
             StudyWorkspace.normalize(
                 StudyWorkspace.State(
                     feynman = decodeArray(root.optJSONArray("feynman")) { decodeSession(it) },
+                    deepNotes = decodeArray(root.optJSONArray("deepNotes")) { decodeSocratic(it) },
+                    vocabulary = decodeArray(root.optJSONArray("vocabulary")) { decodeVocab(it) },
                     subjects = decodeArray(root.optJSONArray("subjects")) { decodeSubject(it) },
                     absences = decodeArray(root.optJSONArray("absences")) { decodeAbsence(it) },
                     plans = decodeArray(root.optJSONArray("plans")) { decodePlan(it) },
@@ -120,6 +124,82 @@ class StudyWorkspaceStore(private val dao: StudyWorkspaceDao) {
         .put("clarity", scores.clarity)
         .put("accuracy", scores.accuracy)
         .put("simplicity", scores.simplicity)
+
+    private fun encodeSocratic(session: StudyWorkspace.SocraticSession): JSONObject = JSONObject()
+        .put("id", session.id)
+        .put("topic", session.topic)
+        .put("course", session.course)
+        .put("step", session.step)
+        .put("completed", session.completed)
+        .put("createdAt", session.createdAt)
+        .put("updatedAt", session.updatedAt)
+        .put("answers", JSONObject().apply { session.answers.forEach { (key, value) -> put(key, value) } })
+
+    private fun decodeSocratic(source: JSONObject): StudyWorkspace.SocraticSession? {
+        val topic = source.optString("topic", "").trim()
+        if (topic.isEmpty()) return null
+        val answers = HashMap<String, String>()
+        val raw = source.optJSONObject("answers")
+        if (raw != null) {
+            for (step in StudyWorkspace.SOCRATIC_STEPS) answers[step.key] = raw.optString(step.key, "")
+        }
+        return StudyWorkspace.SocraticSession(
+            id = source.optString("id", "").ifBlank {
+                StudyWorkspace.idFor("socratic", listOf(topic, source.optLong("createdAt", 0L).toString()))
+            },
+            topic = topic,
+            course = source.optString("course", ""),
+            step = source.optInt("step", 0),
+            answers = answers,
+            completed = source.optBoolean("completed", false),
+            createdAt = source.optLong("createdAt", 0L),
+            updatedAt = source.optLong("updatedAt", 0L)
+        )
+    }
+
+    private fun encodeVocab(word: StudyWorkspace.VocabWord): JSONObject = JSONObject()
+        .put("id", word.id)
+        .put("term", word.term)
+        .put("definition", word.definition)
+        .put("example", word.example)
+        .put("media", word.media)
+        .put("language", word.language)
+        .put("due", word.due)
+        .put("interval", word.interval)
+        .put("reviews", word.reviews)
+        .put("correct", word.correct)
+        .put("streak", word.streak)
+        .put("lapses", word.lapses)
+        .put("lastGrade", word.lastGrade)
+        .put("last", word.last)
+        .put("createdAt", word.createdAt)
+
+    private fun decodeVocab(source: JSONObject): StudyWorkspace.VocabWord? {
+        val term = source.optString("term", "").trim()
+        if (term.isEmpty()) return null
+        return StudyWorkspace.VocabWord(
+            id = source.optString("id", "").ifBlank {
+                StudyWorkspace.idFor(
+                    "vocab",
+                    listOf(term, source.optString("definition", ""), source.optLong("createdAt", 0L).toString())
+                )
+            },
+            term = term,
+            definition = source.optString("definition", ""),
+            example = source.optString("example", ""),
+            media = source.optString("media", ""),
+            language = source.optString("language", ""),
+            due = source.optString("due", ""),
+            interval = source.optInt("interval", 0),
+            reviews = source.optInt("reviews", 0),
+            correct = source.optInt("correct", 0),
+            streak = source.optInt("streak", 0),
+            lapses = source.optInt("lapses", 0),
+            lastGrade = source.optString("lastGrade", ""),
+            last = source.optString("last", ""),
+            createdAt = source.optLong("createdAt", 0L)
+        )
+    }
 
     private fun encodeSubject(subject: StudyWorkspace.Subject): JSONObject = JSONObject()
         .put("id", subject.id)
