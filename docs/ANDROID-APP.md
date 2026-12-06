@@ -4,7 +4,7 @@ A local-first Android port of the [mcq-tracker Obsidian plugin](https://github.c
 Questions are Markdown notes in the plugin's format; the app reads them, practises them with the
 plugin's grading and spaced-review rules, and keeps every attempt in a local database.
 
-**Version:** 0.17.0 (versionCode 17).
+**Version:** 0.18.0 (versionCode 18).
 
 **Parity status:** see [`docs/parity-gaps.md`](parity-gaps.md). The core loop (parse → grade →
 schedule → import) and the practice settings are equivalent and tested; the plugin's larger modules
@@ -97,9 +97,9 @@ mirrors, preview tokens).
 
 ## Verified on this VM (2026-12-06)
 
-- `gradle :app:testDebugUnitTest` → 226 tests, 0 failures.
+- `gradle :app:testDebugUnitTest` → 252 tests, 0 failures.
 - `gradle :app:assembleDebug` → BUILD SUCCESSFUL, `app/build/outputs/apk/debug/app-debug.apk`
-  (version 0.17.0, 16 MB).
+  (version 0.18.0, 17 MB).
 - `python3 tools/verify.py` → ALL PASS.
 - **Not verified:** no emulator was started here, so the APK has not been launched and the Compose
   screens have not been inspected on a device.
@@ -150,8 +150,13 @@ Build memory: 4 GB VM, no swap. `gradle.properties` caps Gradle at 1280 MB, the 
 - `domain/ReferenceCatalog.kt` — the bundled local reference data (84 formulas, 20 constants, 118
   elements, unit-circle rows, trig identities, 64 codons and the Punnett genotypes) plus the plugin's
   search and lookup keys. `ui/screens/ReferenceScreen.kt` browses and searches Formulas, Constants,
-  the periodic table and Sheets; the remaining Reference sections are listed as batches in
-  `docs/parity-gaps.md`.
+  the periodic table and Sheets.
+- Reference additions: `ReferenceUnits.kt` (10 categories, 60 units, offset temperature conversion),
+  `ReferenceCalculator.kt` (the plugin's restricted real-expression parser plus the optional complex
+  mode), `ReferenceSmiles.kt` (the SMILES subset, layout and Canvas geometry) and
+  `ReferenceMatrix.kt` (matrix arithmetic). `ReferenceTools.kt`, `ReferenceStructuresSection.kt` and
+  `ReferenceMatrixSection.kt` hold their UI. The converter, calculator, structures and matrix are now
+  on the Reference tab; graph and the later batches remain listed in `docs/parity-gaps.md`.
 - `domain/Analytics.kt` — concept mastery by source note, confidence calibration and the 8-week
   retention trend, with the plugin's bands, empty states and trimmed-history credit rule.
 - `importer/QuickAdd.kt` and `StarterPacks.kt` — the plugin's plain-text parser and its two shipped

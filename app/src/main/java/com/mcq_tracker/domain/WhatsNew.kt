@@ -12,6 +12,16 @@ object WhatsNew {
 
     val RELEASES = listOf(
         Release(
+            version = "0.18.0",
+            date = "December 6, 2026",
+            title = "Reference: units, calculator, structures and matrices",
+            bullets = listOf(
+                "Convert 60 units across 10 categories, including exact Celsius, Fahrenheit and kelvin offsets.",
+                "The local basic/scientific calculator follows the plugin's restricted expression parser; complex mode is optional.",
+                "Draw a supported SMILES structure on a canvas, and compute or solve matrices locally."
+            )
+        ),
+        Release(
             version = "0.17.0",
             date = "December 6, 2026",
             title = "Reference: formulas, constants, elements and sheets",

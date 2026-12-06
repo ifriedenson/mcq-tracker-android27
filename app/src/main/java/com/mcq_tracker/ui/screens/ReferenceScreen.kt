@@ -49,6 +49,10 @@ import com.mcq_tracker.ui.tokens.McqSpacing
 
 private val SECTIONS = listOf(
     "formulas" to "Formulas",
+    "structures" to "Structures",
+    "units" to "Unit converter",
+    "calculator" to "Calculator",
+    "matrix" to "Matrix",
     "constants" to "Constants",
     "elements" to "Periodic table",
     "sheets" to "Sheets"
@@ -67,7 +71,7 @@ fun ReferenceScreen(onBack: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text("Reference", style = MaterialTheme.typography.displayLarge)
                 Text(
-                    "Bundled formulas, constants, elements and sheets. Everything is local and works offline.",
+                    "Bundled formulas, constants, units, structures, matrices and sheets. Everything is local and works offline.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline
                 )
@@ -89,6 +93,10 @@ fun ReferenceScreen(onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
         ) {
             when (section) {
+                "structures" -> StructuresSection()
+                "units" -> UnitsSection()
+                "calculator" -> CalculatorSection()
+                "matrix" -> MatrixSection()
                 "constants" -> ConstantsSection()
                 "elements" -> ElementsSection()
                 "sheets" -> SheetsSection()

@@ -33,11 +33,11 @@ scheduling, queue, import) was checked line by line against `src/notes.js`,
 
 **Totals.** 96 rows were audited across the 16 surfaces. One (the original #2, "undo the last
 attempt") was an inventory error and is withdrawn — see the note under the closed table. That leaves
-**104 rows** (the 96 audited gaps, with the four Reference summary rows replaced by one closed core row and eleven section rows, and the old concepts row split into mastery and knowledge record):
-**41 closed** (12 in the first batch, 8 in the second, 3 in the third, 1 in the
+**104 rows** (the 96 audited gaps, with the four Reference summary rows replaced by one closed core row and eleven section rows, four of which have since shipped and become closed rows C42–C45, and the old concepts row split into mastery and knowledge record):
+**45 closed** (12 in the first batch, 8 in the second, 3 in the third, 1 in the
 fourth, 1 in the fifth, 2 in the sixth, 1 in the seventh, 1 in the eighth, 1 in the ninth, 1 in the
 tenth, 2 in the eleventh, 1 in the twelfth, 2 in the thirteenth, 2 in the fourteenth,
-1 in the fifteenth, 1 in the sixteenth, 1 in this one) and **63 open** — 1 marked *next*, 62 marked *later*.
+1 in the fifteenth, 1 in the sixteenth, 1 in the seventeenth, 4 in this one) and **59 open** — 1 marked *next*, 58 marked *later*.
 
 At the start of the first batch the app was a visual scaffold: `TodayScreen`, `PracticeScreen` and
 `DashboardScreen` rendered hardcoded strings, the Room schema was never instantiated, and there was
@@ -90,7 +90,11 @@ screen polish.
 | C38 | Calibration and retention: accuracy at each of the three confidence levels from history (explicit 0 is unrated, a blank confidence is ignored, labels follow Settings), the unrated attempt count, and repeat-attempt accuracy in Monday-first weeks over the last 8 weeks with the first try on each question excluded and future rows ignored. Both use the plugin's empty copy and 60/80% bands; the app has no scored/history `score` field, so credit is the plugin's binary case (1 for correct), which is exact for every row the app writes | `domain/Analytics.kt`, `ui/TrackerViewModel.kt`, `ui/screens/DashboardScreen.kt` | `analytics.js:63-155`, `analytics-embed.js:115-166` | `AnalyticsTest` (7) |
 | C39 | Daily quiz: an opt-in card on Today (Settings toggles it, count 1–50, freeze switch) with its own streak. Selection is the plugin's: studyable questions only, due first, then unseen, then the rest, each group shuffled by an FNV-1a seed of `today|count` through the same Mulberry32 shuffle; today's ids are cached and regenerated when a saved id stops resolving, and reopened on the same day. The ledger stores completions, last completion, streak, best and up to 3 freezes: a second completion in one day does not count, a consecutive day extends the streak, a gap restarts it at one unless freezes cover every missed day, a freeze is spent per missed day and one is earned every N completions. Completing the last question of a daily session records the day. Settings persist in Room; the set is ids, not vault paths. Folder scoping is not exposed: every imported question is eligible | `domain/DailyQuiz.kt`, `data/DailyQuizStateEntity.kt`, `ui/TrackerViewModel.kt`, `ui/SessionViewModel.kt`, `ui/screens/TodayScreen.kt`, `ui/screens/SettingsScreen.kt` | `daily-quiz.js:1-260`, `today-view.js:548-577` | `DailyQuizTest` (10) |
 | C40 | Focus timer and study-time log: the Today card starts a timestamp-derived session for 15, 25 or 45 minutes with an optional course, pauses and resumes it, and finishes or discards it. The active session is one Room row, so an app restart keeps the true elapsed time (capped at 4 hours); finishing under a second is refused, and a real finish records the date, rounded minutes and seconds, course, free-text note and source `focus`. A manual log takes a date, 1–1440 minutes, course and note. Today shows today's minutes against the daily goal, the last seven days, goal percentage, streak and the top three courses; the goal is set in Settings (5–480 minutes, default 60), and a blank course is kept as `No course` in totals. Sessions are capped at 5,000. Course and note are free text, not vault paths: the app stores the text the user typed and nothing that pretends to be a note reference. The plugin's separate Focus day pane (daily-note calendar and scratch tasks) is not part of this Today card and remains out | `domain/StudyLog.kt`, `data/StudySessionEntity.kt`, `data/McqRepository.kt`, `ui/TrackerViewModel.kt`, `ui/screens/TodayScreen.kt`, `ui/screens/SettingsScreen.kt` | `focus.js:1-190`, `focus-modal.js`, `today-view.js:791-850`, `settings-global.js:352-363` | `StudyLogTest` (11) |
-| C41 | Reference batch 1: the bundled local catalog — 84 formulas across math/physics/chemistry/biology, 20 constants, 118 elements with the AP Chemistry 2020 masses and blanks, 10 element categories, 16 unit-circle rows, 5 trig-identity groups, 64 RNA codons and the 3 Punnett genotypes — with the plugin's lookup keys (subject ids, element symbol/atomic number/category, codon RNA-or-DNA spelling, genotype normalization) and search rules. The app has a Reference tab with Formulas, Constants, Periodic table and Sheets; formulas filter by subject and search name/formula/note/subject/id, constants search symbol/name/value/unit, elements search number/symbol/name/category and show the plugin's detail panel, and the sheets include the unit circle, grouped identities, searchable codon table and a two-parent Punnett square. Everything is local; no network, AI or vault is involved. The other ten sections are separate batch rows below | `domain/ReferenceCatalog.kt`, `ui/screens/ReferenceScreen.kt`, `MainActivity.kt` | `reference-data.js:1-900`, `reference-elements.js:1-175`, `reference-sheets.js:1-260`, `reference-view.js:2903-3075,3147-3165,3367-3500` | `ReferenceCatalogTest` (7) |
+| C41 | Reference batch 1: the bundled local catalog — 84 formulas across math/physics/chemistry/biology, 20 constants, 118 elements with the AP Chemistry 2020 masses and blanks, 10 element categories, 16 unit-circle rows, 5 trig-identity groups, 64 RNA codons and the 3 Punnett genotypes — with the plugin's lookup keys (subject ids, element symbol/atomic number/category, codon RNA-or-DNA spelling, genotype normalization) and search rules. The app has a Reference tab with Formulas, Constants, Periodic table and Sheets; formulas filter by subject and search name/formula/note/subject/id, constants search symbol/name/value/unit, elements search number/symbol/name/category and show the plugin's detail panel, and the sheets include the unit circle, grouped identities, searchable codon table and a two-parent Punnett square. Everything is local; no network, AI or vault is involved. The other sections were separate batch rows below; units, calculator, structures and matrix have since shipped as C42–C45, and the remaining section rows stay below | `domain/ReferenceCatalog.kt`, `ui/screens/ReferenceScreen.kt`, `MainActivity.kt` | `reference-data.js:1-900`, `reference-elements.js:1-175`, `reference-sheets.js:1-260`, `reference-view.js:2903-3075,3147-3165,3367-3500` | `ReferenceCatalogTest` (7) |
+| C42 | Reference batch 2a: the unit converter — 10 categories and 60 units with the plugin's exact factors, including the offset conversions for Celsius, Fahrenheit and kelvin rather than a temperature factor; blank input coerces to zero and junk is rejected, results use the six-significant-digit formatter with exponent notation outside 1e9/1e-4, and the label suffix is the parenthesised symbol. The UI has category chips, an amount field, independent From/To pickers and the plugin's result line. Local only | `domain/ReferenceUnits.kt`, `ui/screens/ReferenceTools.kt` | `reference-data.js:651-838`, `reference-view.js:3076-3146` | `ReferenceUnitsTest` (6) |
+| C43 | Reference batch 2b: the calculator — a direct port of the restricted recursive-descent evaluator behind `evaluateExpression`, with the same number grammar, implicit multiplication, `+ - * / % ^` precedence, right-associative `^`, unary handling, the full function table (`abs`, `sqrt`, trig/inverse trig, `ln`, `log`, `exp`, `floor`, `ceil`, `trunc`, `sign`, `round`, `min`, `max`, `pow`, `mod`), `pi`/`e`, the plugin's exact error text and twelve-significant-digit display. Trigonometry is radians only: the plugin has no degree switch. Basic/scientific keys and append rules match, the optional complex mode ports `i`, `pi`, `e`, `tau` and the complex function table, and no history is shown because the plugin keeps none | `domain/ReferenceCalculator.kt`, `ui/screens/ReferenceTools.kt` | `parameterized.js:21-190`, `calculator.js:1-123`, `complex.js:1-391`, `reference-view.js:461-560` | `ReferenceCalculatorTest` (8) |
+| C44 | Reference batch 3a: structures — the plugin's supported SMILES subset (organic and aromatic atoms, bracket hydrogens/charge, single/double/triple/aromatic bonds, branches, ring digits and `%nn` labels, disconnected fragments), its atom/ring limits and exact errors, plus the deterministic ring/branch layout and atom labels. The plugin emits an SVG string; Android has no DOM SVG surface, so the same bond and label geometry is drawn on a Compose Canvas instead. This is a rendering-surface substitution, not a missing feature: no external drawing service or library is used. The UI keeps the plugin's examples and reports parse errors and atom/bond counts | `domain/ReferenceSmiles.kt`, `ui/screens/ReferenceStructuresSection.kt` | `smiles.js:1-346`, `reference-view.js:2980-3020` | `ReferenceSmilesTest` (7) |
+| C45 | Reference batch 3b: the matrix calculator — the plugin's 8-row/column limit (6 in the UI), 1e-10 tolerance, exact grid validation and errors, add/subtract/multiply/transpose/scalar multiply, determinant, reduced row-echelon form with pivots and rank, inverse and `A x = b` solving, and ten-significant-digit output. The UI has editable A and B grids with size controls, a scalar and all fourteen operations; the grids and scalar persist in app preferences like the plugin settings. Local only. The solution is shown as a column; the plugin's view passes its one-dimensional solve result to a matrix formatter that rejects it, so that display path is fixed while the maths is unchanged | `domain/ReferenceMatrix.kt`, `ui/screens/ReferenceMatrixSection.kt` | `matrix.js:1-269`, `reference-view.js:561-699` | `ReferenceMatrixTest` (5) |
 
 Export writes question rows only: the app has no card model yet, so there are no `card` rows and
 the `deck` column is always empty. Source label and link are parsed at import from
@@ -142,7 +146,7 @@ answer (`polynomial.js`). That is **not** ported; it is open gap **#3**.
 | Practice | six types, grading, gate, verdict with per-choice tags and time vs target, miss-reason chips, Known/Bury/Suspend/Exclude, flag, pause, skip, cross-out undo, session resume, seeded matching shuffle, quick lengths, filter sets/presets/folder chains/pool counts | cram UI, adaptive pick modes | tools menu, fullscreen, keyboard shortcuts, whole-note skins |
 | Timed test | setup, sections and range, blueprints, pass mark, section clock and navigation, flags, answers and confidence, resume, answered-only recording, score review with filters and details | — | CBT, report |
 | Review sidebar | whole-note due list from `note_review` notes, four orders and filters, upcoming window, per-note estimates and add/replace target, groups, grade/postpone/remove, the due-date calendar with month grid, day panel and month navigation, and the Pomodoro clock (also reachable from Today) | no card rows or card counts (no card model); no note viewer, so a row cannot open its note or start a note review | — |
-| Reference | formulas with subject/search filters, constants, the periodic table and element detail, and the unit-circle, trig-identity, codon and Punnett sheets — all local and searchable | unit converter, calculator, structures, matrix, graph, geometry, 3D, vector field, AP score/resources and the practice mini-reference | Reference batches 2–7 below |
+| Reference | formulas with subject/search filters, constants, the periodic table and element detail, the unit-circle, trig-identity, codon and Punnett sheets, the unit converter, the calculator, SMILES structures and the matrix calculator — all local | graph, geometry, 3D, vector field, AP score/resources and the practice mini-reference | Reference batches 4–7 below |
 | Insights / analytics | at-a-glance, weak spots, heatmap, Progress (momentum, mastery bands/trend/scope, per-band practice), Error log grouping, Concepts mastery by source note, confidence calibration and the 8-week retention trend | the study log is not repeated here, so there are no study-minute or goal tiles, no course or FRQ panels, no card counts; five tabs reduced to Overview, Progress, Error log and Concepts | knowledge-record index (needs a vault), course health panels, note embeds |
 | Study statistics | heatmap (dashboard) | — | 11 panels |
 | Study workspace | — | — | 21 tabs |
@@ -182,11 +186,7 @@ the screens that block daily use, then the large optional modules, then polish.
 | 18 | P1 | Today | Study reminder card + OS notification | Missing | `reminder.js`, `os-notifications.js` | later |
 | 19 | P1 | Today | Next class/exam and AP resource attach | Missing | `today-view.js`, `ap-resources.js` | later |
 | 20 | P1 | Today | Merged due queue across questions and cards, deferred-by-cap row | Partial — questions only | `due-queue.js:buildDueQueue` | later |
-| 21 | P1 | Reference | Unit converter | Missing — **Batch 2.** Pure local unit categories and factors, including the exact temperature offsets and result formatter; no vault or AI | `reference-data.js:500-760`, `reference-view.js:3076-3146` | next |
-| 22 | P1 | Reference | Calculator | Missing — **Batch 2.** The local basic/scientific evaluator and keypad, with the opt-in complex mode; no network, vault or AI | `calculator.js`, `reference-view.js:461-560` | later |
-| 23 | P1 | Reference | Structures (SMILES drawing) | Missing — **Batch 3.** The local SMILES parser and SVG renderer, with an editor surface; no external drawing service, vault or AI | `smiles.js`, `reference-view.js:2980-3020` | later |
-| 24 | P1 | Reference | Matrix calculator | Missing — **Batch 3.** Local matrix algebra (add, multiply, determinant, inverse, RREF, solve) and its editable grid; no vault or AI | `matrix.js`, `reference-view.js:561-699` | later |
-| 25 | P1 | Reference | Graph | Missing — **Batch 4.** The largest section: expression parser, viewport, polar/complex/parametric rows, data table and regression, images, folders, history, PNG/CSV/print export. All local; may take more than one turn | `reference-graph.js`, `reference-view.js:1020-2884` | later |
+| 25 | P1 | Reference | Graph | Missing — **Batch 4, next.** The largest section: expression parser, viewport, polar/complex/parametric rows, data table and regression, images, folders, history, PNG/CSV/print export. All local; may take more than one turn | `reference-graph.js`, `reference-view.js:1020-2884` | next |
 | 26 | P1 | Reference | Geometry | Missing — **Batch 5.** Local Euclidean point/object model, measurements, transforms and canvas; no vault or AI | `geometry.js`, `geometry-panel.js`, `reference-view.js:700-780` | later |
 | 27 | P1 | Reference | 3D graph | Missing — **Batch 5.** Local explicit/implicit surfaces, camera, curves and renderer; no vault or AI | `graph-3d.js`, `graph-3d-panel.js` | later |
 | 28 | P1 | Reference | Vector field | Missing — **Batch 5.** Local P/Q expression field, sampling and canvas renderer; no vault or AI | `vector-field.js`, `vector-panel.js` | later |
@@ -290,10 +290,11 @@ sidebar because it reads the card store; the app has no card model.
 ### Reference, Study, Assignments
 
 These are large but self-contained. Reference is now an ordered series: batch 1 shipped the
-catalog plus Formulas, Constants, Periodic table and Sheets; batch 2 is the unit converter and
-calculator; batch 3 structures and matrix; batch 4 the graph; batch 5 geometry, 3D and vector
-fields; batch 6 AP score and resources; batch 7 the practice mini-reference. Study workspace is 21
-independent tabs; Assignments is pure local arithmetic and the most portable once courses exist.
+catalog plus Formulas, Constants, Periodic table and Sheets; batch 2 added the unit converter and
+calculator; batch 3 added SMILES structures and the matrix calculator. Batch 4 is the graph, batch
+5 geometry, 3D and vector fields, batch 6 AP score and resources, and batch 7 the practice
+mini-reference. Study workspace is 21 independent tabs; Assignments is pure local arithmetic and
+the most portable once courses exist.
 
 ### Flashcards, Agent, Web browser
 
@@ -307,15 +308,16 @@ plugin's rendering; only its chrome needs parity.
 
 ## Verification
 
-- `gradle :app:testDebugUnitTest` — **226 tests, 0 failures** across twenty-six classes: parser, grading
+- `gradle :app:testDebugUnitTest` — **252 tests, 0 failures** across thirty classes: parser, grading
   (including the seeded shuffle against the plugin's own JS output), scheduler (including skip),
   queue/stats (including the daily cap and history-based heatmap), import, settings rules,
   quick-practice sessions, result detail, study statuses, miss reasons, export, filters, the timed
   test and its results, the review sidebar model and actions, the review calendar forecast and grid, and
   the first-run guide's visibility, state and example, the Insights progress and error-log model, the
-Pomodoro clock, the quick-add parser with both starter packs, and the What's New rule.
+Pomodoro clock, the quick-add parser with both starter packs, What's New, the Reference catalog,
+  and the Reference units, calculator (real and complex), matrix and SMILES ports.
 - `gradle :app:assembleDebug` — **BUILD SUCCESSFUL**, `app/build/outputs/apk/debug/app-debug.apk`
-  (version 0.17.0, 16 MB). No Room migration was needed this turn; the schema stays at v16
+  (version 0.18.0, 17 MB). No Room migration was needed this turn; the schema stays at v16
   with migrations 1→2, 2→3, 3→4, 4→5, 5→6, 6→7, 7→8, 8→9, 9→10, 10→11, 11→12, 12→13,
   13→14, 14→15 and 15→16.
 - `python3 tools/verify.py` — **ALL PASS** (file set, Kotlin brace/package sanity, Obsidian
@@ -325,8 +327,7 @@ Pomodoro clock, the quick-add parser with both starter packs, and the What's New
 
 ## Next batch (proposed)
 
-1. Reference batch 2: the unit converter and calculator (#21–#22).
-2. Reference batch 3: SMILES structures and the matrix calculator (#23–#24), then batch 4's graph
-   (#25) as its own multi-turn effort.
-3. Batches 5–7: geometry/3D/vector, AP score/resources, and the practice mini-reference (#26–#31).
+1. Reference batch 4: the graph (#25), the next open row. It is the largest section and may need
+   more than one turn; the graph batch was not started here.
+2. Batches 5–7: geometry/3D/vector, AP score/resources, and the practice mini-reference (#26–#31).
    The knowledge-record index (#10) stays blocked on a vault; Flashcards remain untouched.
