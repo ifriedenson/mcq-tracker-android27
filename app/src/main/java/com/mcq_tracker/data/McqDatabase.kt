@@ -6,8 +6,8 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [QuestionEntity::class, AttemptEntity::class, FilterPresetEntity::class],
-    version = 5,
+    entities = [QuestionEntity::class, AttemptEntity::class, FilterPresetEntity::class, TestBlueprintEntity::class],
+    version = 6,
     exportSchema = false
 )
 abstract class McqDatabase : RoomDatabase() {
@@ -50,6 +50,21 @@ abstract class McqDatabase : RoomDatabase() {
                         "`id` TEXT NOT NULL PRIMARY KEY, " +
                         "`name` TEXT NOT NULL, " +
                         "`sets` TEXT NOT NULL, " +
+                        "`mode` TEXT NOT NULL, " +
+                        "`createdAt` INTEGER NOT NULL)"
+                )
+            }
+        }
+
+        /** Saved timed-test blueprints, preserving all questions and tracking. */
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `test_blueprints` (" +
+                        "`name` TEXT NOT NULL PRIMARY KEY, " +
+                        "`sections` TEXT NOT NULL, " +
+                        "`fromQ` INTEGER NOT NULL, " +
+                        "`toQ` INTEGER NOT NULL, " +
                         "`mode` TEXT NOT NULL, " +
                         "`createdAt` INTEGER NOT NULL)"
                 )

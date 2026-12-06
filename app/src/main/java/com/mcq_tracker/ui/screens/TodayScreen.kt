@@ -44,7 +44,8 @@ fun TodayScreen(
     onImport: () -> Unit,
     onSettings: () -> Unit,
     onHidden: () -> Unit,
-    onFilters: () -> Unit
+    onFilters: () -> Unit,
+    onTimedTest: () -> Unit
 ) {
     val overall = state.overall
     Column(
@@ -151,6 +152,10 @@ fun TodayScreen(
                     modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
                 ) { Text("Review due only (${overall.due})") }
             }
+            OutlinedButton(
+                onClick = onTimedTest,
+                modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+            ) { Text("Timed test") }
             TextButton(onClick = onFilters, modifier = Modifier.fillMaxWidth()) {
                 Text("Filters and presets")
             }

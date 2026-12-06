@@ -52,4 +52,13 @@ interface QuestionDao {
 
     @Query("DELETE FROM filter_presets WHERE id = :id")
     suspend fun deletePreset(id: String)
+
+    @Query("SELECT * FROM test_blueprints ORDER BY createdAt")
+    fun observeBlueprints(): Flow<List<TestBlueprintEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertBlueprint(blueprint: TestBlueprintEntity)
+
+    @Query("DELETE FROM test_blueprints WHERE name NOT IN (SELECT name FROM test_blueprints ORDER BY createdAt DESC LIMIT 20)")
+    suspend fun trimBlueprints()
 }

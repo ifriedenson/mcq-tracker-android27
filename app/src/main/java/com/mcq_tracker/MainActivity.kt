@@ -25,10 +25,12 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.mcq_tracker.data.AppContainer
 import com.mcq_tracker.domain.SessionMode
+import com.mcq_tracker.ui.ExamViewModel
 import com.mcq_tracker.ui.FilterViewModel
 import com.mcq_tracker.ui.SessionViewModel
 import com.mcq_tracker.ui.TrackerViewModel
 import com.mcq_tracker.ui.screens.DashboardScreen
+import com.mcq_tracker.ui.screens.ExamScreen
 import com.mcq_tracker.ui.screens.ExportScreen
 import com.mcq_tracker.ui.screens.FilterScreen
 import com.mcq_tracker.ui.screens.HiddenItemsScreen
@@ -45,6 +47,7 @@ class MainActivity : ComponentActivity() {
         val settingsStore = AppContainer.settings(applicationContext)
         val sessionStore = AppContainer.session(applicationContext)
         val filterStore = AppContainer.filters(applicationContext)
+        val examStore = AppContainer.exam(applicationContext)
         setContent {
             McqTrackerTheme {
                 val trackerFactory = viewModelFactory {
@@ -56,13 +59,18 @@ class MainActivity : ComponentActivity() {
                 val filterFactory = viewModelFactory {
                     initializer { FilterViewModel(repo, filterStore) }
                 }
+                val examFactory = viewModelFactory {
+                    initializer { ExamViewModel(repo, settingsStore, filterStore, examStore) }
+                }
                 val tracker: TrackerViewModel = viewModel(factory = trackerFactory)
                 val session: SessionViewModel = viewModel(factory = sessionFactory)
                 val filterPicker: FilterViewModel = viewModel(factory = filterFactory)
+                val exam: ExamViewModel = viewModel(factory = examFactory)
                 val trackerState by tracker.state.collectAsState()
                 val imports by tracker.imports.collectAsState()
                 val sessionState by session.state.collectAsState()
                 val filterState by filterPicker.state.collectAsState()
+                val examState by exam.state.collectAsState()
                 val settings by settingsStore.settings.collectAsState()
 
                 val nav = rememberNavController()
@@ -105,7 +113,8 @@ class MainActivity : ComponentActivity() {
                                 onImport = { nav.navigate("import") { launchSingleTop = true } },
                                 onSettings = { nav.navigate("settings") { launchSingleTop = true } },
                                 onHidden = { nav.navigate("hidden") { launchSingleTop = true } },
-                                onFilters = { nav.navigate("filters") { launchSingleTop = true } }
+                                onFilters = { nav.navigate("filters") { launchSingleTop = true } },
+                                onTimedTest = { nav.navigate("test") { launchSingleTop = true } }
                             )
                         }
                         composable("practice") {
@@ -123,7 +132,8 @@ class MainActivity : ComponentActivity() {
                                 onPause = session::togglePause,
                                 onExit = session::exit,
                                 onImport = { nav.navigate("import") { launchSingleTop = true } },
-                                onFilters = { nav.navigate("filters") { launchSingleTop = true } }
+                                onFilters = { nav.navigate("filters") { launchSingleTop = true } },
+                                onTimedTest = { nav.navigate("test") { launchSingleTop = true } }
                             )
                         }
                         composable("dashboard") {
@@ -162,6 +172,27 @@ class MainActivity : ComponentActivity() {
                                     session.startFiltered(mode, 20, null, sets)
                                     nav.navigate("practice") { launchSingleTop = true }
                                 },
+                                onBack = { nav.popBackStack() }
+                            )
+                        }
+                        composable("test") {
+                            ExamScreen(
+                                state = examState,
+                                questions = trackerState.questions,
+                                filters = filterState.sets,
+                                today = trackerState.today,
+                                confidenceLabels = settings.labels,
+                                onStart = exam::start,
+                                onSaveBlueprint = exam::saveBlueprint,
+                                onGo = exam::go,
+                                onSelect = exam::select,
+                                onConfidence = exam::setConfidence,
+                                onFlag = exam::toggleFlag,
+                                onNextSection = exam::nextSection,
+                                onRequestFinish = exam::requestFinish,
+                                onConfirmFinish = exam::confirmFinish,
+                                onCancelFinish = exam::cancelFinish,
+                                onNewTest = exam::newTest,
                                 onBack = { nav.popBackStack() }
                             )
                         }

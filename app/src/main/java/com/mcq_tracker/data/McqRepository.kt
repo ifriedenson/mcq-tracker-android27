@@ -40,6 +40,13 @@ class McqRepository(private val dao: QuestionDao) {
 
     suspend fun deletePreset(id: String) = dao.deletePreset(id)
 
+    fun observeBlueprints(): Flow<List<TestBlueprintEntity>> = dao.observeBlueprints()
+
+    suspend fun upsertBlueprint(blueprint: TestBlueprintEntity) {
+        dao.upsertBlueprint(blueprint)
+        dao.trimBlueprints()
+    }
+
     suspend fun importNotes(entries: List<NoteImporter.Entry>): ImportSummary {
         val parsed = NoteImporter.import(entries)
         var imported = 0

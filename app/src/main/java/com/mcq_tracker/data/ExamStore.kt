@@ -1,0 +1,51 @@
+package com.mcq_tracker.data
+
+import android.content.Context
+import com.mcq_tracker.domain.Exam
+import com.mcq_tracker.domain.ExamSetup
+import com.mcq_tracker.domain.SessionMode
+
+/** Defaults and the in-progress timed test, kept out of the database. */
+class ExamStore(context: Context) {
+    private val prefs = context.applicationContext.getSharedPreferences("mcq-exam", Context.MODE_PRIVATE)
+
+    fun setup(): ExamSetup {
+        val saved = Exam.decodeSections(prefs.getString(KEY_SECTIONS, null))
+        val mode = runCatching {
+            SessionMode.valueOf(prefs.getString(KEY_MODE, SessionMode.MIXED.name).orEmpty())
+        }.getOrDefault(SessionMode.MIXED)
+        return ExamSetup(
+            sections = saved.ifEmpty { ExamSetup().sections },
+            from = prefs.getInt(KEY_FROM, 1).coerceAtLeast(1),
+            to = prefs.getInt(KEY_TO, 0).coerceAtLeast(0),
+            mode = mode
+        )
+    }
+
+    fun saveSetup(setup: ExamSetup) {
+        prefs.edit()
+            .putString(KEY_SECTIONS, Exam.encodeSections(setup.sections))
+            .putInt(KEY_FROM, setup.from.coerceAtLeast(1))
+            .putInt(KEY_TO, setup.to.coerceAtLeast(0))
+            .putString(KEY_MODE, setup.mode.name)
+            .apply()
+    }
+
+    fun loadPacked(): String? = prefs.getString(KEY_PACKED, null)
+
+    fun savePacked(raw: String) {
+        prefs.edit().putString(KEY_PACKED, raw).commit()
+    }
+
+    fun clearPacked() {
+        prefs.edit().remove(KEY_PACKED).commit()
+    }
+
+    private companion object {
+        const val KEY_SECTIONS = "sections"
+        const val KEY_FROM = "from"
+        const val KEY_TO = "to"
+        const val KEY_MODE = "mode"
+        const val KEY_PACKED = "packed"
+    }
+}
