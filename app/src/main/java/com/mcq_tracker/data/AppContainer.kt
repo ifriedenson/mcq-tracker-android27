@@ -22,7 +22,7 @@ object AppContainer {
                     McqDatabase::class.java,
                     "mcq-tracker.db"
                 )
-                    .addMigrations(McqDatabase.MIGRATION_1_2)
+                    .addMigrations(McqDatabase.MIGRATION_1_2, McqDatabase.MIGRATION_2_3)
                     .build()
                     .questionDao()
             ).also { repository = it }

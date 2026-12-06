@@ -7,7 +7,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [QuestionEntity::class, AttemptEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class McqDatabase : RoomDatabase() {
@@ -20,6 +20,16 @@ abstract class McqDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE questions ADD COLUMN targetSeconds INTEGER NOT NULL DEFAULT 0")
                 db.execSQL("ALTER TABLE questions ADD COLUMN skipCount INTEGER NOT NULL DEFAULT 0")
                 db.execSQL("ALTER TABLE questions ADD COLUMN lastSkipped TEXT")
+            }
+        }
+
+        /** Adds the study-status dates and snooze length, preserving all tracking. */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE questions ADD COLUMN knownDays INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE questions ADD COLUMN excludedOn TEXT")
+                db.execSQL("ALTER TABLE questions ADD COLUMN excludedReason TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE questions ADD COLUMN suspendedOn TEXT")
             }
         }
     }

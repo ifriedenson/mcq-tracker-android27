@@ -4,7 +4,7 @@ A local-first Android port of the [mcq-tracker Obsidian plugin](https://github.c
 Questions are Markdown notes in the plugin's format; the app reads them, practises them with the
 plugin's grading and spaced-review rules, and keeps every attempt in a local database.
 
-**Version:** 0.2.0 (versionCode 2).
+**Version:** 0.3.0 (versionCode 3).
 
 **Parity status:** see [`docs/parity-gaps.md`](parity-gaps.md). The core loop (parse → grade →
 schedule → import) and the practice settings are equivalent and tested; the plugin's larger modules
@@ -17,11 +17,14 @@ are inventoried there surface by surface, worst-first.
 - **Practice** with all six question types (MCQ, select-all, True/False, written/numeric, matching,
   self-graded), the answer-and-confidence gate, skip, cross-out with undo, the per-choice result
   review (your answer / correct answer, both select-all sets, matching rows, time vs target),
-  flag, pause and a session that resumes after a restart.
+  miss-reason tags, Known/Bury/Suspend/Exclude from the question or the result, flag, pause and a
+  session that resumes after a restart.
 - **Quick Practice** by time (2/5/10 minutes) or count (5/10/20), starting from the due pool when
   anything is due and from everything available otherwise, with matching options shuffled stably.
 - **Settings** for the review ladder, three confidence labels, the due-queue daily cap and the
   default time target — persisted and read by every session; a note's own `target_seconds` wins.
+- **Hidden items** manager: Excluded, Suspended, Buried and Known groups, search, course filter,
+  per-item summary and Restore; Today reports how many are hidden.
 - **Stats** with accuracy, attempts, due, readiness, skill weak spots and a twelve-week heatmap.
 - The plugin's ladder scheduling (1-3-7-21-60; guess 2 days; miss tomorrow), select-all set
   grading, numeric tolerances/units, `stimulus_id` borrowing and the note answer-key formats.
@@ -80,9 +83,9 @@ mirrors, preview tokens).
 
 ## Verified on this VM (2026-12-06)
 
-- `gradle :app:testDebugUnitTest` → 68 tests, 0 failures.
+- `gradle :app:testDebugUnitTest` → 85 tests, 0 failures.
 - `gradle :app:assembleDebug` → BUILD SUCCESSFUL, `app/build/outputs/apk/debug/app-debug.apk`
-  (version 0.2.0, 16 MB).
+  (version 0.3.0, 16 MB).
 - `python3 tools/verify.py` → ALL PASS.
 - **Not verified:** no emulator was started here, so the APK has not been launched and the Compose
   screens have not been inspected on a device.
@@ -95,8 +98,8 @@ Build memory: 4 GB VM, no swap. `gradle.properties` caps Gradle at 1280 MB, the 
 - `parser/` — YAML frontmatter subset, section/choice/pair extraction, the plugin's answer-key
   readers and mode inference (pure Kotlin).
 - `domain/` — grading (`NumericGrading`, `AnswerTypes`, `Matching`), `Scheduler`, `QuestionQueue`,
-  `Stats`, history encoding. Pure and unit-tested.
-- `data/` — Room `questions` + `attempts` (schema v2, with a 1→2 migration), `McqRepository`
+  `StudyStatus`, `MissReasons`, `Stats`, history encoding. Pure and unit-tested.
+- `data/` — Room `questions` + `attempts` (schema v3, with 1→2 and 2→3 migrations), `McqRepository`
   (import preserves tracking; submit writes the attempt and the new schedule; skip logs without
   counting an attempt), `SettingsStore`/`SessionStore`, `AppContainer`.
 - `importer/` — note → question rules, plus Android folder/file/asset readers.

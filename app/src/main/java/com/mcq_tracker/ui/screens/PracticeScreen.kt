@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -49,11 +50,13 @@ import androidx.compose.ui.unit.dp
 import com.mcq_tracker.domain.AnswerTypes
 import com.mcq_tracker.domain.GradedAnswer
 import com.mcq_tracker.domain.Matching
+import com.mcq_tracker.domain.MissReasons
 import com.mcq_tracker.domain.QuestionMode
 import com.mcq_tracker.domain.QuickPractice
 import com.mcq_tracker.domain.ResultDetail
 import com.mcq_tracker.domain.ResultDetails
 import com.mcq_tracker.domain.SessionMode
+import com.mcq_tracker.domain.StudyStatus
 import com.mcq_tracker.ui.SessionState
 import com.mcq_tracker.ui.components.ConfidenceRow
 import com.mcq_tracker.ui.components.SectionCard
@@ -74,6 +77,8 @@ fun PracticeScreen(
     onSelfGrade: (Boolean) -> Unit,
     onNext: () -> Unit,
     onSkip: () -> Unit,
+    onSetStatus: (String) -> Unit,
+    onTagMiss: (String) -> Unit,
     onFlag: () -> Unit,
     onPause: () -> Unit,
     onExit: () -> Unit,
@@ -89,6 +94,8 @@ fun PracticeScreen(
             onSelfGrade = onSelfGrade,
             onNext = onNext,
             onSkip = onSkip,
+            onSetStatus = onSetStatus,
+            onTagMiss = onTagMiss,
             onFlag = onFlag,
             onPause = onPause,
             onExit = onExit
@@ -248,11 +255,15 @@ private fun ActivePanel(
     onSelfGrade: (Boolean) -> Unit,
     onNext: () -> Unit,
     onSkip: () -> Unit,
+    onSetStatus: (String) -> Unit,
+    onTagMiss: (String) -> Unit,
     onFlag: () -> Unit,
     onPause: () -> Unit,
     onExit: () -> Unit
 ) {
     val q = state.current ?: return
+    var confirmExclude by remember(q.id) { mutableStateOf(false) }
+    var showSetAside by remember(q.id) { mutableStateOf(false) }
     var picked by remember(q.id) { mutableStateOf(emptySet<String>()) }
     var typed by remember(q.id) { mutableStateOf("") }
     var picks by remember(q.id) { mutableStateOf(emptyMap<Int, Int>()) }
@@ -494,6 +505,15 @@ private fun ActivePanel(
                     onSelect = { confidence = it }
                 )
 
+                if (!submitted) {
+                    TextButton(onClick = { showSetAside = !showSetAside }) {
+                        Text(if (showSetAside) "Hide set-aside actions" else "Set aside…")
+                    }
+                    if (showSetAside) {
+                        SetAsideCard(onSetStatus) { confirmExclude = true }
+                    }
+                }
+
                 state.verdict?.let { verdict ->
                     val detail = ResultDetails.of(
                         question = q,
@@ -503,6 +523,29 @@ private fun ActivePanel(
                         targetSeconds = target
                     )
                     VerdictCard(verdict, detail, q.explanation, state.nextReview)
+                    if (!verdict.correct) {
+                        SectionCard("Why did you miss it?") {
+                            MissReasons.forQuestion(q).chunked(2).forEach { pair ->
+                                Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
+                                    pair.forEach { reason ->
+                                        FilterChip(
+                                            selected = q.lastErrorType == reason,
+                                            onClick = { onTagMiss(reason) },
+                                            label = {
+                                                Text(
+                                                    reason,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    SetAsideCard(onSetStatus) { confirmExclude = true }
                 }
                 if (state.awaitingSelfGrade) {
                     SectionCard("No answer key") {
@@ -544,6 +587,48 @@ private fun ActivePanel(
                     modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
                 ) { Text(if (state.index + 1 >= state.total) "Finish" else "Next question") }
             }
+        }
+    }
+
+    if (confirmExclude) {
+        AlertDialog(
+            onDismissRequest = { confirmExclude = false },
+            title = { Text("Exclude this item?") },
+            text = {
+                Text(
+                    "It will be skipped by practice and the due queue. The item stays in the app, and you can restore it from Hidden items."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmExclude = false
+                    onSetStatus("excluded")
+                }) { Text("Exclude") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmExclude = false }) { Text("Cancel") }
+            }
+        )
+    }
+}
+
+@Composable
+private fun SetAsideCard(onSetStatus: (String) -> Unit, onExclude: () -> Unit) {
+    SectionCard("Set aside") {
+        Text(
+            "Hide this question from practice. Counters and history are unchanged.",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.outline
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
+            OutlinedButton(onClick = { onSetStatus("known") }) {
+                Text("Known ${StudyStatus.DEFAULT_KNOWN_DAYS}d")
+            }
+            OutlinedButton(onClick = { onSetStatus("buried") }) { Text("Bury") }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
+            OutlinedButton(onClick = { onSetStatus("suspended") }) { Text("Suspend") }
+            OutlinedButton(onClick = onExclude) { Text("Exclude") }
         }
     }
 }

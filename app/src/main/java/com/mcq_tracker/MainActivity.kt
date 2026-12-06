@@ -28,6 +28,7 @@ import com.mcq_tracker.domain.SessionMode
 import com.mcq_tracker.ui.SessionViewModel
 import com.mcq_tracker.ui.TrackerViewModel
 import com.mcq_tracker.ui.screens.DashboardScreen
+import com.mcq_tracker.ui.screens.HiddenItemsScreen
 import com.mcq_tracker.ui.screens.ImportScreen
 import com.mcq_tracker.ui.screens.PracticeScreen
 import com.mcq_tracker.ui.screens.SettingsScreen
@@ -93,7 +94,8 @@ class MainActivity : ComponentActivity() {
                                 onStart = startSession,
                                 onQuickStart = startQuick,
                                 onImport = { nav.navigate("import") { launchSingleTop = true } },
-                                onSettings = { nav.navigate("settings") { launchSingleTop = true } }
+                                onSettings = { nav.navigate("settings") { launchSingleTop = true } },
+                                onHidden = { nav.navigate("hidden") { launchSingleTop = true } }
                             )
                         }
                         composable("practice") {
@@ -105,6 +107,8 @@ class MainActivity : ComponentActivity() {
                                 onSelfGrade = session::selfGrade,
                                 onNext = session::next,
                                 onSkip = session::skip,
+                                onSetStatus = session::setStudyStatus,
+                                onTagMiss = session::tagMiss,
                                 onFlag = session::toggleFlag,
                                 onPause = session::togglePause,
                                 onExit = session::exit,
@@ -127,6 +131,13 @@ class MainActivity : ComponentActivity() {
                                 onDocuments = tracker::importDocuments,
                                 onSamples = tracker::importSamples,
                                 onText = tracker::importText
+                            )
+                        }
+                        composable("hidden") {
+                            HiddenItemsScreen(
+                                items = trackerState.hidden,
+                                onRestore = { id -> tracker.setStatus(id, "active") },
+                                onBack = { nav.popBackStack() }
                             )
                         }
                         composable("settings") {

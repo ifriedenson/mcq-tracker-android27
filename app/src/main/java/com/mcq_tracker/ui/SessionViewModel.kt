@@ -280,6 +280,40 @@ class SessionViewModel(
         )
     }
 
+    /**
+     * Known / Bury / Suspend / Exclude the current question, then move on, as
+     * `setCurrentStudyStatus` does (`practice-view.js:520-541`). Counters and
+     * history are untouched; the queue hides the item from here on.
+     */
+    fun setStudyStatus(status: String) {
+        val current = _state.value
+        val q = current.current ?: return
+        viewModelScope.launch {
+            val updated = repo.setStudyStatus(q, status, LocalDate.now())
+            val questions = _state.value.questions.map { if (it.id == updated.id) updated else it }
+            advance(questions)
+        }
+    }
+
+    /**
+     * A miss-reason chip: the same reason tapped again clears the tag, as the
+     * plugin's chips do (`practice-view.js:3365-3390`). Misses only.
+     */
+    fun tagMiss(type: String) {
+        val current = _state.value
+        val question = current.current ?: return
+        val verdict = current.verdict ?: return
+        if (verdict.correct) return
+        val next = if (question.lastErrorType == type) "" else type
+        viewModelScope.launch {
+            val updated = repo.tagMiss(question, next)
+            _state.value = _state.value.copy(
+                current = updated,
+                questions = _state.value.questions.map { if (it.id == updated.id) updated else it }
+            )
+        }
+    }
+
     /** A deliberate "don't know": counters stay, the skip is logged, review moves. */
     fun skip() {
         val current = _state.value

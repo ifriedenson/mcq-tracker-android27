@@ -59,7 +59,11 @@ data class QuestionEntity(
     val flagged: Boolean = false,
     val needsFixing: Boolean = false,
     val studyStatus: String = "active", // active|known|buried|suspended|excluded
+    val knownDays: Int = 0,
     val knownUntil: String? = null,
+    val excludedOn: String? = null,
+    val excludedReason: String = "",
+    val suspendedOn: String? = null,
     val buriedUntil: String? = null,
     val historyJson: String = "", // one pipe row per attempt, newline separated
     val firstAttempted: String? = null,

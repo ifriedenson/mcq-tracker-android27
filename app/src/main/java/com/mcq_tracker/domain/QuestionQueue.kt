@@ -20,15 +20,8 @@ enum class SessionMode {
  * buried status that has expired becomes active again.
  */
 object QuestionQueue {
-    fun effectiveStatus(question: QuestionEntity, today: String): String {
-        val status = question.studyStatus.trim().lowercase()
-        return when (status) {
-            "excluded", "suspended" -> status
-            "buried" -> if (!question.buriedUntil.isNullOrBlank() && question.buriedUntil > today) "buried" else "active"
-            "known" -> if (!question.knownUntil.isNullOrBlank() && question.knownUntil > today) "known" else "active"
-            else -> "active"
-        }
-    }
+    fun effectiveStatus(question: QuestionEntity, today: String): String =
+        StudyStatus.effective(question, today)
 
     fun isStudyable(question: QuestionEntity, today: String): Boolean =
         effectiveStatus(question, today) == "active"

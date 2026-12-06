@@ -42,7 +42,8 @@ fun TodayScreen(
     onStart: (SessionMode, Int, Int?, String?) -> Unit,
     onQuickStart: (Int?, Int?) -> Unit,
     onImport: () -> Unit,
-    onSettings: () -> Unit
+    onSettings: () -> Unit,
+    onHidden: () -> Unit
 ) {
     val overall = state.overall
     Column(
@@ -59,6 +60,10 @@ fun TodayScreen(
             IconButton(onClick = onSettings) {
                 Icon(Icons.Outlined.Settings, contentDescription = "Settings")
             }
+        }
+
+        if (state.hiddenCount > 0) {
+            TextButton(onClick = onHidden) { Text("Hidden items (${state.hiddenCount})") }
         }
 
         if (state.loading) {
@@ -119,19 +124,32 @@ fun TodayScreen(
             }
         }
 
-        Button(
-            onClick = { onQuickStart(5, null) },
-            modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-        ) { Text("Start 5 minutes") }
-        OutlinedButton(
-            onClick = { onStart(SessionMode.MIXED, 10, null, null) },
-            modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-        ) { Text("Start mixed review") }
-        if (overall.due > 0) {
-            OutlinedButton(
-                onClick = { onStart(SessionMode.DUE, 50, null, null) },
+        if (state.allHidden) {
+            SectionCard("All questions are hidden") {
+                Text(
+                    "Hidden items are not in the practice queue. Restore them whenever you want them back.",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Button(
+                    onClick = onHidden,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+                ) { Text("Manage hidden items") }
+            }
+        } else {
+            Button(
+                onClick = { onQuickStart(5, null) },
                 modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-            ) { Text("Review due only (${overall.due})") }
+            ) { Text("Start 5 minutes") }
+            OutlinedButton(
+                onClick = { onStart(SessionMode.MIXED, 10, null, null) },
+                modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+            ) { Text("Start mixed review") }
+            if (overall.due > 0) {
+                OutlinedButton(
+                    onClick = { onStart(SessionMode.DUE, 50, null, null) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+                ) { Text("Review due only (${overall.due})") }
+            }
         }
 
         state.weakest?.let { weakest ->

@@ -12,6 +12,7 @@ import com.mcq_tracker.domain.HeatWeek
 import com.mcq_tracker.domain.OverallStats
 import com.mcq_tracker.domain.SkillRow
 import com.mcq_tracker.domain.Stats
+import com.mcq_tracker.domain.StudyStatus
 import com.mcq_tracker.importer.AndroidNotes
 import com.mcq_tracker.importer.NoteImporter
 import kotlinx.coroutines.Dispatchers
@@ -25,6 +26,16 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
+data class HiddenItem(
+    val id: String,
+    val title: String,
+    val meta: String,
+    val course: String,
+    val type: String,
+    val status: String,
+    val summary: String
+)
+
 data class TrackerState(
     val loading: Boolean = true,
     val today: String = LocalDate.now().toString(),
@@ -32,8 +43,12 @@ data class TrackerState(
     val overall: OverallStats = OverallStats(0, 0, 0, 0, 0, 0, null, 0),
     val skills: List<SkillRow> = emptyList(),
     val weakest: SkillRow? = null,
-    val heatmap: List<HeatWeek> = emptyList()
-)
+    val heatmap: List<HeatWeek> = emptyList(),
+    val hidden: List<HiddenItem> = emptyList()
+) {
+    val hiddenCount: Int get() = hidden.size
+    val allHidden: Boolean get() = questions.isNotEmpty() && hidden.size == questions.size
+}
 
 data class ImportUi(
     val running: Boolean = false,
@@ -52,16 +67,42 @@ class TrackerViewModel(
     val state: StateFlow<TrackerState> =
         combine(repo.observeQuestions(), settingsStore.settings) { questions, settings ->
             val today = LocalDate.now()
+            val todayText = today.toString()
+            val hidden = questions.mapNotNull { q ->
+                val status = StudyStatus.effective(q, todayText)
+                if (status == "active") null else HiddenItem(
+                    id = q.id,
+                    title = q.officialId.ifBlank { q.id },
+                    meta = listOf(q.course, q.skill).filter { it.isNotBlank() }.joinToString(" · "),
+                    course = q.course,
+                    type = "Question",
+                    status = status,
+                    summary = StudyStatus.summary(q, todayText)
+                )
+            }.sortedWith(
+                compareBy<HiddenItem> {
+                    StudyStatus.HIDDEN_ORDER.indexOf(it.status).let { at -> if (at < 0) 9 else at }
+                }.thenBy { it.title.lowercase() }
+            )
             TrackerState(
                 loading = false,
-                today = today.toString(),
+                today = todayText,
                 questions = questions,
-                overall = Stats.overall(questions, today.toString(), dailyCap = settings.dailyCap),
+                overall = Stats.overall(questions, todayText, dailyCap = settings.dailyCap),
                 skills = Stats.skills(questions),
                 weakest = Stats.weakest(questions),
-                heatmap = Stats.heatmap(questions, today)
+                heatmap = Stats.heatmap(questions, today),
+                hidden = hidden
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TrackerState())
+
+    /** Known / Bury / Suspend / Exclude / Restore from the hidden-items manager. */
+    fun setStatus(id: String, status: String) {
+        viewModelScope.launch {
+            val question = repo.byId(id) ?: return@launch
+            repo.setStudyStatus(question, status, LocalDate.now())
+        }
+    }
 
     fun importTree(uri: Uri) = importWith { AndroidNotes.fromTree(context, uri) }
 

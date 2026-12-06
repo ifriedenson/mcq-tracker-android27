@@ -1,8 +1,11 @@
 package com.mcq_tracker.data
 
+import com.mcq_tracker.domain.MissReasons
 import com.mcq_tracker.domain.Scheduler
+import com.mcq_tracker.domain.StudyStatus
 import com.mcq_tracker.importer.NoteImporter
 import kotlinx.coroutines.flow.Flow
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 /** What one import changed, in the words the import screen shows. */
@@ -56,7 +59,11 @@ class McqRepository(private val dao: QuestionDao) {
                     flagged = existing.flagged,
                     needsFixing = existing.needsFixing,
                     studyStatus = existing.studyStatus,
+                    knownDays = existing.knownDays,
                     knownUntil = existing.knownUntil,
+                    excludedOn = existing.excludedOn,
+                    excludedReason = existing.excludedReason,
+                    suspendedOn = existing.suspendedOn,
                     buriedUntil = existing.buriedUntil,
                     historyJson = existing.historyJson,
                     firstAttempted = existing.firstAttempted,
@@ -112,5 +119,32 @@ class McqRepository(private val dao: QuestionDao) {
 
     suspend fun setFlagged(id: String, flagged: Boolean) {
         dao.setFlagged(id, flagged, System.currentTimeMillis())
+    }
+
+    /** Tags the latest attempt with a miss reason; an empty type clears it. */
+    suspend fun tagMiss(question: QuestionEntity, type: String): QuestionEntity {
+        val updated = question.copy(
+            lastErrorType = type,
+            historyJson = MissReasons.tag(question.historyJson, "", type),
+            updatedAt = System.currentTimeMillis()
+        )
+        dao.upsert(updated)
+        return updated
+    }
+
+    /**
+     * Known / Bury / Suspend / Exclude / Restore. A status change is a queue
+     * control, not an attempt: counters and history are untouched.
+     */
+    suspend fun setStudyStatus(
+        question: QuestionEntity,
+        status: String,
+        today: LocalDate = LocalDate.now(),
+        days: Int = StudyStatus.DEFAULT_KNOWN_DAYS,
+        reason: String = "manual"
+    ): QuestionEntity {
+        val updated = StudyStatus.set(question, status, today, days, reason)
+        dao.upsert(updated)
+        return updated
     }
 }
