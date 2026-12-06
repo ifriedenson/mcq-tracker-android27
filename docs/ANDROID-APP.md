@@ -4,7 +4,7 @@ A local-first Android port of the [mcq-tracker Obsidian plugin](https://github.c
 Questions are Markdown notes in the plugin's format; the app reads them, practises them with the
 plugin's grading and spaced-review rules, and keeps every attempt in a local database.
 
-**Version:** 0.27.0 (versionCode 27).
+**Version:** 0.28.0 (versionCode 28).
 
 **Parity status:** see [`docs/parity-gaps.md`](parity-gaps.md). The core loop (parse → grade →
 schedule → import) and the practice settings are equivalent and tested; the plugin's larger modules
@@ -19,6 +19,13 @@ are inventoried there surface by surface, worst-first.
   `Q:` blocks, writes one note per block and numbers repeated titles. A read-only scan reports
   imported notes with broken properties; it never repairs or deletes one.
 - **Today** with live due/new/total counts, readiness, accuracy and the weakest skill.
+- **Study reminder** on Today, using the plugin's exact words and order: due questions, then new
+  questions, then the daily quiz, only after the configured hour and until Dismiss today. The
+  operating-system switch is separate and off by default; Android gets a `Study reminder`
+  notification channel, a daily alarm at the next `HH:00` and a boot/update/clock-change receiver
+  that re-arms it. Android 13 asks for notification permission only from the opt-in switch or
+  Request permission. The alarm is inexact, so Doze may deliver after the hour; the in-app card
+  keeps working when notifications are blocked.
 - **Practice** with all six question types (MCQ, select-all, True/False, written/numeric, matching,
   self-graded), the answer-and-confidence gate, skip, cross-out with undo, the per-choice result
   review (your answer / correct answer, both select-all sets, matching rows, time vs target),
@@ -33,8 +40,9 @@ are inventoried there surface by surface, worst-first.
   above degree 12 are refused instead of guessed.
 - **Quick Practice** by time (2/5/10 minutes) or count (5/10/20), starting from the due pool when
   anything is due and from everything available otherwise, with matching options shuffled stably.
-- **Settings** for the review ladder, three confidence labels, the due-queue daily cap and the
-  default time target — persisted and read by every session; a note's own `target_seconds` wins.
+- **Settings** for the review ladder, three confidence labels, the due-queue daily cap, the
+  default time target and the reminder's on/off, hour, dismissal and Android-notification switch —
+  persisted and read by every session; a note's own `target_seconds` wins.
 - **Hidden items** manager: Excluded, Suspended, Buried and Known groups, search, course filter,
   per-item summary and Restore; Today reports how many are hidden.
 - **Export** from Stats: results CSV (28 columns), attempt-history CSV (12 columns), an answer-free
@@ -141,12 +149,14 @@ mirrors, preview tokens).
 
 ## Verified on this VM (2026-12-06)
 
-- `gradle :app:testDebugUnitTest` → 399 tests, 0 failures (43 classes).
+- `gradle :app:testDebugUnitTest` → 419 tests, 0 failures (46 classes).
 - `gradle :app:assembleDebug` → BUILD SUCCESSFUL, `app/build/outputs/apk/debug/app-debug.apk`
-  (version 0.27.0, 17.8 MB).
+  (version 0.28.0, 18.4 MB).
 - `python3 tools/verify.py` → ALL PASS.
 - **Not verified:** no emulator was started here, so the APK has not been launched and the Compose
-  screens have not been inspected on a device.
+  screens have not been inspected on a device. Notification permission, channel delivery, Doze and
+  inexact-alarm timing, alarm re-arming after a reboot and the Today/Settings reminder UI were not
+  run; they are compiled and their pure decision logic is unit-tested.
 
 Build memory: 4 GB VM, no swap. `gradle.properties` caps Gradle at 1280 MB, the Kotlin daemon at
 1024 MB, disables parallel execution and limits workers to 2. Do not raise these on this host.
@@ -166,11 +176,16 @@ Build memory: 4 GB VM, no swap. `gradle.properties` caps Gradle at 1280 MB, the 
   adds the daily quiz ledger, 15→16 adds the study log and the one active focus session, 16→17
   adds the one Reference graph's folders, image calibration and bounded history, 17→18 adds the
   geometry, 3D and vector-field workspaces, and 18→19 adds the six adaptive-facet columns to
-  `questions`; 0.23.0 through 0.26.0 add no schema change, while 0.27.0 adds this migration), `McqRepository`,
+  `questions`; 0.23.0 through 0.26.0 add no schema change, 0.27.0 adds this migration, and 0.28.0
+  keeps v19: the reminder lives in `mcq-settings` and the attendance/preset ports are pure models), `McqRepository`,
   `SettingsStore`, `FilterStore`, `ExamStore`, `ReviewStore`, `CalendarStore`, `PomodoroStore`,
   `ReferenceGraphStore`, `ReferenceStudioStore`
   (import preserves tracking; submit writes the attempt and the new schedule; skip logs without
   counting an attempt), `SettingsStore`/`SessionStore`, `AppContainer`.
+- `reminder/` — `ReminderNotifications` (channel and post), `ReminderScheduler` (AlarmManager),
+  `ReminderNotifier` (the one locked delivery decision) and the alarm/boot receivers. `domain/Reminder.kt`
+  is the plugin's pure state machine; `domain/Attendance.kt` and `domain/ModulePresets.kt` port the
+  attendance rule and the seven preset records without inventing a UI for the missing modules.
 - `domain/ImportHealth.kt` — the read-only broken-row scan: the plugin's `No question ID`,
   `No answer` and `No answer choices` checks, matching-pair handling, and a count of notes with no
   stamped source. It never edits or deletes a row.

@@ -14,6 +14,7 @@ import com.mcq_tracker.domain.FocusTimer
 import com.mcq_tracker.domain.HeatWeek
 import com.mcq_tracker.domain.ImportHealth
 import com.mcq_tracker.domain.OverallStats
+import com.mcq_tracker.domain.Reminder
 import com.mcq_tracker.domain.SkillRow
 import com.mcq_tracker.domain.Stats
 import com.mcq_tracker.domain.StudyLog
@@ -23,6 +24,7 @@ import com.mcq_tracker.importer.ImportPreflight
 import com.mcq_tracker.importer.NoteImporter
 import com.mcq_tracker.importer.QuickAdd
 import com.mcq_tracker.importer.StarterPacks
+import com.mcq_tracker.reminder.ReminderNotifier
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -59,6 +61,8 @@ data class TrackerState(
     val study: StudyLog.Summary = StudyLog.summary(emptyList(), LocalDate.now().toString(), StudyLog.DEFAULT_GOAL_MINUTES),
     val focus: FocusTimer.State? = null,
     val lastCourse: String = "",
+    val reminder: Reminder.Model = Reminder.Model(),
+    val reminderCounts: Reminder.Counts = Reminder.Counts(),
     val hidden: List<HiddenItem> = emptyList()
 ) {
     val hiddenCount: Int get() = hidden.size
@@ -112,6 +116,7 @@ class TrackerViewModel(
                     StudyStatus.HIDDEN_ORDER.indexOf(it.status).let { at -> if (at < 0) 9 else at }
                 }.thenBy { it.title.lowercase() }
             )
+            val dailyStatus = DailyQuiz.status(daily, todayText)
             TrackerState(
                 loading = false,
                 today = todayText,
@@ -123,10 +128,12 @@ class TrackerViewModel(
                 calibration = Analytics.calibration(questions, settings.labels),
                 retention = Analytics.retention(questions, todayText),
                 daily = daily,
-                dailyStatus = DailyQuiz.status(daily, todayText),
+                dailyStatus = dailyStatus,
                 study = StudyLog.summary(sessions, todayText, settings.dailyGoalMinutes),
                 focus = focus,
                 lastCourse = settings.lastCourse,
+                reminder = settings.reminder,
+                reminderCounts = Reminder.counts(questions, daily, todayText),
                 hidden = hidden
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TrackerState())
@@ -220,6 +227,26 @@ class TrackerViewModel(
 
     fun clearFocusNotice() {
         _focusNotice.value = null
+    }
+
+    fun setReminderEnabled(enabled: Boolean) = updateReminder { it.copy(enabled = enabled) }
+
+    fun setReminderHour(hour: Int) = updateReminder { it.copy(hour = hour.coerceIn(0, 23)) }
+
+    fun setReminderOsNotifications(enabled: Boolean) = updateReminder { it.copy(osNotifications = enabled) }
+
+    fun dismissReminder() = updateReminder { Reminder.dismiss(it) }
+
+    private fun updateReminder(transform: (Reminder.Model) -> Reminder.Model) {
+        viewModelScope.launch {
+            val current = settingsStore.settings.value
+            settingsStore.save(current.copy(reminder = Reminder.normalize(transform(current.reminder))))
+        }
+    }
+
+    /** The plugin's status-bar refresh, moved to the Android notification channel. */
+    fun deliverReminderNotification() {
+        viewModelScope.launch { ReminderNotifier.deliver(context) }
     }
 
     /** Picks today's cached set, saves it, then hands the ids to the session. */

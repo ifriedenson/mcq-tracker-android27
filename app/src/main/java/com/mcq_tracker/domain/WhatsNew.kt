@@ -12,6 +12,18 @@ object WhatsNew {
 
     val RELEASES = listOf(
         Release(
+            version = "0.28.0",
+            date = "December 6, 2026",
+            title = "Study reminder",
+            bullets = listOf(
+                "Turn on an optional once-a-day study reminder, after the hour you choose, with the plugin's exact counts: due questions first, then new questions, then the daily quiz.",
+                "The reminder appears on Today and can be dismissed until tomorrow without changing the schedule.",
+                "Operating-system notifications are separate and off by default. Android gets a real notification channel and a daily alarm that is re-armed after a reboot, an app update or a clock change.",
+                "Android 13 and later ask for notification permission only when you turn that switch on or press Request permission; the in-app card still works when notifications are blocked.",
+                "The alarm is inexact and may arrive after the hour, because Android 12 exact alarms need a separate permission the plugin never required."
+            )
+        ),
+        Release(
             version = "0.27.0",
             date = "December 6, 2026",
             title = "Grading and pick modes: exact parity",

@@ -1,9 +1,14 @@
 package com.mcq_tracker
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BarChart
@@ -19,19 +24,24 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.core.content.ContextCompat
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.mcq_tracker.data.AppContainer
 import com.mcq_tracker.domain.PracticeTools
+import com.mcq_tracker.domain.Reminder
 import com.mcq_tracker.domain.SessionMode
+import com.mcq_tracker.reminder.ReminderNotifications
+import com.mcq_tracker.reminder.ReminderScheduler
 import com.mcq_tracker.ui.ExamViewModel
 import com.mcq_tracker.ui.PomodoroViewModel
 import com.mcq_tracker.ui.ReviewCalendarViewModel
@@ -70,6 +80,7 @@ class MainActivity : ComponentActivity() {
         val reviewStore = AppContainer.review(applicationContext)
         val calendarStore = AppContainer.calendar(applicationContext)
         val pomodoroStore = AppContainer.pomodoro(applicationContext)
+        ReminderNotifications.ensureChannel(applicationContext)
         setContent {
             McqTrackerTheme {
                 val trackerFactory = viewModelFactory {
@@ -121,6 +132,51 @@ class MainActivity : ComponentActivity() {
                 val whatsNewState by whatsNew.state.collectAsState()
                 val settings by settingsStore.settings.collectAsState()
                 val focusNotice by tracker.focusNotice.collectAsState()
+                var notificationsVersion by remember { mutableStateOf(0) }
+                val notificationStatus = remember(notificationsVersion, settings.reminder.osNotifications) {
+                    ReminderNotifications.statusText(applicationContext)
+                }
+                val notificationPermission = rememberLauncherForActivityResult(
+                    ActivityResultContracts.RequestPermission()
+                ) { granted ->
+                    notificationsVersion += 1
+                    Toast.makeText(
+                        applicationContext,
+                        if (granted) "Android notifications are allowed."
+                        else "Android notifications are blocked; the in-app reminder still works.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    ReminderScheduler.schedule(applicationContext)
+                }
+                val requestNotificationPermission = {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                        ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.POST_NOTIFICATIONS) !=
+                        PackageManager.PERMISSION_GRANTED
+                    ) {
+                        notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else if (ReminderNotifications.canPost(applicationContext)) {
+                        Toast.makeText(applicationContext, "Android notifications are allowed.", Toast.LENGTH_SHORT).show()
+                    } else {
+                        Toast.makeText(
+                            applicationContext,
+                            "Android notifications are blocked; the in-app reminder still works.",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+                LaunchedEffect(settings.reminder) {
+                    ReminderScheduler.schedule(applicationContext, settings.reminder)
+                }
+                val reminderInfo = Reminder.info(
+                    trackerState.reminder,
+                    trackerState.reminderCounts,
+                    java.time.LocalDateTime.now()
+                )
+                LaunchedEffect(reminderInfo.freshNudge, reminderInfo.text, trackerState.reminder.osNotifications, notificationsVersion) {
+                    if (reminderInfo.freshNudge && trackerState.reminder.osNotifications) {
+                        tracker.deliverReminderNotification()
+                    }
+                }
                 LaunchedEffect(focusNotice) {
                     focusNotice?.let {
                         Toast.makeText(applicationContext, it, Toast.LENGTH_SHORT).show()
@@ -234,7 +290,11 @@ class MainActivity : ComponentActivity() {
                                 onResumeFocus = tracker::resumeFocus,
                                 onFinishFocus = tracker::finishFocus,
                                 onDiscardFocus = tracker::discardFocus,
-                                onLogStudy = tracker::logStudy
+                                onLogStudy = tracker::logStudy,
+                                onDismissReminder = {
+                                    tracker.dismissReminder()
+                                    Toast.makeText(applicationContext, "Reminder dismissed until tomorrow.", Toast.LENGTH_SHORT).show()
+                                }
                             )
                         }
                         composable("practice") {
@@ -404,10 +464,23 @@ class MainActivity : ComponentActivity() {
                             SettingsScreen(
                                 settings = settings,
                                 daily = trackerState.daily,
+                                reminder = settings.reminder,
+                                notificationStatus = notificationStatus,
                                 onSave = settingsStore::save,
                                 onDailyEnabled = { tracker.updateDaily(enabled = it) },
                                 onDailyCount = { tracker.updateDaily(count = it) },
                                 onDailyFreeze = { tracker.updateDaily(freezeEnabled = it) },
+                                onReminderEnabled = tracker::setReminderEnabled,
+                                onReminderHour = tracker::setReminderHour,
+                                onReminderOs = { enabled ->
+                                    tracker.setReminderOsNotifications(enabled)
+                                    if (enabled) requestNotificationPermission()
+                                },
+                                onReminderDismiss = {
+                                    tracker.dismissReminder()
+                                    Toast.makeText(applicationContext, "Reminder dismissed until tomorrow.", Toast.LENGTH_SHORT).show()
+                                },
+                                onRequestNotificationPermission = requestNotificationPermission,
                                 onReset = { settingsStore.reset() },
                                 onBack = { nav.popBackStack() }
                             )

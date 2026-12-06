@@ -34,10 +34,10 @@ scheduling, queue, import) was checked line by line against `src/notes.js`,
 **Totals.** 96 rows were audited across the 16 surfaces. One (the original #2, "undo the last
 attempt") was an inventory error and is withdrawn — see the note under the closed table. That leaves
 The audit started from 96 gaps; the four Reference summary rows were replaced by one closed core row and eleven section rows, seven of which have since shipped as C42–C48, and the old concepts row was split into mastery and knowledge record.
-**61 closed C rows** (12 in the first batch, 8 in the second, 3 in the third, 1 in the
+**62 closed C rows** (12 in the first batch, 8 in the second, 3 in the third, 1 in the
 fourth, 1 in the fifth, 2 in the sixth, 1 in the seventh, 1 in the eighth, 1 in the ninth, 1 in the
 tenth, 2 in the eleventh, 1 in the twelfth, 2 in the thirteenth, 2 in the fourteenth,
-1 in the fifteenth, 1 in the sixteenth, 1 in the seventeenth, 4 in the eighteenth, 1 in the nineteenth, 1 in the twentieth, 1 in the twenty-first, 3 in the twenty-second, 2 in the twenty-third, 1 in the twenty-fourth, 2 in the twenty-fifth, 3 in the twenty-sixth, 2 in the twenty-seventh) and **46 open gaps** — all marked *later*, none *next*. The graph row was split: C46 closes batch 4a, C47 closes batch 4b, C48 closes batch 4c, C49–C51 close geometry, 3D and vector fields, C52–C53 close AP score and AP resources, C54 closes the Practice mini-reference, C55 closes fullscreen, C56 closes the physical keyboard map, C57 closes the preflight half of import trust, C58 closes local multi-note Quick add, C59 closes the broken-note scan, C60 closes expression equivalence and C61 closes the eight pick modes. C57 does not close #55, which stays Partial for the missing-source-file audit, so **60 gaps are fully closed**. Of the 46 open rows, **39 are P1 and 7 are P2**. #4 stays Partial: its drawer and most tools are in place, but text-selection highlights and the break/open-note extras remain open. #25–#31 are no longer open gaps.
+1 in the fifteenth, 1 in the sixteenth, 1 in the seventeenth, 4 in the eighteenth, 1 in the nineteenth, 1 in the twentieth, 1 in the twenty-first, 3 in the twenty-second, 2 in the twenty-third, 1 in the twenty-fourth, 2 in the twenty-fifth, 3 in the twenty-sixth, 2 in the twenty-seventh, 1 in the twenty-eighth) and **45 open gaps** — all marked *later*, none *next*. The graph row was split: C46 closes batch 4a, C47 closes batch 4b, C48 closes batch 4c, C49–C51 close geometry, 3D and vector fields, C52–C53 close AP score and AP resources, C54 closes the Practice mini-reference, C55 closes fullscreen, C56 closes the physical keyboard map, C57 closes the preflight half of import trust, C58 closes local multi-note Quick add, C59 closes the broken-note scan, C60 closes expression equivalence, C61 closes the eight pick modes, and C62 closes the study reminder. C57 does not close #55, which stays Partial for the missing-source-file audit, so **61 gaps are fully closed**. Of the 45 open rows, **38 are P1 and 7 are P2**. #4 stays Partial: its drawer and most tools are in place, but text-selection highlights and the break/open-note extras remain open. #25–#31 are no longer open gaps.
 
 At the start of the first batch the app was a visual scaffold: `TodayScreen`, `PracticeScreen` and
 `DashboardScreen` rendered hardcoded strings, the Room schema was never instantiated, and there was
@@ -113,6 +113,7 @@ screen polish.
 | C59 | Broken-note scan over the app's stored question rows, the Android equivalent of scanning the question folder. It groups rows that look like questions into passing and broken, and reports `No question ID`, `No answer` and `No answer choices`; matching questions use their Pairs section and are not marked unanswered. Paths and problems are listed, with a count and the plugin's empty wording. The scan only reads; there is no repair, rewrite or delete action. **Boundary:** the app stores parsed rows, not source note text, so figure/image checks and an empty Answer section are not visible; the scan checks the same property-level defects as the plugin's `cacheIssues`. | `domain/ImportHealth.kt`, `ui/TrackerViewModel.kt` `scanBrokenNotes`, `ui/screens/ImportScreen.kt` | `empty-state.js:scanQuestionNotes`, `importer.js:cacheIssues` | `ImportHealthTest` (5) |
 | C60 | Algebraic expression equivalence for written answers, a direct port of `polynomial.js`. It normalises superscripts to `^`, minus/dash variants, multiplication signs and `÷`, `**` to `^`, removes `$`, `\left` and `\right`, then tokenises one variable `x`, numbers (including scientific notation), parentheses, `+ - * / ^` and implicit multiplication. It expands to coefficients by exponent and compares them within the plugin's relative `1e-9` epsilon. Both sides must contain `x` and the expanded degree must be at least one, so `x^0`, `x-x` and constants never count as an x answer. Division is allowed only by a polynomial that is exactly a non-zero constant, which permits `x/2` and `x/(1)` but refuses `1/x`, `x/x`, `x/(x-x)` and `x/0`. Powers must be a constant whole number from 0 to 12; negative, fractional, variable and larger exponents are refused, as are unsupported characters/functions, missing or extra parentheses, malformed numbers, degree above 12 and more than 200 terms. Any refusal returns false, never a guess or a sample. Accepted grading keeps the plugin's wording: `Equivalent to <stored>: <raw>` and `The expression expands to the same polynomial.` A wrong or undecidable expression falls through to the existing numeric/text refusal, so it cannot pass silently. | `domain/ExpressionEquivalence.kt`, `domain/NumericGrading.kt` | `polynomial.js:1-258`, `numeric-grading.js:562-568` | `ExpressionEquivalenceTest` (19) |
 | C61 | All eight plugin pick modes, in the plugin's menu order and with its exact predicates and weights: `smart` (any studyable item, weighted due 5 / unseen 4 / missed 3 / otherwise 1, flagged ×2), `adaptive`, `due`, `unseen`, `missed` (last result incorrect), `cram` (returns the planner's first item), `flagged` and `random` (weight 1). A queue repeats `pickQuestion` over the shrinking pool, avoids the recent paths, then the last recent path, then stops avoiding them, so a planned session holds every eligible question once. Adaptive is the separate `mastery-picker.js` selector: course-scoped skill/unit/topic/subtopic/test/exam/course/section/tag facets plus source-note/difficulty/question-type context, a course-scoped shrinkage prior, weakness priority with evidence, pace, skips and unseen bonus, a 75%-with-five-attempts release for a missed item, a similar different question first, a same-area second pass, an any-eligible fallback and an exhausted least-recently-attempted last resort. `ADAPTIVE` uses that selector, not just difficulty weighting. The app keeps `WEAK` as its own weakest-skill shortcut, outside the plugin picker, and parses old `MIXED`/`NEW` preset and session strings to `SMART`/`UNSEEN`. The daily due cap still applies to due and smart pools as the app's C17 rule; plugin modes themselves do not change grading, so every mode uses the same answer rules. | `domain/QuestionQueue.kt`, `domain/MasteryPicker.kt`, `domain/Filters.kt`, `ui/screens/FilterScreen.kt`, `ui/screens/ExamScreen.kt`, `ui/SessionViewModel.kt` | `constants.js:45-54`, `filters.js:32-40,219-275`, `mastery-picker.js:1-448`, `quick-practice.js:11-23` | `PickModesTest` (23) |
+| C62 | Study reminder: the plugin's exact state machine, not an Android-shaped nudge. Due questions beat new questions beat the daily quiz, in the plugin's singular/plural wording; the card appears only when the reminder is on, the text is non-empty, the local hour is at or past the configured 0–23 hour, and today has not been dismissed. `lastShown` suppresses only the one-time OS delivery, so the Today card stays visible all day, exactly like the plugin. Dismiss writes both `dismissed` and `lastShown` for the local day. Android adds the delivery the plugin leaves to the browser: a real `Study reminder` notification channel, `MCQ Tracker` title, plugin body cap, tag replacement, a daily `AlarmManager` alarm at the next `HH:00`, and a boot/update/clock-change receiver that re-arms it. `setAndAllowWhileIdle` is deliberately inexact, so no exact-alarm permission is needed; Doze may deliver after the hour. Android 13's `POST_NOTIFICATIONS` prompt appears only from the opt-in switch or **Request permission**, and a blocked channel leaves the in-app card working. Two platform substitutions are unavoidable: the app has no Obsidian status-bar item, so the settings copy drops "and in the status bar", and the plugin's "desktop notification" is a "system notification". Reminder settings persist in `mcq-settings`; the Room schema does not change. | `domain/Reminder.kt`, `reminder/ReminderNotifications.kt`, `reminder/ReminderScheduler.kt`, `reminder/ReminderNotifier.kt`, `reminder/ReminderReceiver.kt`, `reminder/BootReceiver.kt`, `data/SettingsStore.kt`, `ui/TrackerViewModel.kt`, `ui/screens/TodayScreen.kt`, `ui/screens/SettingsScreen.kt`, `MainActivity.kt`, `AndroidManifest.xml` | `reminder.js:1-90`, `os-notifications.js:1-105`, `today-view.js:346-368`, `plugin.js:11074-11134`, `settings-global.js:384-434` | `ReminderTest` (8) |
 
 Export writes question rows only: the app has no card model yet, so there are no `card` rows and
 the `deck` column is always empty. Source label and link are parsed at import from
@@ -159,9 +160,9 @@ answer (`polynomial.js`). That is **not** ported; it is open gap **#3**.
 
 | Surface | Equivalent | Partial | Missing |
 | --- | --- | --- | --- |
-| Today | counts, readiness, weakest skill, quick start from the due pool or smart mix, the opt-in daily quiz with its separate streak/freezes, the focus timer and study log with today/goal, 7-day total and streak, settings and hidden-items entries, all-hidden state | merged due queue covers questions only; the study plan and task/workload cards are absent; study minutes are not repeated in Insights | cards (plan, cards, tasks, readings/FRQ, attendance, reminder, next class) |
-| Onboarding | first-run quick start with three setup steps, example question opened in practice, come-back-tomorrow page, skip, once-per-install state, suppressed when questions exist, both starter packs through the ported quick-add parser, a one-release What's New page gated by the saved seen version, and a read-only scan of imported question rows | no Start-here note or AI page (no vault, no AI module); the scan cannot inspect source note text or figures | module presets and toggles |
-| Settings | ladder, three confidence labels, due cap, default time target and the daily study goal — persisted and read by the engine | validation mirrors the plugin; most plugin pages absent | module toggles, folders, FSRS, AI, backup, the other 40+ pages |
+| Today | counts, readiness, weakest skill, quick start from the due pool or smart mix, the opt-in daily quiz with its separate streak/freezes, the opt-in study reminder with the plugin's exact counts, wording, hour and dismissal plus an Android notification channel, the focus timer and study log with today/goal, 7-day total and streak, settings and hidden-items entries, all-hidden state | merged due queue covers questions only; the attendance selection model is ported but has no calendar/lecture source, so no attendance card can appear; the study plan and task/workload cards are absent; study minutes are not repeated in Insights | cards (plan, cards, tasks, readings/FRQ, attendance, next class) |
+| Onboarding | first-run quick start with three setup steps, example question opened in practice, come-back-tomorrow page, skip, once-per-install state, suppressed when questions exist, both starter packs through the ported quick-add parser, a one-release What's New page gated by the saved seen version, and a read-only scan of imported question rows | no Start-here note or AI page (no vault, no AI module); the scan cannot inspect source note text or figures; the seven module presets are ported as exact data but cannot be applied without a module registry and the absent Cards/Calendar/Assignments/AI surfaces | module toggles |
+| Settings | ladder, three confidence labels, due cap, default time target, the daily study goal and the daily reminder's on/off, hour, dismissal and Android-notification switch — persisted and read by the engine | validation mirrors the plugin; most plugin pages absent | module toggles, folders, FSRS, AI, backup, the other 40+ pages |
 | Practice | six types, grading, gate, verdict with per-choice tags and time vs target, miss-reason chips, Known/Bury/Suspend/Exclude, flag, pause, skip, cross-out undo, session resume, seeded matching shuffle, quick lengths, filter sets/presets/folder chains/pool counts, the plugin's twelve-tool Testing tools drawer, automatic fullscreen while a question is active, and both physical-keyboard maps with an in-app shortcut table | cram UI, adaptive pick modes, highlights & notes (needs a live text selection), unscheduled break and open-note (vault) extras | whole-note skins |
 | Timed test | setup, sections and range, blueprints, pass mark, section clock and navigation, flags, answers and confidence, resume, answered-only recording, score review with filters and details | — | CBT, report |
 | Review sidebar | whole-note due list from `note_review` notes, four orders and filters, upcoming window, per-note estimates and add/replace target, groups, grade/postpone/remove, the due-date calendar with month grid, day panel and month navigation, and the Pomodoro clock (also reachable from Today) | no card rows or card counts (no card model); no note viewer, so a row cannot open its note or start a note review | — |
@@ -193,7 +194,7 @@ the screens that block daily use, then the large optional modules, then polish.
 | 6 | P1 | Practice | Physical-keyboard shortcuts (Space, Enter, Esc, F1, the tool map) | Closed by C56 | `practice-keys.js`, `practice-tools.js` | done |
 | 7 | P1 | Timed test | CBT exam mode | Missing | `cbt-exam.js` | later |
 | 8 | P1 | Onboarding | Broken-note scan and import readiness diagnostics | Closed by C59 — scans stored question rows and lists each path's problems without repairing or deleting. There is no retained vault source text or figure check | `empty-state.js`, `importer.js:noteIssues` | done |
-| 9 | P1 | Onboarding | Module presets and module toggles | Missing — no module registry; the presets switch cards, calendar, assignments, AI, Reference and adaptive sizing | `welcome.js:16-77`, `settings-global.js` | later |
+| 9 | P1 | Onboarding | Module presets and module toggles | Partial — the six module descriptions and all seven presets are ported exactly as data, including names, order, copy and adaptive switches. There is still no module registry, and Cards, Calendar, Assignments and AI have no Android surface, so the presets cannot be applied and no switch is shown; applying them would toggle nothing. Needs those module surfaces plus the `quickAdaptive` and card adaptive-frequency settings | `welcome.js:16-77`, `settings-global.js` | later |
 | 10 | P1 | Insights | Knowledge record index over source notes (headings and terms) | Missing — needs a vault of notes to index; the concept-mastery rows are now in the Concepts tab | `knowledge-record.js`, `insights-view.js:803-948` | later |
 | 11 | P1 | Insights | Grade snapshot, courses to watch, course health, next exam | Partial — no courses/exams model | `analytics.js:buildDashboard`, `course-health.js` | later |
 | 12 | P1 | Insights | `mcq-dashboard` embeds inside notes | Missing | `analytics-embed.js` | later |
@@ -201,8 +202,8 @@ the screens that block daily use, then the large optional modules, then polish.
 | 14 | P1 | Today | Flashcards due card and pending AI grades | Missing | `today-view.js` cards section | later |
 | 15 | P1 | Today | Tasks, workload and assignment deadlines | Missing — needs the assignments model and its minute estimates; the app has no assignments, so the workload totals cannot be computed and a review-only row would be a shell | `assignments.js:489-523`, `today-view.js` tasks | later |
 | 16 | P1 | Today | Readings and FRQ review cards | Missing | `reading-plan.js`, `frq.js` | later |
-| 17 | P1 | Today | Attendance prompt | Missing | `today-view.js` attendance | later |
-| 18 | P1 | Today | Study reminder card + OS notification | Missing | `reminder.js`, `os-notifications.js` | later |
+| 17 | P1 | Today | Attendance prompt | Partial — the selection rule, five-row cap, FNV id scheme, course fallback and idempotent attended/absent replacement are ported and tested. The app still has no class calendar (`uid`, `dateKey`, `dtend`, reading week, exam overrides), lecture log, absence log or `afterClassPrompt` setting, so no row can arise and Today shows no card | `today-view.js:371-391`, `plugin.js:10902-10971` | later |
+| 18 | P1 | Today | Study reminder card + OS notification | Closed by C62 — exact counts and wording, hour/dismissal rules, Today card, real Android channel, permission flow, daily alarm re-armed after reboot and clock changes. The alarm is inexact because Android 12 exact alarms need a separate permission | `reminder.js`, `os-notifications.js` | done |
 | 19 | P1 | Today | Next class/exam and AP resource attach | Missing | `today-view.js`, `ap-resources.js` | later |
 | 20 | P1 | Today | Merged due queue across questions and cards, deferred-by-cap row | Partial — questions only | `due-queue.js:buildDueQueue` | later |
 | 32 | P1 | Study workspace | All 21 tabs (Feynman, recall, planner, flow, subjects, courses, tasks, time blocks, annotations, deep notes, retention, vocabulary, reading, citations, quiz index, course health, lectures, read aloud, bookmarks, AI feedback, PDF annotations) | Missing | `study-workspace-view.js:451-3638` | later |
@@ -276,16 +277,17 @@ cards are the nine modules the app cannot compute yet. Settings is no longer emp
 three labels, due cap and default time target are editable and read by every session. The
 hidden-items manager (search, course filter, grouped Restore) is reachable from Today's header, and
 a vault whose every question is hidden gets the plugin's all-hidden card instead of a start button.
-The other plugin pages (module toggles, folders, FSRS, AI, backup) are still absent.
+The reminder card is now the plugin's own state machine: due beats new beats the daily quiz, the chosen hour gates it, Dismiss today hides it until tomorrow, and `lastShown` only suppresses the one-time notification. Android adds a real `Study reminder` channel, a daily inexact alarm and a boot/update/clock-change receiver that re-arms it; the platform difference is that Doze may deliver after `HH:00`, and Android 13 needs an explicit notification permission. The attendance model is ported and tested, but the app still has no class calendar or lecture/absence log, so it cannot show a prompt; the presets are ported as exact data with no module registry to receive them. The other plugin pages (module toggles, folders, FSRS, AI, backup) are still absent.
 
 Onboarding now also carries the plugin's two starter packs: a port of `quick-add.js` reads the
 shipped pack text, checks every block, and imports it as ordinary notes, so the packs arrive through
 the normal duplicate-and-issue path. What's New is the plugin's stored-seen-version mechanism with
 this app's release notes. Two onboarding rows stay open on purpose: the broken-note scan walks a
 vault of source notes, and the app has no vault (import reports defects before writing them, and
-does not keep rejected notes to re-scan); the presets switch module flags for cards, calendar,
-assignments, AI, Reference and adaptive sizing, and the app has no module registry to receive them.
-Shipping switches that toggle nothing would be a shell, so neither is claimed.
+does not keep rejected notes to re-scan); the presets now exist as exact data (seven presets, six module descriptions), but the app still
+has no module registry and no Cards, Calendar, Assignments or AI surface to receive their switches,
+so applying them would be a shell. Attendance is in the same position: its selection model is exact,
+but a class calendar and lecture/absence logs have to exist before Today can show the prompt.
 
 ### Timed test and Review sidebar
 
@@ -321,7 +323,7 @@ plugin's rendering; only its chrome needs parity.
 
 ## Verification
 
-- `gradle :app:testDebugUnitTest` — **399 tests, 0 failures** across forty-three classes: parser,
+- `gradle :app:testDebugUnitTest` — **419 tests, 0 failures** across forty-six classes: parser,
   grading (including the seeded shuffle against the plugin's own JS output and the polynomial
   expression suite with every refusal case), scheduler (including skip), queue/stats (including the
   daily cap and history-based heatmap, the eight pick modes and the adaptive mastery selector),
@@ -339,10 +341,14 @@ plugin's rendering; only its chrome needs parity.
   documents and the vector field sampling/arrows/streamlines/caps, the eight AP score profiles,
   their weighted composites, cutoffs and reverse plans, the AP resource packs and official URLs,
   the Practice SAT sheet's groups, exact formulas and no-question guard, and the Practice tools
-  catalogue, shortcut map, zoom/timer rules, fullscreen predicate and Space/Enter/Escape map.
+  catalogue, shortcut map, zoom/timer rules, fullscreen predicate and Space/Enter/Escape map, and
+  the study reminder's wording/hour/dismissal/trigger, the attendance selection/id/replacement rules
+  and the seven exact module presets.
 - `gradle :app:assembleDebug` — **BUILD SUCCESSFUL**, `app/build/outputs/apk/debug/app-debug.apk`
-  (version 0.27.0, 17.8 MB).
-  The Room schema moves to v19: 18→19 adds six `TEXT NOT NULL DEFAULT ''` columns on `questions`
+  (version 0.28.0, 18.4 MB).
+  The Room schema stays at v19: 0.28.0 adds no schema change. Reminder settings live in the
+  `mcq-settings` preferences, while attendance and module-preset ports are pure domain models.
+  The previous v19 migration was: 18→19 adds six `TEXT NOT NULL DEFAULT ''` columns on `questions`
   for the adaptive facets (`topic`, `subtopic`, `exam`, `tagsJson`, `declaredType`, `sourceNote`).
   This is a real additive migration, not a destructive fallback; existing tracking is preserved.
   Migration 17→18 still creates `reference_studio_state`; migrations 1→2 through 16→17 are unchanged.
@@ -354,17 +360,21 @@ plugin's rendering; only its chrome needs parity.
   unit-tested, but system-bar appearance, rotation and process-death restoration were not run live;
   no physical keyboard was attached, so Space/Enter/Escape, F1, key repeat and the Ctrl/⌘ map are
   compile- and unit-tested only. Opening an AP link through the system browser and the AP screens
-  also remain device-unverified.
+  also remain device-unverified. The reminder's notification permission prompt, channel delivery,
+  Doze/inexact alarm timing, alarm re-arming after reboot and the Today/Settings rendering were not
+  run on a device.
 
 ## Recommended order after Reference
 
 Reference is complete. Batch 8 closes fullscreen (#5) and the physical keyboard (#6); batch 9 closes
 local multi-note Quick add (#54) and the broken-note scan (#8); batch 27 closes expression
-equivalence (#1) and the eight pick modes (#2). #4 and #55 remain Partial, so **39 P1 rows are
-open**: #4, #55 and 37 scheduled below. Size means engineering size, not user value.
+equivalence (#1) and the eight pick modes (#2); batch 28 closes the study reminder (#18). #4, #9,
+#17 and #55 remain Partial, so **38 P1 rows are open**, with the rest scheduled below. Size means
+engineering size, not user value.
 
-**Cheap, roughly one focused pass:** #17, #55's missing-source half, #18, #9,
-#14 and #44. **Largest surfaces:** #32, #34, #33, #35/#36, the eight card rows, the Agent rows,
+**Cheap, roughly one focused pass:** #55's missing-source half, #14 and #44. #17 and #9 are no
+longer one-pass items: their models are ported, but they need a class calendar/lecture log and a
+module registry with four absent surfaces. **Largest surfaces:** #32, #34, #33, #35/#36, the eight card rows, the Agent rows,
 #51, #52/#53, #56, #3, #7 and the course/exam cards (#11, #13, #15, #16).
 
 The order is dependency-first and front-loads small work that makes the existing screens complete.
@@ -380,9 +390,9 @@ There is no attempt to start any of these in this batch.
 | 6 | #8 Broken-note and readiness scan | — | Closed in C59 over stored question rows. |
 | 7 | #1 Algebraic expression equivalence | — | Closed in C60. |
 | 8 | #2 Random, unseen, missed and adaptive pick modes | — | Closed in C61. |
-| 9 | #17 Attendance prompt | S | A read-only Today card, small and independent. |
-| 10 | #18 Study reminder and OS notification | M | Small card plus an Android notification channel and permission flow. |
-| 11 | #9 Module presets and toggles | M | A settings registry is low-risk groundwork for every later module decision. |
+| 9 | #17 Attendance prompt | S | The selection model, ids and wording are ported, but the card needs a class calendar plus lecture and absence logs the app does not have. |
+| 10 | #18 Study reminder and OS notification | — | Closed in C62. |
+| 11 | #9 Module presets and toggles | M | The preset data is ported; applying it needs a module registry and the four missing module surfaces. |
 | 12 | #35 Assignments gradebook | L | The first large data model after cards: courses, categories, weights and letter grades. |
 | 13 | #36 Assignment settings and grade maths | L | Must ship with #35 or the gradebook has no configurable weights. |
 | 14 | #11 Grade snapshot and course health | L | Becomes mostly presentation once #35/#36 provide courses, categories and grades. |

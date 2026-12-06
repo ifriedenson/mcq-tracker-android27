@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.mcq_tracker.domain.FocusTimer
+import com.mcq_tracker.domain.Reminder
 import com.mcq_tracker.domain.SessionMode
 import com.mcq_tracker.domain.StudyLog
 import com.mcq_tracker.ui.TrackerState
@@ -42,6 +43,7 @@ import com.mcq_tracker.ui.components.StatTile
 import com.mcq_tracker.ui.tokens.McqSpacing
 import kotlinx.coroutines.delay
 import java.time.LocalDate
+import java.time.LocalDateTime
 import kotlin.math.roundToInt
 
 /**
@@ -68,13 +70,21 @@ fun TodayScreen(
     onResumeFocus: () -> Unit,
     onFinishFocus: () -> Unit,
     onDiscardFocus: () -> Unit,
-    onLogStudy: (String, Int, String, String) -> Unit
+    onLogStudy: (String, Int, String, String) -> Unit,
+    onDismissReminder: () -> Unit
 ) {
     val overall = state.overall
     var course by remember(state.lastCourse) { mutableStateOf(state.lastCourse) }
     var showLog by remember { mutableStateOf(false) }
     var clockNow by remember { mutableStateOf(System.currentTimeMillis()) }
+    var reminderNow by remember { mutableStateOf(LocalDateTime.now()) }
     val activeFocus = state.focus
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(60_000)
+            reminderNow = LocalDateTime.now()
+        }
+    }
     LaunchedEffect(activeFocus?.sessionId) {
         if (activeFocus != null) {
             while (true) {
@@ -106,6 +116,34 @@ fun TodayScreen(
         if (state.loading) {
             LinearProgressIndicator(progress = { 0f }, modifier = Modifier.fillMaxWidth())
             return@Column
+        }
+
+        val reminder = Reminder.info(state.reminder, state.reminderCounts, reminderNow)
+        if (reminder.visible) {
+            SectionCard("Study reminder") {
+                Text(reminder.text, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Local only · shown once a day from ${reminder.hour.toString().padStart(2, '0')}:00 · " +
+                        if (reminder.osNotifications) "sent to the operating system when allowed" else "no notification is sent",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
+                if (reminder.counts.daily) {
+                    Button(
+                        onClick = onStartDaily,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+                    ) { Text("Start daily quiz") }
+                } else if (reminder.counts.due > 0) {
+                    OutlinedButton(
+                        onClick = { onQuickStart(5, null) },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+                    ) { Text("Start 5 minutes") }
+                }
+                TextButton(
+                    onClick = onDismissReminder,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+                ) { Text("Dismiss today") }
+            }
         }
 
         if (state.dailyStatus.enabled) {
