@@ -12,6 +12,17 @@ object WhatsNew {
 
     val RELEASES = listOf(
         Release(
+            version = "0.23.0",
+            date = "December 6, 2026",
+            title = "Reference: AP scores and official links",
+            bullets = listOf(
+                "Estimate an AP score with the plugin's exact 2027 section weights and point values for all eight supported courses.",
+                "Edit the practice cut scores, see the weighted composite and likely band, and ask what one section needs for a target score.",
+                "Browse each course's official AP Central, AP Students, AP Classroom and exam-calendar links; they open in your browser.",
+                "Saving practice-exam history or resource notes needs the plugin's Obsidian vault, so those actions remain a stated boundary."
+            )
+        ),
+        Release(
             version = "0.22.0",
             date = "December 6, 2026",
             title = "Reference: geometry, 3D and vector fields",

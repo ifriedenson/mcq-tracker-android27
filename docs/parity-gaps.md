@@ -34,10 +34,10 @@ scheduling, queue, import) was checked line by line against `src/notes.js`,
 **Totals.** 96 rows were audited across the 16 surfaces. One (the original #2, "undo the last
 attempt") was an inventory error and is withdrawn — see the note under the closed table. That leaves
 The audit started from 96 gaps; the four Reference summary rows were replaced by one closed core row and eleven section rows, seven of which have since shipped as C42–C48, and the old concepts row was split into mastery and knowledge record.
-**51 closed** (12 in the first batch, 8 in the second, 3 in the third, 1 in the
+**53 closed** (12 in the first batch, 8 in the second, 3 in the third, 1 in the
 fourth, 1 in the fifth, 2 in the sixth, 1 in the seventh, 1 in the eighth, 1 in the ninth, 1 in the
 tenth, 2 in the eleventh, 1 in the twelfth, 2 in the thirteenth, 2 in the fourteenth,
-1 in the fifteenth, 1 in the sixteenth, 1 in the seventeenth, 4 in the eighteenth, 1 in the nineteenth, 1 in the twentieth, 1 in the twenty-first, 3 in the twenty-second) and **55 open** — all marked *later*, none *next*. The graph row was split: C46 closes batch 4a, C47 closes batch 4b, C48 closes batch 4c and C49–C51 close geometry, 3D and vector fields; #25–#28 are no longer open gaps.
+1 in the fifteenth, 1 in the sixteenth, 1 in the seventeenth, 4 in the eighteenth, 1 in the nineteenth, 1 in the twentieth, 1 in the twenty-first, 3 in the twenty-second, 2 in the twenty-third) and **53 open** — all marked *later*, none *next*. The graph row was split: C46 closes batch 4a, C47 closes batch 4b, C48 closes batch 4c, C49–C51 close geometry, 3D and vector fields, and C52–C53 close AP score and AP resources; #25–#30 are no longer open gaps.
 
 At the start of the first batch the app was a visual scaffold: `TodayScreen`, `PracticeScreen` and
 `DashboardScreen` rendered hardcoded strings, the Room schema was never instantiated, and there was
@@ -102,6 +102,9 @@ screen polish.
 | C50 | Reference batch 5b: the 3D graph. Explicit `z = f(x,y)` and implicit `F(x,y,z) = 0` surfaces share the plugin's screen-space ray marcher: 0.001–1000 ray-box clipping, a 0.9 field of view, 8 bisections on the first sign change, and the 0.45/−0.7/0.65 light with the same height tint. Caps come from `graph-3d.js` and are not invented: 80,000 pixels per render, 32–640 × 24–420 canvas bounds, 24–160 ray steps, LOD Draft/Balanced/High at 36/64/120 steps and 60/160/300 curve samples, at most 8 curves, 400 samples per curve, camera pitch clamped to ±1.45 and distance to 2–100, and a finite min<max box (otherwise the −5…5 default). Curves compile as `(x(t), y(t), z(t))` with `t`/`theta`; points parse as `x, y, z` separated by semicolons/newlines. The 320×200 default render is 64,000 pixels, comfortably inside the plugin's cap, and runs off the UI thread with a status line. PNG and the plugin's self-contained print HTML are written through document pickers; the audio trace keeps the plugin's 48-event schedule and is played through Android AudioTrack. **Boundary:** the plugin's canvas/DOM become a Bitmap/Compose image and picker; no WebGL, mesh library or network renderer is used. **Not verified here:** audible output and the on-device render time have not been heard/measured because this VM has no emulator | `domain/ReferenceGraph3D.kt`, `domain/ReferenceGraph3DAudio.kt`, `domain/ReferenceGraph3DExport.kt`, `ui/screens/ReferenceThreeDSection.kt` | `graph-3d.js:1-399`, `graph-3d-panel.js:1-484`, `audio-trace.js:1-167`, `graph-3d-export.js:1-52` | `ReferenceBatch5Test` (3D, audio and print cases) |
 | C51 | Reference batch 5c: the vector field. `P(x,y)` and `Q(x,y)` compile through the same restricted parser as the graph. Settings keep the plugin's defaults and clamps: window −6…6, grid density 3–25 (default 13), arrow scale 0.1–3, streamline steps 12–160, normalized magnitude by default, streamlines on by default, and a `#rrggbb` colour (default `#5b8def`) with the six-colour palette. Samples sit at cell centres; invalid/non-finite components are skipped. Arrows point along the normalized vector and use `max(cell·0.08, cell·scale·min(magnitude,1.5))`, or the magnitude ratio when normalize is off. Streamlines seed at most 16 vectors with the plugin's stride, integrate forward and backward with RK4 at `cell·0.45`, stop at the window edge, and keep 3 px dashes and the 3–7 px arrowhead rule. **Boundary:** the plugin paints a DOM canvas; Android paints the same grid, axes, dashed paths and arrowheads on a Compose Canvas. There is no WebGL or library substitution | `domain/ReferenceVectorField.kt`, `ui/screens/ReferenceVectorFieldSection.kt` | `vector-field.js:1-255`, `vector-panel.js:1-173` | `ReferenceBatch5Test` (vector cases) |
 
+| C52 | Reference batch 6a: the AP score calculator. All eight 2027 profiles are ported with the plugin's published section weights and point totals: AP Biology (50% / 60 MCQ + 34 written), Calculus AB (50/50, 42 + 54), English Language (45/55, 45 + 18), U.S. History (40/20/25/15, 55 + 9 SAQ + 7 DBQ + 6 LEQ), World History (the same four sections), Chemistry (50/50, 60 + 46), Calculus BC (42 + 54) and Statistics (42 + 40). Entered points are clamped to each part's maximum, a blank part leaves its section incomplete rather than zero, the composite is the weighted section-percentage sum rounded to one decimal, and the estimated score uses the unrounded composite with the plugin's editable practice cutoffs and ±4-point band. Cutoffs are clamped 0–100; a reversed curve falls back to 75/62/50/38. Reverse planning holds the other sections and reports the required percent and points for a target 2–5, or says the other sections are needed first / the target is impossible. All arithmetic is local; no exam-year table other than 2027 exists in the plugin. **Boundary:** the plugin's “Save practice exam” and saved-exam history write Markdown notes to the Obsidian vault. The app has no vault, so the save action and history trend are stated boundaries, not dead controls or invented storage; the calculator itself persists nothing | `domain/ReferenceApScore.kt`, `ui/screens/ReferenceApSection.kt` | `ap-score.js:1-317`, `ap-exam-history.js:1-284`, `reference-view.js:3182-3260,3559-3690` | `ReferenceBatch6Test` (score cases) |
+| C53 | Reference batch 6b: the AP resources link index. The plugin's eight course packs, six links each, type labels, original descriptions, policy lines and checked date (2026-10-29) are ported as data. Each pack is ordered course page, exam format, released FRQs, AP Students page, AP Classroom and exam calendar; the two shared links are deduplicated across packs (34 unique URLs). Every URL is HTTPS on apcentral, apstudents or apclassroom; an unknown or missing course safely falls back to the first pack. **Boundary:** the app stores and displays links only. Opening one hands it to the user's browser; AP Classroom and AP Videos remain account-gated and are never fetched, embedded, signed in to or stored. The plugin's “Save as note”, saved-resource list, unit field and stale-check tracking all write or read vault notes, so those actions are omitted and stated in the UI rather than shipped as placeholders | `domain/ReferenceApResources.kt`, `ui/screens/ReferenceApSection.kt` | `ap-resources.js:1-169`, `reference-view.js:3263-3358,3501-3558` | `ReferenceBatch6Test` (resource cases) |
+
 Export writes question rows only: the app has no card model yet, so there are no `card` rows and
 the `deck` column is always empty. Source label and link are parsed at import from
 `source_pdf`/`source_document`/`source_note`/`source_file`/`source_path` plus `source_page`,
@@ -152,7 +155,7 @@ answer (`polynomial.js`). That is **not** ported; it is open gap **#3**.
 | Practice | six types, grading, gate, verdict with per-choice tags and time vs target, miss-reason chips, Known/Bury/Suspend/Exclude, flag, pause, skip, cross-out undo, session resume, seeded matching shuffle, quick lengths, filter sets/presets/folder chains/pool counts | cram UI, adaptive pick modes | tools menu, fullscreen, keyboard shortcuts, whole-note skins |
 | Timed test | setup, sections and range, blueprints, pass mark, section clock and navigation, flags, answers and confidence, resume, answered-only recording, score review with filters and details | — | CBT, report |
 | Review sidebar | whole-note due list from `note_review` notes, four orders and filters, upcoming window, per-note estimates and add/replace target, groups, grade/postpone/remove, the due-date calendar with month grid, day panel and month navigation, and the Pomodoro clock (also reachable from Today) | no card rows or card counts (no card model); no note viewer, so a row cannot open its note or start a note review | — |
-| Reference | formulas with subject/search filters, constants, the periodic table and element detail, the unit-circle, trig-identity, codon and Punnett sheets, the unit converter, the calculator, SMILES structures, the matrix calculator, the graph through batch 4c (parser, viewport, axes/grid/ticks, explicit/implicit/inequality/polar/parametric/point/slider rows, complex domain coloring, the editable table and regressions, folders, background images, bounded history, slider Play and PNG/CSV/print export), and batch 5 (Euclidean geometry, the 3D surface/camera/curve view, and the P/Q vector field) — all local | AP score/resources and the practice mini-reference | Reference batches 6–7 below |
+| Reference | formulas with subject/search filters, constants, the periodic table and element detail, the unit-circle, trig-identity, codon and Punnett sheets, the unit converter, the calculator, SMILES structures, the matrix calculator, the graph through batch 4c (parser, viewport, axes/grid/ticks, explicit/implicit/inequality/polar/parametric/point/slider rows, complex domain coloring, the editable table and regressions, folders, background images, bounded history, slider Play and PNG/CSV/print export), batch 5 (Euclidean geometry, the 3D surface/camera/curve view, and the P/Q vector field), and batch 6 (the eight-course AP score calculator and official AP link packs) — all local | AP practice-exam history and saved resource notes are vault-only boundaries | the practice mini-reference |
 | Insights / analytics | at-a-glance, weak spots, heatmap, Progress (momentum, mastery bands/trend/scope, per-band practice), Error log grouping, Concepts mastery by source note, confidence calibration and the 8-week retention trend | the study log is not repeated here, so there are no study-minute or goal tiles, no course or FRQ panels, no card counts; five tabs reduced to Overview, Progress, Error log and Concepts | knowledge-record index (needs a vault), course health panels, note embeds |
 | Study statistics | heatmap (dashboard) | — | 11 panels |
 | Study workspace | — | — | 21 tabs |
@@ -192,8 +195,6 @@ the screens that block daily use, then the large optional modules, then polish.
 | 18 | P1 | Today | Study reminder card + OS notification | Missing | `reminder.js`, `os-notifications.js` | later |
 | 19 | P1 | Today | Next class/exam and AP resource attach | Missing | `today-view.js`, `ap-resources.js` | later |
 | 20 | P1 | Today | Merged due queue across questions and cards, deferred-by-cap row | Partial — questions only | `due-queue.js:buildDueQueue` | later |
-| 29 | P1 | Reference | AP score calculator | Missing — **Batch 6.** Local exam profiles, section weights, cutoffs and score estimate. Saving a practice exam writes a vault note, so that history save is a stated boundary rather than faked | `ap-score.js`, `ap-exam-history.js`, `reference-view.js:3559-3630` | later |
-| 30 | P1 | Reference | AP resources | Missing — **Batch 6.** An external College Board link index; the links are shipped metadata, while 'Save as note' and saved-resource tracking write vault notes, so those actions are a stated boundary | `ap-resources.js`, `reference-view.js:3501-3558` | later |
 | 31 | P1 | Reference | Practice mini-reference | Missing — **Batch 7.** Needs a hook from Practice's current question and its reference context; no vault or AI | `reference-view.js` mini panel | later |
 | 32 | P1 | Study workspace | All 21 tabs (Feynman, recall, planner, flow, subjects, courses, tasks, time blocks, annotations, deep notes, retention, vocabulary, reading, citations, quiz index, course health, lectures, read aloud, bookmarks, AI feedback, PDF annotations) | Missing | `study-workspace-view.js:451-3638` | later |
 | 33 | P1 | Study tools | Goals, lectures and Cornell notes | Missing | `study-tools-view.js:174-450` | later |
@@ -296,7 +297,7 @@ catalog plus Formulas, Constants, Periodic table and Sheets; batch 2 added the u
 calculator; batch 3 added SMILES structures and the matrix calculator. Batch 4 is split: 4a shipped the
 graph parser, viewport and explicit Cartesian plotting; 4b added polar, complex and parametric rows,
 implicit/inequality and point/slider rows, the data table and regression, and 4c adds folders, images,
-history and exports; batch 5 adds Euclidean geometry, the software-rendered 3D surface/camera/curve view, and the P/Q vector field. Batch 6 is AP score and resources, and batch 7 the practice mini-reference. Study workspace is 21 independent tabs; Assignments is pure local arithmetic and the most portable once courses exist.
+history and exports; batch 5 added Euclidean geometry, the software-rendered 3D surface/camera/curve view and the P/Q vector field; batch 6 adds the eight-course AP score calculator and AP resources link packs. Batch 7, the practice mini-reference, is the last Reference batch. Study workspace is 21 independent tabs; Assignments is pure local arithmetic and the most portable once courses exist.
 
 ### Flashcards, Agent, Web browser
 
@@ -310,7 +311,7 @@ plugin's rendering; only its chrome needs parity.
 
 ## Verification
 
-- `gradle :app:testDebugUnitTest` — **321 tests, 0 failures** across thirty-six classes: parser,
+- `gradle :app:testDebugUnitTest` — **331 tests, 0 failures** across thirty-seven classes: parser,
   grading (including the seeded shuffle against the plugin's own JS output), scheduler (including
   skip), queue/stats (including the daily cap and history-based heatmap), import, settings rules,
   quick-practice sessions, result detail, study statuses, miss reasons, export, filters, the timed
@@ -321,20 +322,22 @@ plugin's rendering; only its chrome needs parity.
   parser, summation notation, viewport, ticks, sampling, advanced row builders, data table and
   complex domain coloring, graph folders, bounded history, image calibration and the export/print
   limits, plus geometry constructions/transforms/measurements, the 3D ray marcher/camera/curves/audio/print
-  documents and the vector field sampling/arrows/streamlines/caps.
+  documents and the vector field sampling/arrows/streamlines/caps, plus the eight AP score profiles,
+  their weighted composites, cutoffs and reverse plans, and the AP resource packs and official URLs.
 - `gradle :app:assembleDebug` — **BUILD SUCCESSFUL**, `app/build/outputs/apk/debug/app-debug.apk`
-  (version 0.22.0, 18.3 MB).
-  The Room schema moves from v17 to v18 with migration 17→18, which creates
-  `reference_studio_state` for the geometry, 3D and vector-field workspaces; migrations 1→2 through
-  16→17 are unchanged.
+  (version 0.23.0, 17.7 MB).
+  The Room schema stays at v18: batch 6 adds no tables, columns or stored data, so there is **no new
+  migration** in 0.23.0. Migration 17→18 still creates `reference_studio_state`; migrations 1→2
+  through 16→17 are unchanged.
 - `python3 tools/verify.py` — **ALL PASS** (file set, Kotlin brace/package sanity, Obsidian
   frontmatter/answer/stimulus mirror, SRS mirror, preview tokens, preview HTTP 200).
 - Not verified: no emulator was started in this VM, so the APK has not been launched; UI layout and
-  TalkBack behaviour were not inspected on a device.
+  TalkBack behaviour were not inspected on a device. Opening an AP link through the system browser,
+  and the AP score/resource screens themselves, have not been exercised on a device.
 
 ## Next batch (proposed)
 
-1. Batches 6 and 7: AP score/resources and the practice mini-reference (#29–#31). Batch 5 is
-   closed by C49–C51. The knowledge-record index (#10) stays blocked on a vault; Flashcards remain untouched.
+1. Batch 7: the practice mini-reference (#31). Batches 5 and 6 are closed by C49–C53. The
+   knowledge-record index (#10) stays blocked on a vault; Flashcards remain untouched.
 2. Complex-plane PNG export remains outside C48: the 4c export covers the graphed scene, while the
    complex canvas keeps its own domain-coloring renderer and no file export.
