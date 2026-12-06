@@ -15,6 +15,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
@@ -51,6 +52,7 @@ import com.mcq_tracker.domain.AnswerTypes
 import com.mcq_tracker.domain.GradedAnswer
 import com.mcq_tracker.domain.Matching
 import com.mcq_tracker.domain.MissReasons
+import com.mcq_tracker.domain.PracticeMiniReference
 import com.mcq_tracker.domain.QuestionMode
 import com.mcq_tracker.domain.QuickPractice
 import com.mcq_tracker.domain.ResultDetail
@@ -284,6 +286,7 @@ private fun ActivePanel(
     var confidence by remember(q.id) { mutableStateOf(0) }
     var tab by remember(q.id) { mutableStateOf(if (q.stimulus.isNotBlank()) 0 else 1) }
     var showHint by remember(q.id) { mutableStateOf(false) }
+    var showReference by remember(q.id) { mutableStateOf(false) }
     val submitted = state.verdict != null || state.awaitingSelfGrade
     val target = state.targetSeconds
     val overTarget = target > 0 && state.elapsedSec > target
@@ -330,6 +333,9 @@ private fun ActivePanel(
                     contentDescription = if (q.flagged) "Unflag question" else "Flag question",
                     tint = if (q.flagged) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
                 )
+            }
+            IconButton(onClick = { showReference = true }) {
+                Icon(Icons.AutoMirrored.Outlined.MenuBook, contentDescription = "Open reference sheet")
             }
             TextButton(onClick = onExit) { Text("End") }
         }
@@ -601,6 +607,50 @@ private fun ActivePanel(
                 ) { Text(if (state.index + 1 >= state.total) "Finish" else "Next question") }
             }
         }
+    }
+
+    if (showReference) {
+        val sheet = PracticeMiniReference.forQuestion(q)
+        AlertDialog(
+            onDismissRequest = { showReference = false },
+            title = { Text("Reference sheet") },
+            text = {
+                if (sheet == null) {
+                    Text("No question is loaded, so the reference sheet is unavailable.")
+                } else {
+                    Column(
+                        Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)
+                    ) {
+                        Text(
+                            PracticeMiniReference.INTRO,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.outline
+                        )
+                        sheet.groups.forEach { group ->
+                            Text(group.group, style = MaterialTheme.typography.titleSmall)
+                            group.items.forEach { item ->
+                                Row(Modifier.fillMaxWidth()) {
+                                    Text(
+                                        item.name,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Text(
+                                        item.formula,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        modifier = Modifier.weight(1.25f)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showReference = false }) { Text("Close") }
+            }
+        )
     }
 
     if (confirmExclude) {

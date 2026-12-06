@@ -12,6 +12,17 @@ object WhatsNew {
 
     val RELEASES = listOf(
         Release(
+            version = "0.24.0",
+            date = "December 6, 2026",
+            title = "Practice: the SAT math reference sheet",
+            bullets = listOf(
+                "Open the standard SAT math reference sheet from any Practice question with the book icon.",
+                "The sheet is the plugin's fixed seven-group formula list; it does not claim per-question reference entries that the plugin does not have.",
+                "With no current question the sheet is unavailable, matching the plugin's testing-tool guard.",
+                "This closes the Reference module."
+            )
+        ),
+        Release(
             version = "0.23.0",
             date = "December 6, 2026",
             title = "Reference: AP scores and official links",

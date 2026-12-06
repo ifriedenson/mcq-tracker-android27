@@ -4,7 +4,7 @@ A local-first Android port of the [mcq-tracker Obsidian plugin](https://github.c
 Questions are Markdown notes in the plugin's format; the app reads them, practises them with the
 plugin's grading and spaced-review rules, and keeps every attempt in a local database.
 
-**Version:** 0.23.0 (versionCode 23).
+**Version:** 0.24.0 (versionCode 24).
 
 **Parity status:** see [`docs/parity-gaps.md`](parity-gaps.md). The core loop (parse → grade →
 schedule → import) and the practice settings are equivalent and tested; the plugin's larger modules
@@ -64,12 +64,16 @@ are inventoried there surface by surface, worst-first.
   (course, exam format, released FRQs, AP Students, AP Classroom and exam calendar), with the
   plugin's type labels, descriptions and link-only policy. Links open in the system browser; the app
   never fetches or signs in to them.
+- **Practice reference sheet**: the plugin's standard SAT math sheet (seven groups, 28 formulas),
+  opened from the book button while a question is active. It is static for every question and is
+  unavailable when no question is loaded, matching the plugin's testing-tool guard. Reference is now
+  complete.
 - **Stats** with accuracy, attempts, due, readiness, skill weak spots and a twelve-week heatmap.
 - The plugin's ladder scheduling (1-3-7-21-60; guess 2 days; miss tomorrow), select-all set
   grading, numeric tolerances/units, `stimulus_id` borrowing and the note answer-key formats.
 
-Not built yet: the practice mini-reference, Flashcards, the study workspace, Insights' remaining
-tabs, the AI agent, the web browser and the plugin's remaining settings pages.
+Not built yet: Flashcards, the study workspace, Insights' remaining tabs, the AI agent, the web
+browser and the plugin's remaining settings pages.
 They are listed in the parity doc with the plugin source evidence for each.
 
 ## Note format
@@ -122,9 +126,9 @@ mirrors, preview tokens).
 
 ## Verified on this VM (2026-12-06)
 
-- `gradle :app:testDebugUnitTest` → 331 tests, 0 failures.
+- `gradle :app:testDebugUnitTest` → 335 tests, 0 failures.
 - `gradle :app:assembleDebug` → BUILD SUCCESSFUL, `app/build/outputs/apk/debug/app-debug.apk`
-  (version 0.23.0, 17.7 MB).
+  (version 0.24.0, 17.7 MB).
 - `python3 tools/verify.py` → ALL PASS.
 - **Not verified:** no emulator was started here, so the APK has not been launched and the Compose
   screens have not been inspected on a device.
@@ -145,7 +149,7 @@ Build memory: 4 GB VM, no swap. `gradle.properties` caps Gradle at 1280 MB, the 
   Pomodoro clock, 12→13 adds the seen release version, 13→14 keeps the raw source note path, 14→15
   adds the daily quiz ledger, 15→16 adds the study log and the one active focus session, 16→17
   adds the one Reference graph's folders, image calibration and bounded history, and 17→18 adds the
-  geometry, 3D and vector-field workspaces; 0.23.0 adds no schema change or migration), `McqRepository`,
+  geometry, 3D and vector-field workspaces; 0.23.0 and 0.24.0 add no schema change or migration), `McqRepository`,
   `SettingsStore`, `FilterStore`, `ExamStore`, `ReviewStore`, `CalendarStore`, `PomodoroStore`,
   `ReferenceGraphStore`, `ReferenceStudioStore`
   (import preserves tracking; submit writes the attempt and the new schedule; skip logs without
@@ -195,9 +199,9 @@ Build memory: 4 GB VM, no swap. `gradle.properties` caps Gradle at 1280 MB, the 
   `ReferenceMatrixSection.kt`, `ReferenceGraphSection.kt`, `ReferenceGeometrySection.kt`,
   `ReferenceThreeDSection.kt`, `ReferenceVectorFieldSection.kt` and `ReferenceApSection.kt` hold their
   UI. The converter, calculator, structures, matrix, graph through batch 4c, batch 5 and the AP score
-  and resources tabs are on the Reference tab; only the practice mini-reference remains in
-  `docs/parity-gaps.md`. `ReferenceApScore.kt` and `ReferenceApResources.kt` hold the AP tables,
-  arithmetic, links and policy.
+  and resources tabs are on the Reference tab, and `PracticeMiniReference.kt` feeds the Practice
+  reference dialog. `ReferenceApScore.kt` and `ReferenceApResources.kt` hold the AP tables,
+  arithmetic, links and policy. Reference is complete in `docs/parity-gaps.md`.
 - `domain/Analytics.kt` — concept mastery by source note, confidence calibration and the 8-week
   retention trend, with the plugin's bands, empty states and trimmed-history credit rule.
 - `importer/QuickAdd.kt` and `StarterPacks.kt` — the plugin's plain-text parser and its two shipped
