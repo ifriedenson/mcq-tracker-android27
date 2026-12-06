@@ -16,7 +16,9 @@ data class PomodoroUi(
     val state: Pomodoro.State = Pomodoro.State(),
     val settings: Pomodoro.Settings = Pomodoro.Settings(),
     val snapshot: Pomodoro.Snapshot = Pomodoro.snapshot(Pomodoro.Settings(), Pomodoro.State(), 0L),
-    val loading: Boolean = true
+    val loading: Boolean = true,
+    /** Increments once per finished phase, so the screen can chime without guessing from counters. */
+    val chimes: Int = 0
 )
 
 /**
@@ -68,7 +70,8 @@ class PomodoroViewModel(
                 if (tick.state != current.state) {
                     _state.value = current.copy(
                         state = tick.state,
-                        snapshot = Pomodoro.snapshot(current.settings, tick.state, now)
+                        snapshot = Pomodoro.snapshot(current.settings, tick.state, now),
+                        chimes = current.chimes + if (tick.completedPhase != null) 1 else 0
                     )
                     if (tick.completedPhase != null) repo.savePomodoro(tick.state)
                 }

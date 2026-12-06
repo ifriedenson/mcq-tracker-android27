@@ -19,7 +19,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import android.media.AudioManager
+import android.media.ToneGenerator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,7 +54,17 @@ fun PomodoroScreen(
     var every by remember(state.settings.longBreakEvery) { mutableStateOf(state.settings.longBreakEvery.toString()) }
     var autoBreaks by remember(state.settings.autoStartBreaks) { mutableStateOf(state.settings.autoStartBreaks) }
     var autoWork by remember(state.settings.autoStartWork) { mutableStateOf(state.settings.autoStartWork) }
+    var sound by remember(state.settings.soundEnabled) { mutableStateOf(state.settings.soundEnabled) }
     var error by remember { mutableStateOf("") }
+
+    LaunchedEffect(state.chimes) {
+        if (state.chimes > 0 && state.settings.soundEnabled) {
+            val tone = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 80)
+            tone.startTone(ToneGenerator.TONE_PROP_BEEP, 200)
+            kotlinx.coroutines.delay(350)
+            tone.release()
+        }
+    }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(McqSpacing.s16),
@@ -118,6 +131,11 @@ fun PomodoroScreen(
                     Spacer(Modifier.weight(1f))
                     Switch(checked = autoWork, onCheckedChange = { autoWork = it })
                 }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Chime when a phase ends", style = MaterialTheme.typography.bodyMedium)
+                    Spacer(Modifier.weight(1f))
+                    Switch(checked = sound, onCheckedChange = { sound = it })
+                }
                 if (error.isNotBlank()) {
                     Text(error, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
                 }
@@ -142,7 +160,7 @@ fun PomodoroScreen(
                                     longBreakEvery = e,
                                     autoStartBreaks = autoBreaks,
                                     autoStartWork = autoWork,
-                                    soundEnabled = state.settings.soundEnabled
+                                    soundEnabled = sound
                                 )
                             )
                         }
