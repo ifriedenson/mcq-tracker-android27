@@ -4,7 +4,7 @@ A local-first Android port of the [mcq-tracker Obsidian plugin](https://github.c
 Questions are Markdown notes in the plugin's format; the app reads them, practises them with the
 plugin's grading and spaced-review rules, and keeps every attempt in a local database.
 
-**Version:** 0.10.0 (versionCode 10).
+**Version:** 0.11.0 (versionCode 11).
 
 **Parity status:** see [`docs/parity-gaps.md`](parity-gaps.md). The core loop (parse → grade →
 schedule → import) and the practice settings are equivalent and tested; the plugin's larger modules
@@ -97,9 +97,9 @@ mirrors, preview tokens).
 
 ## Verified on this VM (2026-12-06)
 
-- `gradle :app:testDebugUnitTest` → 153 tests, 0 failures.
+- `gradle :app:testDebugUnitTest` → 164 tests, 0 failures.
 - `gradle :app:assembleDebug` → BUILD SUCCESSFUL, `app/build/outputs/apk/debug/app-debug.apk`
-  (version 0.10.0, 16 MB).
+  (version 0.11.0, 16 MB).
 - `python3 tools/verify.py` → ALL PASS.
 - **Not verified:** no emulator was started here, so the APK has not been launched and the Compose
   screens have not been inspected on a device.
@@ -114,8 +114,8 @@ Build memory: 4 GB VM, no swap. `gradle.properties` caps Gradle at 1280 MB, the 
 - `domain/` — grading (`NumericGrading`, `AnswerTypes`, `Matching`), `Scheduler`, `QuestionQueue`,
   `StudyStatus`, `MissReasons`, `Stats`, history encoding. Pure and unit-tested.
 - `data/` — Room `questions`, `attempts`, `filter_presets`, `test_blueprints`, `note_reviews` and
-  `welcome_state` (schema v10, with 1→2, 2→3, 3→4, 4→5, 5→6, 6→7 and 7→8 migrations; 8→9
-  indexes the note due date, 9→10 adds the first-run state), `McqRepository`, `SettingsStore`,
+  `welcome_state` (schema v11, with migrations through 10→11; 8→9 indexes the note due date,
+  9→10 adds the first-run state and 10→11 adds date attempted), `McqRepository`, `SettingsStore`,
   `FilterStore`, `ExamStore`, `ReviewStore`, `CalendarStore`
   (import preserves tracking; submit writes the attempt and the new schedule; skip logs without
   counting an attempt), `SettingsStore`/`SessionStore`, `AppContainer`.
@@ -136,5 +136,8 @@ Build memory: 4 GB VM, no swap. `gradle.properties` caps Gradle at 1280 MB, the 
 - `domain/Welcome.kt` and `ui/screens/WelcomeScreen.kt` — the first-run quick start, the example
   MCQ opened alone in practice, and the come-back-tomorrow page. Its state lives in Room, so it
   shows once per install and never when questions already exist.
+- `domain/Insights.kt` and `ui/screens/InsightsScreen.kt` — the Insights progress tab (weekly
+  momentum, mastery bands, windows, scope, trend, per-band practice) and the error log (misses
+  grouped by reason, newest first, with show-all and a fixed practice pool).
 - `ui/` — `TrackerViewModel` (live counters/stats), `SessionViewModel` (queue, grading, timer,
   persistence), Compose screens, design tokens.

@@ -14,7 +14,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         NoteReviewEntity::class,
         WelcomeStateEntity::class
     ],
-    version = 10,
+    version = 11,
     exportSchema = false
 )
 abstract class McqDatabase : RoomDatabase() {
@@ -82,6 +82,13 @@ abstract class McqDatabase : RoomDatabase() {
         val MIGRATION_6_7 = object : Migration(6, 7) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE test_blueprints ADD COLUMN passScore INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        /** Adds the note's date attempted, which orders the error log. */
+        val MIGRATION_10_11 = object : Migration(10, 11) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE questions ADD COLUMN dateAttempted TEXT")
             }
         }
 

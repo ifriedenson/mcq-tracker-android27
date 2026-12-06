@@ -171,6 +171,8 @@ object ObsidianParser {
             sigFigsMode = note.text("sig_figs_mode").ifEmpty { note.text("sigFigsMode") },
             explanation = rationale(note.sections.answer).ifEmpty { note.sections.notes },
             notes = note.sections.notes,
+            dateAttempted = note.text("date attempted").take(10)
+                .takeIf { Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(it) },
             sourceLabel = SourceRef.label(sourcePath),
             sourceLink = note.text("source_link").ifBlank {
                 SourceRef.link(sourcePath, sourcePage, sourceHeading)

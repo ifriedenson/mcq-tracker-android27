@@ -98,6 +98,7 @@ class McqRepository(private val dao: QuestionDao) {
                     lastErrorType = existing.lastErrorType,
                     skipCount = existing.skipCount,
                     lastSkipped = existing.lastSkipped,
+                    dateAttempted = existing.dateAttempted,
                     result = existing.result,
                     flagged = existing.flagged,
                     needsFixing = existing.needsFixing,

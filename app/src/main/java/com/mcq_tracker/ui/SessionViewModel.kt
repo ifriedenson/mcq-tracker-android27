@@ -136,6 +136,21 @@ class SessionViewModel(
         }
     }
 
+    /** A fixed pool, used by the mastery band and error-log practice buttons. */
+    fun startIds(ids: List<String>, label: String) {
+        ticker?.cancel()
+        viewModelScope.launch {
+            val settings = settingsStore.settings.value
+            val byId = repo.all().associateBy { it.id }
+            val questions = ids.mapNotNull { byId[it] }
+            if (questions.isEmpty()) {
+                _state.value = SessionState(label = label, empty = true, finished = true, settings = settings)
+                return@launch
+            }
+            begin(questions, SessionMode.MIXED, label, questions.size, null, null, settings)
+        }
+    }
+
     /** The welcome guide's example: one known question, opened in practice. */
     fun startQuestion(id: String) {
         ticker?.cancel()

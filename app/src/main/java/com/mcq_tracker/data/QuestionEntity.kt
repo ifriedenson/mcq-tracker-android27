@@ -55,6 +55,7 @@ data class QuestionEntity(
     val lastErrorType: String = "",
     val skipCount: Int = 0,
     val lastSkipped: String? = null,
+    val dateAttempted: String? = null, // the note's date attempted, for the error log
     val result: String = "", // correct|incorrect
     val flagged: Boolean = false,
     val needsFixing: Boolean = false,

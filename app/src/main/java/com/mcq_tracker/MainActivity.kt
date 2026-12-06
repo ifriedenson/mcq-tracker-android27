@@ -35,6 +35,7 @@ import com.mcq_tracker.ui.SessionViewModel
 import com.mcq_tracker.ui.TrackerViewModel
 import com.mcq_tracker.ui.screens.DashboardScreen
 import com.mcq_tracker.ui.screens.ExamScreen
+import com.mcq_tracker.ui.screens.InsightsScreen
 import com.mcq_tracker.ui.screens.ReviewCalendarScreen
 import com.mcq_tracker.ui.screens.ReviewScreen
 import com.mcq_tracker.ui.screens.WelcomeScreen
@@ -205,7 +206,8 @@ class MainActivity : ComponentActivity() {
                                 onPracticeWeak = { skill ->
                                     startSession(SessionMode.WEAK, 10, null, skill)
                                 },
-                                onExport = { nav.navigate("export") { launchSingleTop = true } }
+                                onExport = { nav.navigate("export") { launchSingleTop = true } },
+                                onInsights = { nav.navigate("insights") { launchSingleTop = true } }
                             )
                         }
                         composable("import") {
@@ -257,6 +259,26 @@ class MainActivity : ComponentActivity() {
                                 onCancelFinish = exam::cancelFinish,
                                 onTagMiss = exam::tagMiss,
                                 onNewTest = exam::newTest,
+                                onBack = { nav.popBackStack() }
+                            )
+                        }
+                        composable("insights") {
+                            InsightsScreen(
+                                questions = trackerState.questions,
+                                today = trackerState.today,
+                                onPracticeIds = { ids, label ->
+                                    session.startIds(ids, label)
+                                    nav.navigate("practice") { launchSingleTop = true }
+                                },
+                                onPracticeSkill = { skill ->
+                                    session.start(SessionMode.WEAK, 10, null, skill)
+                                    nav.navigate("practice") { launchSingleTop = true }
+                                },
+                                onPracticeMode = { mode, limit, _ ->
+                                    session.start(mode, limit, null, null)
+                                    nav.navigate("practice") { launchSingleTop = true }
+                                },
+                                onExport = { nav.navigate("export") { launchSingleTop = true } },
                                 onBack = { nav.popBackStack() }
                             )
                         }

@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -39,7 +40,8 @@ import kotlin.math.roundToInt
 fun DashboardScreen(
     state: TrackerState,
     onPracticeWeak: (String) -> Unit,
-    onExport: () -> Unit
+    onExport: () -> Unit,
+    onInsights: () -> Unit
 ) {
     val overall = state.overall
     LazyVerticalGrid(
@@ -69,6 +71,10 @@ fun DashboardScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.outline
                 )
+                OutlinedButton(
+                    onClick = onInsights,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+                ) { Text("Insights: progress and errors") }
             }
         }
         item {

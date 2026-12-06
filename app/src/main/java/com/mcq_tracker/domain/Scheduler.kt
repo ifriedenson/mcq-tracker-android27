@@ -81,6 +81,7 @@ object Scheduler {
             lastAnswer = chosen,
             lastConfidence = confidence,
             lastErrorType = "",
+            dateAttempted = today,
             result = if (correct) "correct" else "incorrect",
             historyJson = History.append(question.historyJson, row),
             firstAttempted = question.firstAttempted ?: stamp,
