@@ -4,7 +4,7 @@ A local-first Android port of the [mcq-tracker Obsidian plugin](https://github.c
 Questions are Markdown notes in the plugin's format; the app reads them, practises them with the
 plugin's grading and spaced-review rules, and keeps every attempt in a local database.
 
-**Version:** 0.24.0 (versionCode 24).
+**Version:** 0.25.0 (versionCode 25).
 
 **Parity status:** see [`docs/parity-gaps.md`](parity-gaps.md). The core loop (parse → grade →
 schedule → import) and the practice settings are equivalent and tested; the plugin's larger modules
@@ -18,7 +18,11 @@ are inventoried there surface by surface, worst-first.
   self-graded), the answer-and-confidence gate, skip, cross-out with undo, the per-choice result
   review (your answer / correct answer, both select-all sets, matching rows, time vs target),
   miss-reason tags, Known/Bury/Suspend/Exclude from the question or the result, flag, pause and a
-  session that resumes after a restart.
+  session that resumes after a restart. A Testing tools drawer holds the plugin's twelve tools with
+  its labels and help; timer, eliminator, line reader, calculator, reference, question menu, zoom,
+  contrast, expand and directions work, while Highlights & notes states its text-selection boundary.
+  While a question or result is active the bottom navigation is hidden, and a physical keyboard
+  follows the plugin's Space/Enter/Escape and F1/Ctrl maps, with the shortcut table in Help.
 - **Quick Practice** by time (2/5/10 minutes) or count (5/10/20), starting from the due pool when
   anything is due and from everything available otherwise, with matching options shuffled stably.
 - **Settings** for the review ladder, three confidence labels, the due-queue daily cap and the
@@ -126,9 +130,9 @@ mirrors, preview tokens).
 
 ## Verified on this VM (2026-12-06)
 
-- `gradle :app:testDebugUnitTest` → 335 tests, 0 failures.
+- `gradle :app:testDebugUnitTest` → 343 tests, 0 failures (39 classes).
 - `gradle :app:assembleDebug` → BUILD SUCCESSFUL, `app/build/outputs/apk/debug/app-debug.apk`
-  (version 0.24.0, 17.7 MB).
+  (version 0.25.0, 18.5 MB).
 - `python3 tools/verify.py` → ALL PASS.
 - **Not verified:** no emulator was started here, so the APK has not been launched and the Compose
   screens have not been inspected on a device.
@@ -149,7 +153,7 @@ Build memory: 4 GB VM, no swap. `gradle.properties` caps Gradle at 1280 MB, the 
   Pomodoro clock, 12→13 adds the seen release version, 13→14 keeps the raw source note path, 14→15
   adds the daily quiz ledger, 15→16 adds the study log and the one active focus session, 16→17
   adds the one Reference graph's folders, image calibration and bounded history, and 17→18 adds the
-  geometry, 3D and vector-field workspaces; 0.23.0 and 0.24.0 add no schema change or migration), `McqRepository`,
+  geometry, 3D and vector-field workspaces; 0.23.0, 0.24.0 and 0.25.0 add no schema change or migration), `McqRepository`,
   `SettingsStore`, `FilterStore`, `ExamStore`, `ReviewStore`, `CalendarStore`, `PomodoroStore`,
   `ReferenceGraphStore`, `ReferenceStudioStore`
   (import preserves tracking; submit writes the attempt and the new schedule; skip logs without

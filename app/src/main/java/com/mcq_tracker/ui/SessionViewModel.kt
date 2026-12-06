@@ -394,6 +394,24 @@ class SessionViewModel(
         advance(current.questions)
     }
 
+    /** Jump from the question menu without counting, grading or reordering anything. */
+    fun jumpTo(index: Int) {
+        val current = _state.value
+        if (index !in current.questions.indices || index == current.index) return
+        _state.value = current.copy(
+            index = index,
+            current = current.questions[index],
+            verdict = null,
+            awaitingSelfGrade = false,
+            pendingChosen = "",
+            pendingConfidence = 0,
+            nextReview = null,
+            elapsedSec = 0,
+            paused = false
+        )
+        persist()
+    }
+
     private fun advance(questions: List<QuestionEntity>) {
         val current = _state.value
         val nextIndex = current.index + 1

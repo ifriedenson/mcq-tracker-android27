@@ -30,6 +30,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.mcq_tracker.data.AppContainer
+import com.mcq_tracker.domain.PracticeTools
 import com.mcq_tracker.domain.SessionMode
 import com.mcq_tracker.ui.ExamViewModel
 import com.mcq_tracker.ui.PomodoroViewModel
@@ -150,11 +151,13 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                val backstack by nav.currentBackStackEntryAsState()
+                val route = backstack?.destination?.route
+                val practiceFullscreen = route == "practice" &&
+                    PracticeTools.fullscreen(sessionState.current != null, sessionState.finished)
                 Scaffold(
                     bottomBar = {
-                        val backstack by nav.currentBackStackEntryAsState()
-                        val route = backstack?.destination?.route
-                        if (route != "welcome") {
+                        if (route != "welcome" && !practiceFullscreen) {
                             NavigationBar {
                                 val items = listOf(
                                     Triple("today", "Today", Icons.Outlined.Today),
@@ -248,6 +251,7 @@ class MainActivity : ComponentActivity() {
                                 onFlag = session::toggleFlag,
                                 onPause = session::togglePause,
                                 onExit = session::exit,
+                                onJump = session::jumpTo,
                                 onImport = { nav.navigate("import") { launchSingleTop = true } },
                                 onFilters = { nav.navigate("filters") { launchSingleTop = true } },
                                 onTimedTest = { nav.navigate("test") { launchSingleTop = true } }

@@ -12,6 +12,18 @@ object WhatsNew {
 
     val RELEASES = listOf(
         Release(
+            version = "0.25.0",
+            date = "December 6, 2026",
+            title = "Practice: tools, fullscreen and keyboard shortcuts",
+            bullets = listOf(
+                "Open Testing tools beside the question: the plugin's twelve tools, labels, options and help lines.",
+                "Hide the timer until five minutes remain, cross out choices, use the local calculator, reference sheet, question menu, zoom, contrast and expanded passage.",
+                "The practice question now hides the app's bottom navigation while it is active, and restores it on the result, Finish or back.",
+                "Physical keyboards follow the plugin's map: Space or Enter submits and advances, Escape ends, and F1, Ctrl/Alt and Ctrl shortcuts open the tools. The help panel lists them.",
+                "Highlights & notes still needs a live text selection and says so instead of pretending to work."
+            )
+        ),
+        Release(
             version = "0.24.0",
             date = "December 6, 2026",
             title = "Practice: the SAT math reference sheet",
