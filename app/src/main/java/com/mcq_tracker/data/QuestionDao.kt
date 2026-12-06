@@ -8,11 +8,11 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface QuestionDao {
-    @Query("SELECT * FROM questions WHERE studyStatus = 'active' ORDER BY id")
-    fun observeActive(): Flow<List<QuestionEntity>>
+    @Query("SELECT * FROM questions ORDER BY course, skill, id")
+    fun observeAll(): Flow<List<QuestionEntity>>
 
-    @Query("SELECT * FROM questions WHERE studyStatus = 'active' AND (nextReview IS NULL OR nextReview <= :today) ORDER BY nextReview NULLS FIRST, id LIMIT :limit")
-    suspend fun dueQuestions(today: String, limit: Int = 50): List<QuestionEntity>
+    @Query("SELECT * FROM questions ORDER BY id")
+    suspend fun all(): List<QuestionEntity>
 
     @Query("SELECT * FROM questions WHERE id = :id LIMIT 1")
     suspend fun byId(id: String): QuestionEntity?
@@ -26,6 +26,18 @@ interface QuestionDao {
     @Query("UPDATE questions SET flagged = :flagged, updatedAt = :now WHERE id = :id")
     suspend fun setFlagged(id: String, flagged: Boolean, now: Long)
 
+    @Insert
+    suspend fun insertAttempt(attempt: AttemptEntity)
+
+    @Query("SELECT * FROM attempts ORDER BY createdAt")
+    fun observeAttempts(): Flow<List<AttemptEntity>>
+
+    @Query("SELECT * FROM attempts ORDER BY createdAt")
+    suspend fun attempts(): List<AttemptEntity>
+
     @Query("SELECT * FROM attempts WHERE questionId = :qid ORDER BY createdAt DESC LIMIT :limit")
     suspend fun attemptsFor(qid: String, limit: Int = 50): List<AttemptEntity>
+
+    @Query("SELECT COUNT(*) FROM questions")
+    suspend fun count(): Int
 }

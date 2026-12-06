@@ -9,3 +9,7 @@
 .cxx
 app/build/
 build/
+
+# Read-only clone of the Obsidian plugin used as the parity source of truth.
+# Refresh with: git -C reference/mcq-tracker-plugin pull --ff-only
+reference/mcq-tracker-plugin/

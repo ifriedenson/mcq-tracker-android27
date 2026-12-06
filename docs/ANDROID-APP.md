@@ -1,48 +1,95 @@
-# MCQ Tracker Android — full-clone v1 (local-first, sync-ready)
+# MCQ Tracker Android
 
-Scope built per your answers: full clone (Practice + Review + SRS + Dashboard + weak-spots),
-Obsidian parity questions, Room local + sync-ready schema, phone light+dark 360dp.
+A local-first Android port of the [mcq-tracker Obsidian plugin](https://github.com/ifriedenson/mcq-tracker).
+Questions are Markdown notes in the plugin's format; the app reads them, practises them with the
+plugin's grading and spaced-review rules, and keeps every attempt in a local database.
 
-## Obsidian parity (same as your vault)
-- One question = one `.md` note. See `app/src/main/assets/samples/q12-photosynthesis.md`.
-- Reads: `course, skill, domain, difficulty, question_type` (+ `tf/sata` aliases),
-  `choices, answer, stimulus_id`, `## Stimulus`, `## Answer` (`Correct Answer: B` fallback).
-- `stimulus_id` borrows passage from another note with same id (resolved at query time).
-- SRS: correct → 1-3-7-21-60d; guessing (confidence 1) → 2d; miss → tomorrow.
-- Logic lives in pure-Kotlin `domain/SrsLadder.kt` + `parser/ObsidianParser.kt` (unit-tested).
+**Parity status:** see [`docs/parity-gaps.md`](parity-gaps.md). The core loop (parse → grade →
+schedule → import) is equivalent and tested; the plugin's larger modules are inventoried there
+surface by surface, worst-first.
 
-## Storage (local + later sync)
-- Room: `questions` + `attempts`. `QuestionEntity` carries `updatedAt` + `origin` for future sync;
-  tracking fields mirror Obsidian (`attempts, streak, next_review, history, flagged, study_status`).
+## What works today
 
-## Run it (Android Studio)
-1. Open this repo in Android Studio (Hedgehog+).
-2. Let Gradle sync (`settings.gradle.kts`, `app/build.gradle.kts`: minSdk 26, target/compile 34).
-3. Run `app` on a phone emulator (360dp) — toggle system dark mode to check `#BEC2FF/#131318`.
-4. Run unit tests: `app/src/test/.../SrsLadderTest.kt` (ladder, miss, guessing, grading).
+- **Import** a folder, picked `.md` files, a pasted note, or the two bundled samples.
+- **Today** with live due/new/total counts, readiness, accuracy and the weakest skill.
+- **Practice** with all six question types (MCQ, select-all, True/False, written/numeric, matching,
+  self-graded), the answer-and-confidence gate, a verdict with explanation and next review, flag and
+  pause.
+- **Stats** with accuracy, attempts, due, readiness, skill weak spots and a twelve-week heatmap.
+- The plugin's ladder scheduling (1-3-7-21-60; guess 2 days; miss tomorrow), select-all set
+  grading, numeric tolerances/units, `stimulus_id` borrowing and the note answer-key formats.
 
-## Build & run from the CLI
-Requires JDK 17, Gradle 8.7+, Android SDK 34 (`platforms;android-34`, `build-tools;34.0.0`).
-Point the env at them (`ANDROID_HOME`, `JAVA_HOME`) instead of writing `local.properties`:
+Not built yet: timed tests, the review sidebar, Reference, Flashcards, the study workspace,
+Insights' deeper tabs, the AI agent, the web browser and the settings screen. They are listed in
+the parity doc with the plugin source evidence for each.
 
-```bash
-. tools/gradle-env.sh          # exports JAVA_HOME / ANDROID_HOME / GRADLE_USER_HOME
-. tools/gradle-env.sh && gradle :app:assembleDebug
-adb install -r app/build/outputs/apk/debug/app-debug.apk
-adb shell am start -n com.mcq_tracker/.MainActivity
+## Note format
+
+One question per `.md` note, exactly as MCQ Tracker writes it:
+
+```markdown
+---
+course: AP Biology
+skill: Photosynthesis
+question_type: mcq
+answer: B
+---
+
+## Stimulus
+Stroma pH rises to 8 during the light reactions.
+
+## Question
+Which carrier is directly affected?
+
+## Answer Choices
+- A. NADP+ reductase
+- B. ATP synthase
+- C. Plastocyanin
+
+## Answer
+Correct Answer: B
+
+ATP synthase uses the proton gradient.
 ```
 
-## Verified on this VM (2026-11-29)
-- `gradle :app:assembleDebug` → BUILD SUCCESSFUL, `app/build/outputs/apk/debug/app-debug.apk` (16 MB).
-- `gradle :app:testDebugUnitTest` → 4/4 pass: `ladderAdvances`, `missReturnsTomorrow`,
-  `guessingReturnsIn2Days`, `gradingIsCaseInsensitive`.
-- Emulator `mcq34` (Pixel 6, API 34 x86_64, KVM): app installed, launched, `Displayed … +5s627ms`,
-  no crash in `logcat -b crash`; Today / Practice / Dashboard all render
-  (`artifacts/emulator-{today,practice,dashboard}.png`).
-- Toolchain lives at `$HOME/toolchain` (JDK, Gradle, SDK, plus X11/Qt `.deb`s extracted into
-  `$HOME/toolchain/sysroot` because the container ships no libX11).
+`## Pairs` (`- Left :: Right`) drives matching questions; `tolerance`, `tolerance_type`, `units`,
+`sig_figs`, `accepted_answers` and `stimulus_id` are read from properties. Notes without an answer
+key are imported and self-graded in practice.
 
-## Verify without Studio (static)
-`python3 tools/verify.py` — ALL PASS covers: all app files exist, Kotlin brace/package
-sanity, Obsidian frontmatter/answer/stimulus parity, SRS ladder/miss/guessing parity,
-preview token parity + HTTP 200. No JVM needed.
+## Build and test
+
+Requires JDK 17, Gradle 8.7+, Android SDK 34. The VM toolchain is exported by
+`tools/gradle-env.sh` (adjust `$HOME/toolchain` if yours differs):
+
+```bash
+. tools/gradle-env.sh
+gradle :app:testDebugUnitTest
+gradle :app:assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+`python3 tools/verify.py` runs the static checks that do not need a JVM (file set, parser and SRS
+mirrors, preview tokens).
+
+## Verified on this VM (2026-12-06)
+
+- `gradle :app:testDebugUnitTest` → 46 tests, 0 failures.
+- `gradle :app:assembleDebug` → BUILD SUCCESSFUL, `app/build/outputs/apk/debug/app-debug.apk` (16 MB).
+- `python3 tools/verify.py` → ALL PASS.
+- **Not verified:** no emulator was started here, so the APK has not been launched and the Compose
+  screens have not been inspected on a device.
+
+Build memory: 4 GB VM, no swap. `gradle.properties` caps Gradle at 1280 MB, the Kotlin daemon at
+1024 MB, disables parallel execution and limits workers to 2. Do not raise these on this host.
+
+## Architecture
+
+- `parser/` — YAML frontmatter subset, section/choice/pair extraction, the plugin's answer-key
+  readers and mode inference (pure Kotlin).
+- `domain/` — grading (`NumericGrading`, `AnswerTypes`, `Matching`), `Scheduler`, `QuestionQueue`,
+  `Stats`, history encoding. Pure and unit-tested.
+- `data/` — Room `questions` + `attempts`, `McqRepository` (import preserves tracking; submit
+  writes the attempt and the new schedule), `AppContainer`.
+- `importer/` — note → question rules, plus Android folder/file/asset readers.
+- `ui/` — `TrackerViewModel` (live counters/stats), `SessionViewModel` (queue, grading, timer,
+  persistence), Compose screens, design tokens.

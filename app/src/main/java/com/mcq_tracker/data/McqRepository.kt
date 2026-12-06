@@ -1,0 +1,103 @@
+package com.mcq_tracker.data
+
+import com.mcq_tracker.domain.Scheduler
+import com.mcq_tracker.importer.NoteImporter
+import kotlinx.coroutines.flow.Flow
+import java.time.LocalDateTime
+
+/** What one import changed, in the words the import screen shows. */
+data class ImportSummary(
+    val imported: Int,
+    val updated: Int,
+    val skipped: Int,
+    val issues: List<String>,
+    val duplicates: List<String>
+) {
+    val total: Int get() = imported + updated
+}
+
+/**
+ * The app's single data entry point. Import never wipes a note's tracking:
+ * content properties are refreshed, attempts and history are kept.
+ */
+class McqRepository(private val dao: QuestionDao) {
+    fun observeQuestions(): Flow<List<QuestionEntity>> = dao.observeAll()
+
+    fun observeAttempts(): Flow<List<AttemptEntity>> = dao.observeAttempts()
+
+    suspend fun all(): List<QuestionEntity> = dao.all()
+
+    suspend fun byId(id: String): QuestionEntity? = dao.byId(id)
+
+    suspend fun importNotes(entries: List<NoteImporter.Entry>): ImportSummary {
+        val parsed = NoteImporter.import(entries)
+        var imported = 0
+        var updated = 0
+        val merged = parsed.questions.map { incoming ->
+            val existing = dao.byId(incoming.id)
+            if (existing == null) {
+                imported++
+                incoming.copy(updatedAt = System.currentTimeMillis())
+            } else {
+                updated++
+                incoming.copy(
+                    attempts = existing.attempts,
+                    correctCount = existing.correctCount,
+                    streak = existing.streak,
+                    nextReview = existing.nextReview,
+                    intervalDays = existing.intervalDays,
+                    timeSpentTotal = existing.timeSpentTotal,
+                    lastAnswer = existing.lastAnswer,
+                    lastConfidence = existing.lastConfidence,
+                    lastErrorType = existing.lastErrorType,
+                    result = existing.result,
+                    flagged = existing.flagged,
+                    needsFixing = existing.needsFixing,
+                    studyStatus = existing.studyStatus,
+                    knownUntil = existing.knownUntil,
+                    buriedUntil = existing.buriedUntil,
+                    historyJson = existing.historyJson,
+                    firstAttempted = existing.firstAttempted,
+                    updatedAt = System.currentTimeMillis(),
+                    origin = existing.origin
+                )
+            }
+        }
+        if (merged.isNotEmpty()) dao.upsertAll(merged)
+        return ImportSummary(
+            imported = imported,
+            updated = updated,
+            skipped = parsed.skipped.size + parsed.duplicates.size,
+            issues = parsed.issues.map { "${it.path}: ${it.reasons.joinToString(", ")}" },
+            duplicates = parsed.duplicates.map { "${it.path}: ${it.reasons.joinToString(", ")}" }
+        )
+    }
+
+    /** Records one graded attempt and the scheduler's new state. */
+    suspend fun submit(
+        question: QuestionEntity,
+        correct: Boolean,
+        confidence: Int,
+        seconds: Int,
+        chosen: String,
+        now: LocalDateTime = LocalDateTime.now()
+    ): QuestionEntity {
+        val updated = Scheduler.apply(question, correct, confidence, seconds, chosen, now)
+        dao.upsert(updated)
+        dao.insertAttempt(
+            AttemptEntity(
+                questionId = question.id,
+                picked = chosen,
+                correct = correct,
+                confidence = confidence,
+                elapsedSec = maxOf(0, seconds),
+                createdAt = System.currentTimeMillis()
+            )
+        )
+        return updated
+    }
+
+    suspend fun setFlagged(id: String, flagged: Boolean) {
+        dao.setFlagged(id, flagged, System.currentTimeMillis())
+    }
+}

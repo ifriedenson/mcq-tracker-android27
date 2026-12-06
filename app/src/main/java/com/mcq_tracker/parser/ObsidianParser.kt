@@ -1,90 +1,168 @@
 package com.mcq_tracker.parser
 
 import com.mcq_tracker.data.QuestionEntity
+import com.mcq_tracker.domain.AnswerTypes
+import com.mcq_tracker.domain.Codec
+import com.mcq_tracker.domain.QuestionMode
+
+/** A parsed note: its properties, its marked sections and its raw body. */
+data class ParsedNote(
+    val frontmatter: Map<String, Any>,
+    val sections: Sections,
+    val body: String
+) {
+    fun text(key: String): String = when (val value = frontmatter[key]) {
+        null -> ""
+        is List<*> -> value.mapNotNull { it?.toString() }.joinToString(",")
+        else -> value.toString()
+    }
+
+    fun list(key: String): List<String> = when (val value = frontmatter[key]) {
+        null -> emptyList()
+        is List<*> -> value.mapNotNull { it?.toString() }.filter { it.isNotBlank() }
+        else -> listOf(value.toString()).filter { it.isNotBlank() }
+    }
+
+    fun has(key: String): Boolean = frontmatter.containsKey(key)
+
+    fun officialId(): String = listOf("official_question_id", "source_question_id", "pdf_question_id", "original_id")
+        .map { text(it).trim() }
+        .firstOrNull { it.isNotEmpty() }
+        .orEmpty()
+}
 
 /**
- * Obsidian parity parser (no dependency — testable as pure Kotlin).
- * Reads what mcq-tracker reads:
- *  - frontmatter props: course, skill, domain, difficulty, question_type (+ tf/sata aliases),
- *    choices, answer, stimulus_id
- *  - `## Stimulus` (optional; stimulus_id borrow resolved at query time)
- *  - `## Answer` fallback line like `Correct Answer: B`
- * Normalises question_type to mcq|spr|true_false|select_all|fill_in|matching.
+ * Port of the plugin's note reading (`src/notes.js`, `src/importer.js`).
+ *
+ * Reads what MCQ Tracker writes: frontmatter properties, `## Stimulus`,
+ * `## Question`, `## Answer Choices`, `## Pairs`, `## Answer`, `## My Notes`,
+ * and answer keys written as "Correct Answer: B", "Answers: A, C" or
+ * "Correct Answer: False".
  */
 object ObsidianParser {
-    fun normalizeType(raw: String): String {
-        val t = raw.trim().lowercase()
-        return when {
-            t in setOf("tf", "true/false", "true_false") -> "true_false"
-            t in setOf("sata", "select-all-that-apply", "select_all") -> "select_all"
-            t.startsWith("multiple choice") || t == "mcq" -> "mcq"
-            t in setOf("spr", "numeric", "student-produced") -> "spr"
-            t in setOf("fill_in", "fill-in", "fill in") -> "fill_in"
-            t == "matching" -> "matching"
-            t.isBlank() -> "mcq"
-            else -> "mcq"
-        }
+    private val KEY_PATTERNS = listOf(
+        Regex(
+            "correct\\s+(?:answer|choice|option|response)\\s*(?:is|:|=|-|–|—)?\\s*[*_`(\\[]*\\s*(?:choice|option)?\\s*\\(?([A-Ha-h])\\b",
+            RegexOption.IGNORE_CASE
+        ),
+        Regex(
+            "(?:^|\\n)[>\\s*_-]*answer(?:\\s+key)?\\s*[*_]*\\s*(?:is|:|=|-|–|—)\\s*[*_`(\\[]*\\s*(?:choice|option)?\\s*\\(?([A-Ha-h])\\b",
+            setOf(RegexOption.IGNORE_CASE, RegexOption.MULTILINE)
+        ),
+        Regex(
+            "\\bthe\\s+(?:right|correct)\\s+(?:answer|choice)\\s+is\\s*[*_`(\\[]*\\(?([A-H])\\b"
+        )
+    )
+
+    fun parseNote(markdown: String): ParsedNote {
+        val text = markdown.replace("\r\n", "\n")
+        val match = Regex("^---\\n([\\s\\S]*?)\\n---\\n?([\\s\\S]*)$").find(text)
+        val frontmatter = if (match != null) YamlFrontmatter.parse(match.groupValues[1]) else emptyMap()
+        val body = match?.groupValues?.get(2) ?: text
+        return ParsedNote(frontmatter, NoteSections.parse(body), body)
     }
 
-    fun parseFrontmatter(md: String): Map<String, String> {
-        if (!md.startsWith("---")) return emptyMap()
-        val end = md.indexOf("\n---", 3)
-        if (end < 0) return emptyMap()
-        val block = md.substring(3, end)
-        val out = mutableMapOf<String, String>()
-        for (line in block.lines()) {
-            val i = line.indexOf(':')
-            if (i > 0) {
-                val k = line.substring(0, i).trim()
-                var v = line.substring(i + 1).trim()
-                if ((v.startsWith("\"") && v.endsWith("\"")) || (v.startsWith("'") && v.endsWith("'"))) {
-                    v = v.substring(1, v.length - 1)
-                }
-                if (k.isNotEmpty()) out[k] = v
+    /** Pull a letter answer out of free text ("Correct Answer: A", "**Answer:** B"). */
+    fun answerFrom(text: String): String {
+        for (pattern in KEY_PATTERNS) {
+            for (match in pattern.findAll(text)) {
+                val letter = match.groupValues[1]
+                // Lowercase single letters are usually the word "a".
+                if (letter == letter.uppercase()) return letter
             }
         }
-        return out
+        return ""
     }
 
-    fun section(md: String, name: String): String {
-        val needle = "## $name"
-        val i = md.indexOf(needle)
-        if (i < 0) return ""
-        val start = i + needle.length
-        val next = md.indexOf("\n## ", start)
-        return md.substring(start, if (next < 0) md.length else next).trim()
+    /** A select-all key written in the Answer section, such as "Answers: A, C". */
+    fun answerSetFrom(text: String): String {
+        val match = Regex(
+            "(?:correct\\s+)?answers?\\s*(?:is|are|:|=|-|–|—)\\s*[*_`(]*\\s*([A-H](?:\\s*(?:,|/|&|\\band\\b)\\s*[A-H])+)",
+            RegexOption.IGNORE_CASE
+        ).find(text) ?: return ""
+        return AnswerTypes.formatChoiceSet(AnswerTypes.parseChoiceSet(match.groupValues[1]))
     }
 
-    fun answerFromSection(md: String): String {
-        val ans = section(md, "Answer")
-        if (ans.isBlank()) return ""
-        val m = Regex("""(?im)correct\s+answer\s*:\s*([A-Za-z0-9]+)""").find(ans)
-        if (m != null) return m.groupValues[1].uppercase()
-        val first = ans.lines().firstOrNull()?.trim() ?: ""
-        return if (first.length <= 4) first.uppercase() else ""
+    /** A true/false key written in the Answer section. */
+    fun answerTrueFalseFrom(text: String): String {
+        val match = Regex(
+            "(?:correct\\s+)?answer\\s*(?:is|:|=|-|–|—)\\s*[*_`(]*\\s*(true|false|t|f|yes|no)\\b",
+            RegexOption.IGNORE_CASE
+        ).find(text) ?: return ""
+        return AnswerTypes.normalizeTrueFalse(match.groupValues[1])
     }
 
-    fun parse(id: String, md: String): QuestionEntity {
-        val fm = parseFrontmatter(md)
-        val answer = fm["answer"]?.ifBlank { null } ?: answerFromSection(md)
-        val choicesRaw = fm["choices"] ?: ""
-        val choices = if (choicesRaw.startsWith("[")) {
-            choicesRaw.removePrefix("[").removeSuffix("]")
-                .split(",").map { it.trim().trim('"', '\'') }.filter { it.isNotEmpty() }
-        } else emptyList()
+    /** Properties first (several common names), then the note's own answer section. */
+    fun findAnswerKey(note: ParsedNote): String {
+        for (key in listOf("answer", "correct_answer", "correct", "answer_key", "key")) {
+            val raw = note.text(key).trim()
+            if (raw.isEmpty()) continue
+            // A set stays whole; the single-letter reader below would cut "A, C" to "A".
+            if (AnswerTypes.parseChoiceSet(raw).size > 1) {
+                return AnswerTypes.formatChoiceSet(AnswerTypes.parseChoiceSet(raw))
+            }
+            val match = Regex("^\\(?(?:choice\\s+|option\\s+)?([A-Ha-h])\\)?(?:[.):\\s]|$)", RegexOption.IGNORE_CASE)
+                .find(raw)
+            if (match != null && note.sections.choices.isNotEmpty()) return match.groupValues[1].uppercase()
+            if (match != null && raw.length <= 3) return match.groupValues[1].uppercase()
+            return raw
+        }
+        val set = answerSetFrom(note.sections.answer).ifEmpty { answerSetFrom(note.sections.body) }
+        if (set.isNotEmpty()) return set
+        val trueFalse = answerTrueFalseFrom(note.sections.answer).ifEmpty { answerTrueFalseFrom(note.sections.body) }
+        if (trueFalse.isNotEmpty()) return trueFalse
+        return answerFrom(note.sections.answer).ifEmpty { answerFrom(note.sections.body) }
+    }
+
+    /** The rationale text without the `[!answer]` callout marker. */
+    fun rationale(answerText: String): String =
+        answerText.split("\n")
+            .map { it.replace(Regex("^>\\s?"), "") }
+            .filter { !Regex("^\\[!answer\\]", RegexOption.IGNORE_CASE).containsMatchIn(it) }
+            .joinToString("\n")
+            .trim()
+
+    /** The mode that decides how the question is displayed and graded. */
+    fun modeOf(note: ParsedNote): String = QuestionMode.infer(
+        declared = note.text("question_type").ifEmpty { note.text("questionType") },
+        key = findAnswerKey(note),
+        choices = note.sections.choices,
+        pairs = note.sections.pairs
+    )
+
+    fun parse(id: String, markdown: String): QuestionEntity {
+        val note = parseNote(markdown)
+        val key = findAnswerKey(note)
+        val mode = modeOf(note)
+        val accepted = note.list("accepted_answers") + note.list("accepted_variants")
+        val answerUnit = if (note.has("answer_unit")) note.text("answer_unit") else note.text("units")
         return QuestionEntity(
             id = id,
-            course = fm["course"] ?: "",
-            skill = fm["skill"] ?: "",
-            domain = fm["domain"] ?: "",
-            difficulty = fm["difficulty"] ?: "",
-            questionType = normalizeType(fm["question_type"] ?: fm["questionType"] ?: ""),
-            stimulusId = fm["stimulus_id"],
-            stimulus = section(md, "Stimulus"),
-            stem = section(md, "Question").ifBlank { section(md, "Stem") },
-            choicesJson = choices.joinToString("|"),
-            answer = answer.uppercase(),
-            explanation = section(md, "Explanation")
+            officialId = note.officialId(),
+            course = note.text("course"),
+            test = note.text("test"),
+            section = note.text("section"),
+            domain = note.text("domain"),
+            skill = note.text("skill"),
+            unit = note.text("unit"),
+            difficulty = note.text("difficulty"),
+            questionType = mode,
+            stimulusId = note.text("stimulus_id").ifEmpty { null },
+            stimulus = note.sections.stimulus,
+            stem = note.sections.question,
+            hint = note.sections.hint,
+            choicesJson = Codec.pack(note.sections.choices.map { listOf(it.letter, it.text) }),
+            pairsJson = Codec.pack(note.sections.pairs.map { listOf(it.first, it.second) }),
+            answer = key,
+            acceptedAnswers = accepted.joinToString("|"),
+            tolerance = note.text("tolerance").toDoubleOrNull(),
+            toleranceType = note.text("tolerance_type").ifEmpty { note.text("toleranceType") },
+            units = answerUnit,
+            sigFigs = note.text("sig_figs").toDoubleOrNull()?.toInt(),
+            sigFigsMode = note.text("sig_figs_mode").ifEmpty { note.text("sigFigsMode") },
+            explanation = rationale(note.sections.answer).ifEmpty { note.sections.notes },
+            notes = note.sections.notes,
+            origin = "import"
         )
     }
 }
