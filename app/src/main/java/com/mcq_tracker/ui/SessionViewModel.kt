@@ -142,7 +142,9 @@ class SessionViewModel(
         viewModelScope.launch {
             val settings = settingsStore.settings.value
             val byId = repo.all().associateBy { it.id }
+            val today = LocalDate.now().toString()
             val questions = ids.mapNotNull { byId[it] }
+                .filter { QuestionQueue.isStudyable(it, today) }
             if (questions.isEmpty()) {
                 _state.value = SessionState(label = label, empty = true, finished = true, settings = settings)
                 return@launch
