@@ -52,6 +52,7 @@ private val SECTIONS = listOf(
     "structures" to "Structures",
     "units" to "Unit converter",
     "calculator" to "Calculator",
+    "graph" to "Graph",
     "matrix" to "Matrix",
     "constants" to "Constants",
     "elements" to "Periodic table",
@@ -71,7 +72,7 @@ fun ReferenceScreen(onBack: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text("Reference", style = MaterialTheme.typography.displayLarge)
                 Text(
-                    "Bundled formulas, constants, units, structures, matrices and sheets. Everything is local and works offline.",
+                    "Bundled formulas, constants, units, structures, graphs, matrices and sheets. Everything is local and works offline.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline
                 )
@@ -96,6 +97,7 @@ fun ReferenceScreen(onBack: () -> Unit) {
                 "structures" -> StructuresSection()
                 "units" -> UnitsSection()
                 "calculator" -> CalculatorSection()
+                "graph" -> GraphSection()
                 "matrix" -> MatrixSection()
                 "constants" -> ConstantsSection()
                 "elements" -> ElementsSection()

@@ -33,11 +33,11 @@ scheduling, queue, import) was checked line by line against `src/notes.js`,
 
 **Totals.** 96 rows were audited across the 16 surfaces. One (the original #2, "undo the last
 attempt") was an inventory error and is withdrawn — see the note under the closed table. That leaves
-**104 rows** (the 96 audited gaps, with the four Reference summary rows replaced by one closed core row and eleven section rows, four of which have since shipped and become closed rows C42–C45, and the old concepts row split into mastery and knowledge record):
-**45 closed** (12 in the first batch, 8 in the second, 3 in the third, 1 in the
+**105 rows** (the 96 audited gaps, with the four Reference summary rows replaced by one closed core row and eleven section rows, five of which have since shipped and become closed rows C42–C46, and the old concepts row split into mastery and knowledge record):
+**46 closed** (12 in the first batch, 8 in the second, 3 in the third, 1 in the
 fourth, 1 in the fifth, 2 in the sixth, 1 in the seventh, 1 in the eighth, 1 in the ninth, 1 in the
 tenth, 2 in the eleventh, 1 in the twelfth, 2 in the thirteenth, 2 in the fourteenth,
-1 in the fifteenth, 1 in the sixteenth, 1 in the seventeenth, 4 in this one) and **59 open** — 1 marked *next*, 58 marked *later*.
+1 in the fifteenth, 1 in the sixteenth, 1 in the seventeenth, 4 in the eighteenth, 1 in this one) and **59 open** — 1 marked *next*, 58 marked *later*. The graph row was split: C46 closes batch 4a, while #25 keeps batch 4b/4c open.
 
 At the start of the first batch the app was a visual scaffold: `TodayScreen`, `PracticeScreen` and
 `DashboardScreen` rendered hardcoded strings, the Room schema was never instantiated, and there was
@@ -95,6 +95,7 @@ screen polish.
 | C43 | Reference batch 2b: the calculator — a direct port of the restricted recursive-descent evaluator behind `evaluateExpression`, with the same number grammar, implicit multiplication, `+ - * / % ^` precedence, right-associative `^`, unary handling, the full function table (`abs`, `sqrt`, trig/inverse trig, `ln`, `log`, `exp`, `floor`, `ceil`, `trunc`, `sign`, `round`, `min`, `max`, `pow`, `mod`), `pi`/`e`, the plugin's exact error text and twelve-significant-digit display. Trigonometry is radians only: the plugin has no degree switch. Basic/scientific keys and append rules match, the optional complex mode ports `i`, `pi`, `e`, `tau` and the complex function table, and no history is shown because the plugin keeps none | `domain/ReferenceCalculator.kt`, `ui/screens/ReferenceTools.kt` | `parameterized.js:21-190`, `calculator.js:1-123`, `complex.js:1-391`, `reference-view.js:461-560` | `ReferenceCalculatorTest` (8) |
 | C44 | Reference batch 3a: structures — the plugin's supported SMILES subset (organic and aromatic atoms, bracket hydrogens/charge, single/double/triple/aromatic bonds, branches, ring digits and `%nn` labels, disconnected fragments), its atom/ring limits and exact errors, plus the deterministic ring/branch layout and atom labels. The plugin emits an SVG string; Android has no DOM SVG surface, so the same bond and label geometry is drawn on a Compose Canvas instead. This is a rendering-surface substitution, not a missing feature: no external drawing service or library is used. The UI keeps the plugin's examples and reports parse errors and atom/bond counts | `domain/ReferenceSmiles.kt`, `ui/screens/ReferenceStructuresSection.kt` | `smiles.js:1-346`, `reference-view.js:2980-3020` | `ReferenceSmilesTest` (7) |
 | C45 | Reference batch 3b: the matrix calculator — the plugin's 8-row/column limit (6 in the UI), 1e-10 tolerance, exact grid validation and errors, add/subtract/multiply/transpose/scalar multiply, determinant, reduced row-echelon form with pivots and rank, inverse and `A x = b` solving, and ten-significant-digit output. The UI has editable A and B grids with size controls, a scalar and all fourteen operations; the grids and scalar persist in app preferences like the plugin settings. Local only. The solution is shown as a column; the plugin's view passes its one-dimensional solve result to a matrix formatter that rejects it, so that display path is fixed while the maths is unchanged | `domain/ReferenceMatrix.kt`, `ui/screens/ReferenceMatrixSection.kt` | `matrix.js:1-269`, `reference-view.js:561-699` | `ReferenceMatrixTest` (5) |
+| C46 | Reference batch 4a: the Cartesian graph core. The plugin's restricted grammar is ported rather than replaced: numbers, implicit multiplication, right-associative powers, comparisons and `and`/`or`, piecewise braces, function definitions, parameter rows, restrictions, all 30 single-argument functions and six multi-argument functions, `pi`/`e`/`tau`, and bounded `sum`/`prod` notation with the plugin's 10,000-step limit and error wording. The viewport ports `clampView`, `zoomView`, `panView` and `fitView` (spans 0.02–20000, centres clamped at ±1e7), decimal/pi/degree ticks with the 80-major/400-minor caps, and 1/2/5 tick steps. Explicit rows, definitions, parameters and `{condition}` restrictions are sampled at `max(3, min(2000, round(width × 1.5)))` points, preserving null gaps and the 0.8-screen jump break. Polar, complex, parametric, implicit/inequality, point/slider rows, data/regression, images, folders, history and exports stay in #25. **Boundary:** the plugin paints with the DOM's HTML canvas; Android has no DOM, so the same geometry is drawn on a Compose Canvas. No charting library is used or substituted. **Cache/sampling:** the plugin has no sample cache — it rebuilds on every draw using the bounded count above; the port keeps that count and uses a Compose `remember` only to avoid rebuilding an unchanged rows/view/size key. The docs do not claim a plugin cache that does not exist | `domain/ReferenceGraph.kt`, `ui/screens/ReferenceGraphSection.kt` | `reference-graph.js:1-133,154-246,270-361,371-691,1116-1133`, `graph-summation.js:1-205`, `reference-view.js:2163-2174,2640-2735,2812-2840` | `ReferenceGraphTest` (13) |
 
 Export writes question rows only: the app has no card model yet, so there are no `card` rows and
 the `deck` column is always empty. Source label and link are parsed at import from
@@ -146,7 +147,7 @@ answer (`polynomial.js`). That is **not** ported; it is open gap **#3**.
 | Practice | six types, grading, gate, verdict with per-choice tags and time vs target, miss-reason chips, Known/Bury/Suspend/Exclude, flag, pause, skip, cross-out undo, session resume, seeded matching shuffle, quick lengths, filter sets/presets/folder chains/pool counts | cram UI, adaptive pick modes | tools menu, fullscreen, keyboard shortcuts, whole-note skins |
 | Timed test | setup, sections and range, blueprints, pass mark, section clock and navigation, flags, answers and confidence, resume, answered-only recording, score review with filters and details | — | CBT, report |
 | Review sidebar | whole-note due list from `note_review` notes, four orders and filters, upcoming window, per-note estimates and add/replace target, groups, grade/postpone/remove, the due-date calendar with month grid, day panel and month navigation, and the Pomodoro clock (also reachable from Today) | no card rows or card counts (no card model); no note viewer, so a row cannot open its note or start a note review | — |
-| Reference | formulas with subject/search filters, constants, the periodic table and element detail, the unit-circle, trig-identity, codon and Punnett sheets, the unit converter, the calculator, SMILES structures and the matrix calculator — all local | graph, geometry, 3D, vector field, AP score/resources and the practice mini-reference | Reference batches 4–7 below |
+| Reference | formulas with subject/search filters, constants, the periodic table and element detail, the unit-circle, trig-identity, codon and Punnett sheets, the unit converter, the calculator, SMILES structures, the matrix calculator and the Cartesian graph core (parser, viewport, axes/grid/ticks, explicit rows) — all local | graph 4b/4c (polar, complex, parametric, implicit/inequality, data/regression, images/folders/history/export), geometry, 3D, vector field, AP score/resources and the practice mini-reference | Reference batches 4b–7 below |
 | Insights / analytics | at-a-glance, weak spots, heatmap, Progress (momentum, mastery bands/trend/scope, per-band practice), Error log grouping, Concepts mastery by source note, confidence calibration and the 8-week retention trend | the study log is not repeated here, so there are no study-minute or goal tiles, no course or FRQ panels, no card counts; five tabs reduced to Overview, Progress, Error log and Concepts | knowledge-record index (needs a vault), course health panels, note embeds |
 | Study statistics | heatmap (dashboard) | — | 11 panels |
 | Study workspace | — | — | 21 tabs |
@@ -186,7 +187,7 @@ the screens that block daily use, then the large optional modules, then polish.
 | 18 | P1 | Today | Study reminder card + OS notification | Missing | `reminder.js`, `os-notifications.js` | later |
 | 19 | P1 | Today | Next class/exam and AP resource attach | Missing | `today-view.js`, `ap-resources.js` | later |
 | 20 | P1 | Today | Merged due queue across questions and cards, deferred-by-cap row | Partial — questions only | `due-queue.js:buildDueQueue` | later |
-| 25 | P1 | Reference | Graph | Missing — **Batch 4, next.** The largest section: expression parser, viewport, polar/complex/parametric rows, data table and regression, images, folders, history, PNG/CSV/print export. All local; may take more than one turn | `reference-graph.js`, `reference-view.js:1020-2884` | next |
+| 25 | P1 | Reference | Graph beyond the Cartesian core (batch 4b/4c) | Partial — batch 4a shipped the expression grammar, viewport, axes/grid/ticks and explicit Cartesian plotting. 4b still needs polar, complex and parametric rows, implicit equations and inequalities, point/slider rows, the editable data table and regression fits. 4c still needs graph images, folders, history and PNG/CSV/print export. All local; no charting library is involved | `reference-graph.js:1135-1644`, `graph-complex.js`, `graph-table.js`, `graph-folders.js`, `graph-image.js`, `graph-history.js`, `graph-export.js`, `graph-print.js`, `reference-view.js:1020-2163,2285-2639,2736-2800` | next (4b, then 4c) |
 | 26 | P1 | Reference | Geometry | Missing — **Batch 5.** Local Euclidean point/object model, measurements, transforms and canvas; no vault or AI | `geometry.js`, `geometry-panel.js`, `reference-view.js:700-780` | later |
 | 27 | P1 | Reference | 3D graph | Missing — **Batch 5.** Local explicit/implicit surfaces, camera, curves and renderer; no vault or AI | `graph-3d.js`, `graph-3d-panel.js` | later |
 | 28 | P1 | Reference | Vector field | Missing — **Batch 5.** Local P/Q expression field, sampling and canvas renderer; no vault or AI | `vector-field.js`, `vector-panel.js` | later |
@@ -291,9 +292,11 @@ sidebar because it reads the card store; the app has no card model.
 
 These are large but self-contained. Reference is now an ordered series: batch 1 shipped the
 catalog plus Formulas, Constants, Periodic table and Sheets; batch 2 added the unit converter and
-calculator; batch 3 added SMILES structures and the matrix calculator. Batch 4 is the graph, batch
-5 geometry, 3D and vector fields, batch 6 AP score and resources, and batch 7 the practice
-mini-reference. Study workspace is 21 independent tabs; Assignments is pure local arithmetic and
+calculator; batch 3 added SMILES structures and the matrix calculator. Batch 4 is split: 4a shipped the
+graph parser, viewport and explicit Cartesian plotting; 4b still needs polar, complex and
+parametric rows, implicit/inequality and point/slider rows, the data table and regression, and 4c
+needs graph images, folders, history and exports. Batch 5 is geometry, 3D and vector fields, batch
+6 AP score and resources, and batch 7 the practice mini-reference. Study workspace is 21 independent tabs; Assignments is pure local arithmetic and
 the most portable once courses exist.
 
 ### Flashcards, Agent, Web browser
@@ -308,16 +311,17 @@ plugin's rendering; only its chrome needs parity.
 
 ## Verification
 
-- `gradle :app:testDebugUnitTest` — **252 tests, 0 failures** across thirty classes: parser, grading
-  (including the seeded shuffle against the plugin's own JS output), scheduler (including skip),
-  queue/stats (including the daily cap and history-based heatmap), import, settings rules,
+- `gradle :app:testDebugUnitTest` — **265 tests, 0 failures** across thirty-one classes: parser,
+  grading (including the seeded shuffle against the plugin's own JS output), scheduler (including
+  skip), queue/stats (including the daily cap and history-based heatmap), import, settings rules,
   quick-practice sessions, result detail, study statuses, miss reasons, export, filters, the timed
-  test and its results, the review sidebar model and actions, the review calendar forecast and grid, and
+  test and its results, the review sidebar model and actions, the review calendar forecast and grid,
   the first-run guide's visibility, state and example, the Insights progress and error-log model, the
-Pomodoro clock, the quick-add parser with both starter packs, What's New, the Reference catalog,
-  and the Reference units, calculator (real and complex), matrix and SMILES ports.
+  Pomodoro clock, the quick-add parser with both starter packs, What's New, the Reference catalog,
+  the Reference units, calculator (real and complex), matrix and SMILES ports, and the Cartesian
+  graph parser, summation notation, viewport, ticks, sampling and explicit-row builder.
 - `gradle :app:assembleDebug` — **BUILD SUCCESSFUL**, `app/build/outputs/apk/debug/app-debug.apk`
-  (version 0.18.0, 17 MB). No Room migration was needed this turn; the schema stays at v16
+  (version 0.19.0, 17 MB). No Room migration was needed this turn; the schema stays at v16
   with migrations 1→2, 2→3, 3→4, 4→5, 5→6, 6→7, 7→8, 8→9, 9→10, 10→11, 11→12, 12→13,
   13→14, 14→15 and 15→16.
 - `python3 tools/verify.py` — **ALL PASS** (file set, Kotlin brace/package sanity, Obsidian
@@ -327,7 +331,12 @@ Pomodoro clock, the quick-add parser with both starter packs, What's New, the Re
 
 ## Next batch (proposed)
 
-1. Reference batch 4: the graph (#25), the next open row. It is the largest section and may need
-   more than one turn; the graph batch was not started here.
-2. Batches 5–7: geometry/3D/vector, AP score/resources, and the practice mini-reference (#26–#31).
+1. Reference batch 4b (#25): polar, complex and parametric rows; implicit equations and
+   inequalities; point/slider rows; the editable data table and regression fits. It can reuse the
+   shipped parser, viewport, ticks and bounded sampler, but needs its own row builders and the
+   remaining graph-view tools. No charting library is needed.
+2. Reference batch 4c (#25): graph images, folders, history and PNG/CSV/print export. These are
+   graph-specific storage/export surfaces; the existing Results CSV writer is not reused because
+   the graph formats and payloads differ.
+3. Batches 5–7: geometry/3D/vector, AP score/resources, and the practice mini-reference (#26–#31).
    The knowledge-record index (#10) stays blocked on a vault; Flashcards remain untouched.

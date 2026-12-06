@@ -12,6 +12,16 @@ object WhatsNew {
 
     val RELEASES = listOf(
         Release(
+            version = "0.19.0",
+            date = "December 6, 2026",
+            title = "Reference: a Cartesian grapher",
+            bullets = listOf(
+                "Plot explicit Cartesian rows with the plugin's expression grammar, function definitions and parameters.",
+                "Drag to pan, pinch or use the buttons to zoom, and toggle the grid, tick labels, pi ticks and degrees.",
+                "Sampling stays bounded like the plugin; polar, implicit, parametric and regression rows are deferred."
+            )
+        ),
+        Release(
             version = "0.18.0",
             date = "December 6, 2026",
             title = "Reference: units, calculator, structures and matrices",
