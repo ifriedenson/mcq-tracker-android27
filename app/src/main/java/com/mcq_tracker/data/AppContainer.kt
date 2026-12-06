@@ -6,6 +6,9 @@ import androidx.room.Room
 /** Builds the app's single database, repository, settings and session store. */
 object AppContainer {
     @Volatile
+    private var database: McqDatabase? = null
+
+    @Volatile
     private var repository: McqRepository? = null
 
     @Volatile
@@ -29,34 +32,48 @@ object AppContainer {
     @Volatile
     private var pomodoro: PomodoroStore? = null
 
+    @Volatile
+    private var graph: ReferenceGraphStore? = null
+
+    fun database(context: Context): McqDatabase {
+        return database ?: synchronized(this) {
+            database ?: Room.databaseBuilder(
+                context.applicationContext,
+                McqDatabase::class.java,
+                "mcq-tracker.db"
+            )
+                .addMigrations(
+                    McqDatabase.MIGRATION_1_2,
+                    McqDatabase.MIGRATION_2_3,
+                    McqDatabase.MIGRATION_3_4,
+                    McqDatabase.MIGRATION_4_5,
+                    McqDatabase.MIGRATION_5_6,
+                    McqDatabase.MIGRATION_6_7,
+                    McqDatabase.MIGRATION_7_8,
+                    McqDatabase.MIGRATION_8_9,
+                    McqDatabase.MIGRATION_9_10,
+                    McqDatabase.MIGRATION_10_11,
+                    McqDatabase.MIGRATION_11_12,
+                    McqDatabase.MIGRATION_12_13,
+                    McqDatabase.MIGRATION_13_14,
+                    McqDatabase.MIGRATION_14_15,
+                    McqDatabase.MIGRATION_15_16,
+                    McqDatabase.MIGRATION_16_17
+                )
+                .build()
+                .also { database = it }
+        }
+    }
+
     fun repository(context: Context): McqRepository {
         return repository ?: synchronized(this) {
-            repository ?: McqRepository(
-                Room.databaseBuilder(
-                    context.applicationContext,
-                    McqDatabase::class.java,
-                    "mcq-tracker.db"
-                )
-                    .addMigrations(
-                        McqDatabase.MIGRATION_1_2,
-                        McqDatabase.MIGRATION_2_3,
-                        McqDatabase.MIGRATION_3_4,
-                        McqDatabase.MIGRATION_4_5,
-                        McqDatabase.MIGRATION_5_6,
-                        McqDatabase.MIGRATION_6_7,
-                        McqDatabase.MIGRATION_7_8,
-                        McqDatabase.MIGRATION_8_9,
-                        McqDatabase.MIGRATION_9_10,
-                        McqDatabase.MIGRATION_10_11,
-                        McqDatabase.MIGRATION_11_12,
-                        McqDatabase.MIGRATION_12_13,
-                        McqDatabase.MIGRATION_13_14,
-                        McqDatabase.MIGRATION_14_15,
-                        McqDatabase.MIGRATION_15_16
-                    )
-                    .build()
-                    .questionDao()
-            ).also { repository = it }
+            repository ?: McqRepository(database(context).questionDao()).also { repository = it }
+        }
+    }
+
+    fun graph(context: Context): ReferenceGraphStore {
+        return graph ?: synchronized(this) {
+            graph ?: ReferenceGraphStore(database(context).referenceGraphDao()).also { graph = it }
         }
     }
 

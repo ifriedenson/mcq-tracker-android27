@@ -17,13 +17,16 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         WhatsNewStateEntity::class,
         DailyQuizStateEntity::class,
         StudySessionEntity::class,
-        FocusSessionEntity::class
+        FocusSessionEntity::class,
+        ReferenceGraphStateEntity::class
     ],
-    version = 16,
+    version = 17,
     exportSchema = false
 )
 abstract class McqDatabase : RoomDatabase() {
     abstract fun questionDao(): QuestionDao
+
+    abstract fun referenceGraphDao(): ReferenceGraphDao
 
     companion object {
         /** Adds the note's time target and the skip counters without losing tracking. */
@@ -115,6 +118,18 @@ abstract class McqDatabase : RoomDatabase() {
                         "`startedAt` INTEGER NOT NULL, " +
                         "`runningSince` INTEGER, " +
                         "`accumulatedMs` INTEGER NOT NULL)"
+                )
+            }
+        }
+
+        /** Adds the one Reference graph row: folders, image calibration and bounded history. */
+        val MIGRATION_16_17 = object : Migration(16, 17) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `reference_graph_state` (" +
+                        "`id` INTEGER NOT NULL PRIMARY KEY, " +
+                        "`stateJson` TEXT NOT NULL, " +
+                        "`updatedAt` INTEGER NOT NULL)"
                 )
             }
         }

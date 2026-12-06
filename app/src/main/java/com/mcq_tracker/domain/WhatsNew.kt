@@ -12,6 +12,18 @@ object WhatsNew {
 
     val RELEASES = listOf(
         Release(
+            version = "0.21.0",
+            date = "December 6, 2026",
+            title = "Reference: folders, history, images and export",
+            bullets = listOf(
+                "Group graph rows into collapsible folders and hide individual expressions.",
+                "Undo and redo expression-list changes with the plugin's 50-step cap; the graph and its history survive a restart.",
+                "Choose a local background image and calibrate two image points with an opacity slider.",
+                "Export the scene as PNG, the data table as CSV, or a paper-ready print sheet at the plugin's canvas size and DPI.",
+                "Play/Pause sweeps a slider parameter across its bounds."
+            )
+        ),
+        Release(
             version = "0.20.0",
             date = "December 6, 2026",
             title = "Reference: a fuller grapher",
@@ -19,7 +31,7 @@ object WhatsNew {
                 "Plot polar, parametric, implicit and inequality rows, plus points, point lists and sliders.",
                 "Switch to complex domain coloring for the first expression in z, x and y.",
                 "Edit a data table with computed columns and fit y ~ models with coefficients and R².",
-                "Graph images, folders, history and PNG/CSV/print export remain for the next batch."
+                "Graph images, folders, history and PNG/CSV/print export were deferred to the next batch."
             )
         ),
         Release(
