@@ -12,6 +12,19 @@ object WhatsNew {
 
     val RELEASES = listOf(
         Release(
+            version = "0.32.0",
+            date = "December 6, 2026",
+            title = "Courses, course health, time blocks and task repeats",
+            bullets = listOf(
+                "Courses adds local grades with a weighted average and letter, plus a lecture log. Lecture and absence counts now produce the plugin's attendance percentage, but the after-class attendance prompt still needs the missing class calendar.",
+                "Course health reports Good, Watch or At-risk from grades, attendance, overdue tasks, the topic planner's exam date and the course folder, using the plugin's 75% and 14-day defaults and exact check wording.",
+                "Time blocks store a title, day, start and end, type, course and notes. Day and Week show block counts and planned time, with the plugin's time normalisation and Monday-first weeks.",
+                "Tasks finish their local half: rename a tag across tasks with a merge note, Remind lists due work inside the app, and daily, weekday and weekly repeats create the next task once when a task is completed.",
+                "The plugin's retention forecast is ported and tested, but its tab stays deferred because the app still has no flashcard model to forecast.",
+                "Courses, lectures, time blocks, task times and repeats reuse the existing Study workspace JSON row, so the Room schema stays at v20 with no migration."
+            )
+        ),
+        Release(
             version = "0.31.0",
             date = "December 6, 2026",
             title = "Study Flow, Annotations and drafts that survive",

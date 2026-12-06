@@ -57,6 +57,15 @@ class StudyDraftPersistenceTest {
     }
 
     @Test
+    fun anOldOrdinalTabRestoresToTheSameSection() = runTest(dispatcher) {
+        val store = StudyWorkspaceStore(FakeStudyWorkspaceDao())
+        val handle = SavedStateHandle(mapOf<String, Any?>("study.tab" to 6))
+        val viewModel = StudyViewModel(store, handle)
+        advanceUntilIdle()
+        assertEquals(StudyTab.DEEP_NOTES, viewModel.state.value.tab)
+    }
+
+    @Test
     fun activeTabAndDraftSurviveProcessDeath() = runTest(dispatcher) {
         val store = StudyWorkspaceStore(FakeStudyWorkspaceDao())
         val handle = SavedStateHandle()
@@ -95,6 +104,34 @@ class StudyDraftPersistenceTest {
         assertFalse(viewModel.state.value.drafts.containsKey("flow.quote"))
         assertFalse(viewModel.state.value.drafts.containsKey("flow.understanding"))
         assertTrue(store.load().flow.single().quote == "Protons move down their gradient.")
+    }
+
+    @Test
+    fun gradesLecturesTimeBlocksAndRepeatsRoundTripThroughTheWorkspaceCodec() = runTest(dispatcher) {
+        val store = StudyWorkspaceStore(FakeStudyWorkspaceDao())
+        val grade = StudyWorkspace.createGrade("Biology", "Midterm", "88", "2", "2026-12-01", 1000L)!!
+        val lecture = StudyWorkspace.createLecture("Biology", "2026-12-05", "Cells", "ATP, membranes", 2000L)!!
+        val block = StudyWorkspace.createTimeBlock(
+            "Deep work", "2026-12-06", "09:00", "10:30", "study", "Biology", "Read chapter 4", 3000L
+        )!!
+        val task = StudyWorkspace.createTask(
+            "Review", "Biology", "2026-12-07", "exam", "18:00", "weekly", 4000L
+        )!!
+        store.save(
+            StudyWorkspace.State(
+                grades = listOf(grade),
+                lectures = listOf(lecture),
+                blocks = listOf(block),
+                tasks = listOf(task)
+            )
+        )
+
+        val loaded = store.load()
+        assertEquals(listOf(grade), loaded.grades)
+        assertEquals(listOf(lecture), loaded.lectures)
+        assertEquals(listOf(block), loaded.blocks)
+        assertEquals("18:00", loaded.tasks.single().time)
+        assertEquals("weekly", loaded.tasks.single().repeat)
     }
 
     @Test

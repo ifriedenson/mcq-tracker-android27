@@ -53,6 +53,9 @@ class StudyWorkspaceStore(private val dao: StudyWorkspaceDao) {
         .put("absences", JSONArray().apply { state.absences.forEach { put(encodeAbsence(it)) } })
         .put("plans", JSONArray().apply { state.plans.forEach { put(encodePlan(it)) } })
         .put("tasks", JSONArray().apply { state.tasks.forEach { put(encodeTask(it)) } })
+        .put("grades", JSONArray().apply { state.grades.forEach { put(encodeGrade(it)) } })
+        .put("lectures", JSONArray().apply { state.lectures.forEach { put(encodeLecture(it)) } })
+        .put("blocks", JSONArray().apply { state.blocks.forEach { put(encodeBlock(it)) } })
         .toString()
 
     private fun decode(source: String): StudyWorkspace.State {
@@ -69,7 +72,10 @@ class StudyWorkspaceStore(private val dao: StudyWorkspaceDao) {
                     subjects = decodeArray(root.optJSONArray("subjects")) { decodeSubject(it) },
                     absences = decodeArray(root.optJSONArray("absences")) { decodeAbsence(it) },
                     plans = decodeArray(root.optJSONArray("plans")) { decodePlan(it) },
-                    tasks = decodeArray(root.optJSONArray("tasks")) { decodeTask(it) }
+                    tasks = decodeArray(root.optJSONArray("tasks")) { decodeTask(it) },
+                    grades = decodeArray(root.optJSONArray("grades")) { decodeGrade(it) },
+                    lectures = decodeArray(root.optJSONArray("lectures")) { decodeLecture(it) },
+                    blocks = decodeArray(root.optJSONArray("blocks")) { decodeBlock(it) }
                 )
             )
         }.getOrDefault(StudyWorkspace.State())
@@ -332,6 +338,102 @@ class StudyWorkspaceStore(private val dao: StudyWorkspaceDao) {
         )
     }
 
+    private fun encodeGrade(grade: StudyWorkspace.Grade): JSONObject = JSONObject()
+        .put("id", grade.id)
+        .put("course", grade.course)
+        .put("title", grade.title)
+        .put("score", grade.score)
+        .put("weight", grade.weight)
+        .put("date", grade.date)
+        .put("createdAt", grade.createdAt)
+
+    private fun decodeGrade(source: JSONObject): StudyWorkspace.Grade? {
+        val course = source.optString("course", "").trim()
+        val title = source.optString("title", "").trim()
+        if (course.isEmpty() || title.isEmpty()) return null
+        val score = source.optInt("score", 0).coerceIn(0, 100)
+        val date = StudyWorkspace.day(source.optString("date", ""))
+        return StudyWorkspace.Grade(
+            id = source.optString("id", "").ifBlank {
+                StudyWorkspace.idFor("grade", listOf(course, title, date, score.toString()))
+            },
+            course = course,
+            title = title,
+            score = score,
+            weight = source.optDouble("weight", 1.0).takeIf { it.isFinite() }?.coerceIn(0.1, 100.0) ?: 1.0,
+            date = date,
+            createdAt = source.optLong("createdAt", 0L)
+        )
+    }
+
+    private fun encodeLecture(lecture: StudyWorkspace.Lecture): JSONObject = JSONObject()
+        .put("id", lecture.id)
+        .put("course", lecture.course)
+        .put("date", lecture.date)
+        .put("title", lecture.title)
+        .put("topics", lecture.topics)
+        .put("createdAt", lecture.createdAt)
+
+    private fun decodeLecture(source: JSONObject): StudyWorkspace.Lecture? {
+        val course = source.optString("course", "").trim()
+        val title = source.optString("title", "").trim()
+        val date = StudyWorkspace.day(source.optString("date", ""))
+        if (course.isEmpty() || title.isEmpty() || date.isEmpty()) return null
+        return StudyWorkspace.Lecture(
+            id = source.optString("id", "").ifBlank { StudyWorkspace.idFor("lecture", listOf(course, date, title)) },
+            course = course,
+            date = date,
+            title = title,
+            topics = source.optString("topics", ""),
+            createdAt = source.optLong("createdAt", 0L)
+        )
+    }
+
+    private fun encodeBlock(block: StudyWorkspace.TimeBlock): JSONObject = JSONObject()
+        .put("id", block.id)
+        .put("title", block.title)
+        .put("date", block.date)
+        .put("start", block.start)
+        .put("end", block.end)
+        .put("untimed", block.untimed)
+        .put("type", block.type)
+        .put("course", block.course)
+        .put("tags", JSONArray(block.tags))
+        .put("notes", block.notes)
+        .put("createdAt", block.createdAt)
+        .put("updatedAt", block.updatedAt)
+
+    private fun decodeBlock(source: JSONObject): StudyWorkspace.TimeBlock? {
+        val title = source.optString("title", "").trim()
+        val date = StudyWorkspace.day(source.optString("date", ""))
+        if (title.isEmpty() || date.isEmpty()) return null
+        val untimed = source.optBoolean("untimed", false)
+        val start = if (untimed) "" else source.optString("start", "")
+        val end = if (untimed) "" else source.optString("end", "")
+        val tags = ArrayList<String>()
+        val array = source.optJSONArray("tags")
+        if (array != null) for (index in 0 until array.length()) {
+            val tag = array.optString(index, "")
+            if (tag.isNotBlank()) tags += tag
+        }
+        return StudyWorkspace.TimeBlock(
+            id = source.optString("id", "").ifBlank {
+                StudyWorkspace.idFor("tb", listOf(date, start, end, title, source.optLong("createdAt", 0L).toString()))
+            },
+            title = title,
+            date = date,
+            start = start,
+            end = end,
+            untimed = untimed,
+            type = source.optString("type", "study"),
+            course = source.optString("course", ""),
+            tags = tags,
+            notes = source.optString("notes", ""),
+            createdAt = source.optLong("createdAt", 0L),
+            updatedAt = source.optLong("updatedAt", 0L)
+        )
+    }
+
     private fun encodePlan(plan: StudyWorkspace.Plan): JSONObject = JSONObject()
         .put("id", plan.id)
         .put("course", plan.course)
@@ -390,7 +492,9 @@ class StudyWorkspaceStore(private val dao: StudyWorkspaceDao) {
         .put("due", task.due)
         .put("done", task.done)
         .put("doneAt", task.doneAt)
+        .put("time", task.time)
         .put("priority", task.priority)
+        .put("repeat", task.repeat)
         .put("source", task.source)
         .put("createdAt", task.createdAt)
         .put("tags", JSONArray(task.tags))
@@ -415,8 +519,10 @@ class StudyWorkspaceStore(private val dao: StudyWorkspaceDao) {
             tags = tags,
             due = source.optString("due", ""),
             done = source.optBoolean("done", false),
+            time = source.optString("time", ""),
             doneAt = source.optString("doneAt", ""),
             priority = source.optString("priority", ""),
+            repeat = source.optString("repeat", ""),
             source = source.optString("source", "manual").ifBlank { "manual" },
             createdAt = source.optLong("createdAt", 0L)
         )

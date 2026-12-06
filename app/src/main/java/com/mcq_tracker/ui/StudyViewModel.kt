@@ -18,22 +18,32 @@ enum class StudyTab(val label: String) {
     PLANNER("Topic planner"),
     FLOW("Study Flow"),
     SUBJECTS("Subjects"),
+    COURSES("Courses"),
     TASKS("Tasks"),
+    TIME_BLOCKS("Time blocks"),
     ANNOTATIONS("Annotations"),
     DEEP_NOTES("Deep Notes"),
-    VOCABULARY("Vocabulary")
+    VOCABULARY("Vocabulary"),
+    HEALTH("Course health")
 }
 
 /**
  * The active section and every half-written form field, held in the same
  * `SavedStateHandle` Android restores after rotation and process death. Text is
- * stored under `study.draft.<key>` and the tab as its enum ordinal.
+ * stored under `study.draft.<key>` and the tab by enum name, with the old ordinal kept as a
+ * compatibility fallback.
  */
 class StudyDrafts(private val handle: SavedStateHandle) {
-    fun tab(): StudyTab = StudyTab.entries.getOrNull(handle.get<Int>(TAB_KEY) ?: 0) ?: StudyTab.FEYNMAN
+    fun tab(): StudyTab {
+        when (val saved = handle.get<Any?>(TAB_KEY)) {
+            is String -> StudyTab.entries.firstOrNull { it.name == saved }?.let { return it }
+            is Int -> LEGACY_TABS.getOrNull(saved)?.let { return it }
+        }
+        return StudyTab.FEYNMAN
+    }
 
     fun setTab(tab: StudyTab) {
-        handle[TAB_KEY] = tab.ordinal
+        handle[TAB_KEY] = tab.name
     }
 
     fun get(key: String): String = handle.get<String>(PREFIX + key).orEmpty()
@@ -52,6 +62,18 @@ class StudyDrafts(private val handle: SavedStateHandle) {
 
     private companion object {
         const val TAB_KEY = "study.tab"
+
+        /** The pre-0.32 tab order, for a process restored across the update. */
+        private val LEGACY_TABS = listOf(
+            StudyTab.FEYNMAN,
+            StudyTab.PLANNER,
+            StudyTab.FLOW,
+            StudyTab.SUBJECTS,
+            StudyTab.TASKS,
+            StudyTab.ANNOTATIONS,
+            StudyTab.DEEP_NOTES,
+            StudyTab.VOCABULARY
+        )
         const val PREFIX = "study.draft."
     }
 }
@@ -580,10 +602,50 @@ class StudyViewModel(
         }
     }
 
+    /* ---- Course hub: grades and lectures ---------------------------------- */
+
+    fun addGrade(course: String, title: String, score: String, weight: String, date: String) {
+        val grade = StudyWorkspace.createGrade(course, title, score, weight, date, System.currentTimeMillis())
+        if (grade == null) {
+            _state.value = _state.value.copy(message = "Add a course and a grade-item name first.")
+            return
+        }
+        mutate { state ->
+            state.copy(grades = (state.grades + grade).takeLast(StudyWorkspace.MAX_GRADES)) to "Grade added."
+        }
+        clearDraft("courses.gradeCourse", "courses.gradeTitle", "courses.gradeScore", "courses.gradeWeight")
+    }
+
+    fun deleteGrade(gradeId: String) {
+        mutate { state ->
+            val grade = state.grades.firstOrNull { it.id == gradeId } ?: return@mutate state to ""
+            state.copy(grades = state.grades.filterNot { it.id == gradeId }) to "Deleted “${grade.title}”."
+        }
+    }
+
+    fun addLecture(course: String, date: String, title: String, topics: String) {
+        val lecture = StudyWorkspace.createLecture(course, date, title, topics, System.currentTimeMillis())
+        if (lecture == null) {
+            _state.value = _state.value.copy(message = "Add a course, a real date and a lecture title.")
+            return
+        }
+        mutate { state ->
+            state.copy(lectures = (state.lectures + lecture).takeLast(StudyWorkspace.MAX_LECTURES)) to "Lecture added."
+        }
+        clearDraft("courses.lectureCourse", "courses.lectureDate", "courses.lectureTitle", "courses.lectureTopics")
+    }
+
+    fun deleteLecture(lectureId: String) {
+        mutate { state ->
+            val lecture = state.lectures.firstOrNull { it.id == lectureId } ?: return@mutate state to ""
+            state.copy(lectures = state.lectures.filterNot { it.id == lectureId }) to "Deleted “${lecture.title}”."
+        }
+    }
+
     /* ---- Tasks ------------------------------------------------------------ */
 
-    fun addTask(title: String, course: String, due: String, tags: String) {
-        val task = StudyWorkspace.createTask(title, course, due, tags, System.currentTimeMillis())
+    fun addTask(title: String, course: String, due: String, tags: String, time: String = "", repeat: String = "") {
+        val task = StudyWorkspace.createTask(title, course, due, tags, time, repeat, System.currentTimeMillis())
         if (task == null) {
             _state.value = _state.value.copy(message = "Add a task name first.")
             return
@@ -591,19 +653,69 @@ class StudyViewModel(
         mutate { state ->
             state.copy(tasks = (state.tasks + task).takeLast(StudyWorkspace.MAX_TASKS)) to "Task added."
         }
-        clearDraft("tasks.title", "tasks.course", "tasks.tags")
+        clearDraft("tasks.title", "tasks.course", "tasks.tags", "tasks.repeat")
     }
 
     fun toggleTask(taskId: String) {
         val today = LocalDate.now().toString()
         mutate { state ->
-            state.copy(
-                tasks = state.tasks.map { task ->
-                    if (task.id == taskId) {
-                        task.copy(done = !task.done, doneAt = if (task.done) "" else today)
-                    } else task
+            val before = state.tasks.firstOrNull { it.id == taskId } ?: return@mutate state to ""
+            val after = before.copy(done = !before.done, doneAt = if (before.done) "" else today)
+            var tasks = state.tasks.map { if (it.id == taskId) after else it }
+            if (after.done && !before.done && StudyWorkspace.repeatValue(after.repeat).isNotEmpty()) {
+                val followUp = StudyWorkspace.repeatFollowUp(after, today)
+                if (followUp != null && !StudyWorkspace.hasFollowUp(tasks, followUp)) {
+                    val made = StudyWorkspace.createTask(
+                        followUp.title,
+                        followUp.course,
+                        followUp.due,
+                        followUp.tags.joinToString(" "),
+                        followUp.time,
+                        followUp.repeat,
+                        System.currentTimeMillis()
+                    )
+                    if (made != null) tasks = tasks + made.copy(source = "repeat")
                 }
-            ) to ""
+            }
+            state.copy(tasks = tasks.takeLast(StudyWorkspace.MAX_TASKS)) to ""
+        }
+    }
+
+    fun remindTasks() {
+        val due = StudyWorkspace.dueTasks(_state.value.workspace.tasks, LocalDate.now().toString())
+        _state.value = _state.value.copy(
+            message = if (due.isEmpty()) "No study tasks are due today."
+            else "${due.size} study task${if (due.size == 1) "" else "s"} due: ${due.take(4).joinToString("; ") { it.title }}${if (due.size > 4) "; …" else ""}"
+        )
+    }
+
+    fun renameTaskTag(from: String, to: String) {
+        mutate { state ->
+            val result = StudyWorkspace.planTagRename(state.tasks, from, to)
+            if (!result.ok) return@mutate state to result.message
+            state.copy(tasks = result.tasks) to StudyWorkspace.renameSummary(result)
+        }
+        clearDraft("tasks.tagFrom", "tasks.tagTo")
+    }
+
+    /* ---- Time blocks ------------------------------------------------------ */
+
+    fun addBlock(title: String, date: String, start: String, end: String, type: String, course: String, notes: String) {
+        val block = StudyWorkspace.createTimeBlock(title, date, start, end, type, course, notes, System.currentTimeMillis())
+        if (block == null) {
+            _state.value = _state.value.copy(message = "Add a title, a real date and an end after the start.")
+            return
+        }
+        mutate { state ->
+            state.copy(blocks = (state.blocks + block).takeLast(StudyWorkspace.MAX_BLOCKS)) to "Block added."
+        }
+        clearDraft("blocks.title", "blocks.start", "blocks.end", "blocks.course", "blocks.notes")
+    }
+
+    fun deleteBlock(blockId: String) {
+        mutate { state ->
+            val block = state.blocks.firstOrNull { it.id == blockId } ?: return@mutate state to ""
+            state.copy(blocks = state.blocks.filterNot { it.id == blockId }) to "Deleted “${block.title}”."
         }
     }
 

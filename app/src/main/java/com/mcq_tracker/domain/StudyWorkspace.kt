@@ -2,6 +2,7 @@ package com.mcq_tracker.domain
 
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
+import kotlin.math.roundToInt
 
 /**
  * Port of the local halves of `src/study-workspace.js`: Feynman cycles, the
@@ -23,8 +24,13 @@ object StudyWorkspace {
     const val MAX_PROJECTS = 50
     const val MAX_EXCERPTS = 500
     const val MAX_ANNOTATIONS = 500
+    const val MAX_GRADES = 500
+    const val MAX_LECTURES = 300
+    const val MAX_BLOCKS = 2000
     const val MAX_SOCRATIC = 100
     const val MAX_VOCAB = 1000
+
+    val BLOCK_TYPES = listOf("study", "class", "personal", "review", "practice", "other")
 
     val VOCAB_LADDER = listOf(1, 3, 7, 21, 60, 120)
 
@@ -64,6 +70,119 @@ object StudyWorkspace {
         val review: Int,
         val understood: Int,
         val withCards: Int
+    )
+
+    data class Grade(
+        val id: String,
+        val course: String,
+        val title: String,
+        val score: Int = 0,
+        val weight: Double = 1.0,
+        val date: String = "",
+        val createdAt: Long = 0L
+    )
+
+    data class Lecture(
+        val id: String,
+        val course: String,
+        val date: String,
+        val title: String,
+        val topics: String = "",
+        val createdAt: Long = 0L
+    )
+
+    data class CourseCard(
+        val name: String,
+        val color: String = "#7c9cf5",
+        val folder: String = "",
+        val lectures: Int = 0,
+        val absences: Int = 0,
+        val attendance: Int? = null,
+        val lastLecture: Lecture? = null,
+        val grades: List<Grade> = emptyList(),
+        val weighted: Double = 0.0,
+        val letter: String = "—"
+    ) {
+        val graded: Boolean get() = grades.isNotEmpty()
+    }
+
+    data class HealthCheck(val id: String, val level: String, val text: String)
+
+    data class CourseHealthRow(
+        val name: String,
+        val status: String,
+        val warnings: Int,
+        val attendance: Int?,
+        val lectures: Int,
+        val absences: Int,
+        val checks: List<HealthCheck>
+    )
+
+    data class CourseHealthReport(
+        val rows: List<CourseHealthRow>,
+        val total: Int,
+        val good: Int,
+        val watch: Int,
+        val atRisk: Int,
+        val warnings: Int
+    )
+
+    data class TimeBlock(
+        val id: String,
+        val title: String,
+        val date: String,
+        val start: String = "",
+        val end: String = "",
+        val untimed: Boolean = false,
+        val type: String = "study",
+        val course: String = "",
+        val tags: List<String> = emptyList(),
+        val notes: String = "",
+        val createdAt: Long = 0L,
+        val updatedAt: Long = 0L
+    )
+
+    data class BlockDaySummary(val date: String, val blocks: Int, val minutes: Int, val open: Int, val done: Int)
+
+    data class ReviewCard(
+        val path: String = "",
+        val deck: String = "",
+        val course: String = "",
+        val due: String = "",
+        val attempts: Int = 0
+    )
+
+    data class RetentionDay(val date: String, val count: Int)
+
+    data class RetentionRow(
+        val path: String,
+        val deck: String,
+        val course: String,
+        val due: String,
+        val attempts: Int,
+        val fresh: Boolean
+    )
+
+    data class RetentionForecast(
+        val total: Int,
+        val due: Int,
+        val fresh: Int,
+        val scheduled: Int,
+        val overdue: Int,
+        val forecast: List<RetentionDay>,
+        val rows: List<RetentionRow>
+    )
+
+    data class TagUsage(val tag: String, val count: Int, val open: Int)
+
+    data class TagRenameResult(
+        val ok: Boolean,
+        val tasks: List<Task> = emptyList(),
+        val changed: Int = 0,
+        val merged: Int = 0,
+        val from: String = "",
+        val to: String = "",
+        val message: String = ""
     )
 
     data class SocraticStep(val key: String, val title: String, val prompt: String)
@@ -195,9 +314,11 @@ object StudyWorkspace {
         val course: String = "",
         val tags: List<String> = emptyList(),
         val due: String = "",
+        val time: String = "",
         val done: Boolean = false,
         val doneAt: String = "",
         val priority: String = "",
+        val repeat: String = "",
         val source: String = "manual",
         val createdAt: Long = 0L
     )
@@ -211,7 +332,10 @@ object StudyWorkspace {
         val subjects: List<Subject> = emptyList(),
         val absences: List<Absence> = emptyList(),
         val plans: List<Plan> = emptyList(),
-        val tasks: List<Task> = emptyList()
+        val tasks: List<Task> = emptyList(),
+        val grades: List<Grade> = emptyList(),
+        val lectures: List<Lecture> = emptyList(),
+        val blocks: List<TimeBlock> = emptyList()
     )
 
     data class PlanDay(val date: String, val topics: List<String>)
@@ -375,6 +499,394 @@ object StudyWorkspace {
             answer = answer.trim().take(MAX_TEXT),
             createdAt = now
         )
+    }
+
+    /* ---- Course hub: grades, lectures and attendance ---------------------- */
+
+    fun letterGrade(score: Double): String = when {
+        score >= 90 -> "A"
+        score >= 80 -> "B"
+        score >= 70 -> "C"
+        score >= 60 -> "D"
+        else -> "F"
+    }
+
+    fun createGrade(course: String, title: String, score: String, weight: String, date: String, now: Long): Grade? {
+        val name = text(course)
+        val item = text(title)
+        if (name.isEmpty() || item.isEmpty()) return null
+        val value = (score.trim().toDoubleOrNull() ?: 0.0).roundToInt().coerceIn(0, 100)
+        val rawWeight = weight.trim().toDoubleOrNull()?.takeIf { it.isFinite() } ?: 1.0
+        val cleanWeight = (rawWeight.coerceIn(0.1, 100.0) * 100).roundToInt() / 100.0
+        val on = day(date)
+        return Grade(
+            id = idFor("grade", listOf(name, item, on, value.toString())),
+            course = name,
+            title = item,
+            score = value,
+            weight = cleanWeight,
+            date = on,
+            createdAt = now
+        )
+    }
+
+    fun createLecture(course: String, date: String, title: String, topics: String, now: Long): Lecture? {
+        val name = text(course)
+        val on = day(date)
+        val item = text(title)
+        if (name.isEmpty() || on.isEmpty() || item.isEmpty()) return null
+        return Lecture(
+            id = idFor("lecture", listOf(name, on, item, now.toString())),
+            course = name,
+            date = on,
+            title = item,
+            topics = topics.trim().take(MAX_TEXT),
+            createdAt = now
+        )
+    }
+
+    fun sameCourse(a: String, b: String): Boolean {
+        val left = a.trim()
+        return left.isNotEmpty() && left.equals(b.trim(), ignoreCase = true)
+    }
+
+    /** `courseDashboard`: one row per subject, lecture, absence or grade course. */
+    fun courseDashboard(state: State): List<CourseCard> {
+        val courses = LinkedHashMap<String, CourseCard>()
+        fun ensure(name: String): String {
+            val clean = text(name)
+            if (clean.isEmpty()) return ""
+            val key = clean.lowercase()
+            if (!courses.containsKey(key)) courses[key] = CourseCard(name = clean)
+            return key
+        }
+        state.subjects.forEach { subject ->
+            val key = ensure(subject.name)
+            if (key.isNotEmpty()) courses[key] = courses.getValue(key).copy(color = color(subject.color), folder = subject.folder)
+        }
+        state.lectures.forEach { ensure(it.course) }
+        state.absences.forEach { ensure(it.subject) }
+        state.grades.forEach { ensure(it.course) }
+        return courses.map { (key, base) ->
+            val lectures = state.lectures.filter { it.course.lowercase() == key }.sortedByDescending { it.date }
+            val absences = state.absences.filter { it.subject.lowercase() == key }
+            val grades = state.grades.filter { it.course.lowercase() == key }
+                .sortedWith(compareByDescending<Grade> { it.date }.thenByDescending { it.createdAt })
+            val weight = grades.sumOf { it.weight }
+            val weighted = if (weight > 0) (grades.sumOf { it.score * it.weight } / weight * 10).roundToInt() / 10.0 else 0.0
+            val sessions = lectures.size + absences.size
+            base.copy(
+                lectures = lectures.size,
+                absences = absences.size,
+                attendance = if (sessions > 0) (lectures.size * 100.0 / sessions).roundToInt() else null,
+                lastLecture = lectures.firstOrNull(),
+                grades = grades,
+                weighted = weighted,
+                letter = if (grades.isEmpty()) "—" else letterGrade(weighted)
+            )
+        }.sortedBy { it.name.lowercase() }
+    }
+
+    /** `courseHealthReport` with the plugin's default thresholds. */
+    fun courseHealth(
+        state: State,
+        today: String,
+        attendanceThreshold: Int = 75,
+        examWindowDays: Int = 14,
+        minSessions: Int = 3
+    ): CourseHealthReport {
+        val day = day(today).ifEmpty { LocalDate.now().toString() }
+        val rows = courseDashboard(state).map { course ->
+            val checks = ArrayList<HealthCheck>()
+            if (!course.graded) checks += HealthCheck("grades", "warn", "No grade items yet, so the course estimate is empty.")
+            if (course.lectures == 0 && course.absences == 0) {
+                checks += HealthCheck("lectures", "warn", "No lectures or absences logged for this course.")
+            } else if (course.attendance != null && course.lectures + course.absences >= minSessions && course.attendance < attendanceThreshold) {
+                checks += HealthCheck(
+                    "attendance",
+                    "warn",
+                    "Attendance is ${course.attendance}% (${course.lectures} of ${course.lectures + course.absences}), under the $attendanceThreshold% target."
+                )
+            }
+            val overdue = state.tasks.filter { task ->
+                !task.done && task.due.isNotEmpty() && task.due < day && sameCourse(task.course, course.name)
+            }
+            if (overdue.isNotEmpty()) {
+                checks += HealthCheck(
+                    "tasks",
+                    "warn",
+                    "${overdue.size} open ${if (overdue.size == 1) "task is" else "tasks are"} overdue for this course."
+                )
+            }
+            val plans = state.plans.filter { sameCourse(it.course, course.name) }.filter { it.examDate.isNotEmpty() && it.examDate >= day }
+                .sortedBy { it.examDate }
+            val plan = plans.firstOrNull()
+            if (plan != null) {
+                val remaining = plan.topics.sumOf { topic ->
+                    (if (topic.targetPasses > 0) topic.targetPasses else plan.targetPasses.coerceAtLeast(1)).coerceAtLeast(0) -
+                        topic.passes.coerceAtLeast(0)
+                }.coerceAtLeast(0)
+                val daysLeft = daysBetween(day, plan.examDate).toInt().coerceAtLeast(0)
+                if (daysLeft <= examWindowDays && remaining > 0) {
+                    checks += HealthCheck(
+                        "exam",
+                        "warn",
+                        "Exam in $daysLeft ${if (daysLeft == 1) "day" else "days"} with $remaining topic ${if (remaining == 1) "pass" else "passes"} left."
+                    )
+                }
+            }
+            if (course.folder.trim().isEmpty()) {
+                checks += HealthCheck("folder", "ok", "No course folder set; notes are not grouped for this course.")
+            }
+            if (checks.isEmpty()) checks += HealthCheck("clear", "ok", "No open issue found.")
+            val warnings = checks.count { it.level == "warn" }
+            CourseHealthRow(
+                name = course.name,
+                status = if (warnings == 0) "good" else if (warnings == 1) "watch" else "at-risk",
+                warnings = warnings,
+                attendance = course.attendance,
+                lectures = course.lectures,
+                absences = course.absences,
+                checks = checks
+            )
+        }.sortedWith { a, b ->
+            if (a.status == b.status) a.name.lowercase().compareTo(b.name.lowercase())
+            else if (a.status == "at-risk") -1 else if (b.status == "at-risk") 1
+            else if (a.status == "watch") -1 else 1
+        }
+        return CourseHealthReport(
+            rows = rows,
+            total = rows.size,
+            good = rows.count { it.status == "good" },
+            watch = rows.count { it.status == "watch" },
+            atRisk = rows.count { it.status == "at-risk" },
+            warnings = rows.sumOf { it.warnings }
+        )
+    }
+
+    /* ---- Time blocks ------------------------------------------------------ */
+
+    fun normalizeTime(value: String): String {
+        val match = Regex("^(\\d{1,2}):(\\d{2})$").find(value.trim()) ?: return ""
+        val hour = match.groupValues[1].toIntOrNull() ?: return ""
+        val minute = match.groupValues[2].toIntOrNull() ?: return ""
+        if (hour !in 0..23 || minute !in 0..59) return ""
+        return "%02d:%02d".format(hour, minute)
+    }
+
+    fun minutesOf(value: String): Int {
+        val clean = normalizeTime(value)
+        if (clean.isEmpty()) return -1
+        val (hour, minute) = clean.split(":").map { it.toInt() }
+        return hour * 60 + minute
+    }
+
+    fun durationLabel(minutes: Int): String {
+        val value = minutes.coerceAtLeast(0)
+        if (value < 60) return "$value min"
+        val hours = value / 60
+        val rest = value % 60
+        return "${hours}h${if (rest > 0) " ${rest}m" else ""}"
+    }
+
+    fun blockType(value: String): String = value.trim().lowercase().takeIf { it in BLOCK_TYPES } ?: "study"
+
+    fun createTimeBlock(
+        title: String,
+        date: String,
+        start: String,
+        end: String,
+        type: String,
+        course: String,
+        notes: String,
+        now: Long
+    ): TimeBlock? {
+        val clean = text(title)
+        val on = day(date)
+        val from = normalizeTime(start)
+        val to = normalizeTime(end)
+        if (clean.isEmpty() || on.isEmpty() || from.isEmpty() || to.isEmpty() || minutesOf(to) <= minutesOf(from)) return null
+        return TimeBlock(
+            id = idFor("tb", listOf(on, from, to, clean, now.toString())),
+            title = clean,
+            date = on,
+            start = from,
+            end = to,
+            type = blockType(type),
+            course = text(course),
+            notes = notes.trim().take(MAX_TEXT),
+            createdAt = now,
+            updatedAt = now
+        )
+    }
+
+    fun blocksForDate(blocks: List<TimeBlock>, date: String): List<TimeBlock> {
+        val key = day(date)
+        return blocks.filter { it.date == key }
+            .sortedWith(compareBy<TimeBlock> { it.untimed }.thenBy { it.start }.thenBy { it.createdAt })
+    }
+
+    fun blockSummary(blocks: List<TimeBlock>, date: String): BlockDaySummary {
+        val list = blocksForDate(blocks, date)
+        return BlockDaySummary(
+            date = day(date),
+            blocks = list.size,
+            minutes = list.sumOf { (minutesOf(it.end) - minutesOf(it.start)).coerceAtLeast(0) },
+            open = 0,
+            done = 0
+        )
+    }
+
+    fun weekDates(date: String, weekStartsOn: String = "monday"): List<String> {
+        val key = day(date).ifEmpty { LocalDate.now().toString() }
+        val weekday = LocalDate.parse(key).dayOfWeek.value % 7
+        val offset = if (weekStartsOn == "sunday") weekday else (weekday + 6) % 7
+        return (0..6).map { addDays(key, it - offset) }
+    }
+
+    /* ---- Retention (pure card forecast) ---------------------------------- */
+
+    fun retentionForecast(cards: List<ReviewCard>, today: String, days: Int = 30): RetentionForecast {
+        val start = day(today).ifEmpty { LocalDate.now().toString() }
+        val count = days.coerceIn(1, 90)
+        val dates = (0 until count).map { addDays(start, it) }
+        val counts = dates.associateWith { 0 }.toMutableMap()
+        var due = 0
+        var fresh = 0
+        var scheduled = 0
+        var overdue = 0
+        val rows = cards.map { card ->
+            val isNew = card.attempts == 0
+            val cardDue = day(card.due)
+            val isDue = isNew || cardDue.isEmpty() || cardDue <= start
+            if (isNew) fresh++
+            if (isDue) due++
+            if (!isNew && !isDue) scheduled++
+            if (cardDue.isNotEmpty() && cardDue < start && !isNew) overdue++
+            if (isDue) counts[start] = (counts[start] ?: 0) + 1
+            else if (cardDue.isNotEmpty() && counts.containsKey(cardDue)) counts[cardDue] = (counts[cardDue] ?: 0) + 1
+            RetentionRow(
+                path = card.path,
+                deck = card.deck.ifBlank { "Unsorted" },
+                course = card.course,
+                due = if (isDue) start else cardDue,
+                attempts = card.attempts,
+                fresh = isNew
+            )
+        }.sortedWith(compareBy<RetentionRow> { it.due.ifEmpty { "9999-12-31" } }.thenBy { it.path })
+        return RetentionForecast(
+            total = cards.size,
+            due = due,
+            fresh = fresh,
+            scheduled = scheduled,
+            overdue = overdue,
+            forecast = dates.map { RetentionDay(it, counts[it] ?: 0) },
+            rows = rows
+        )
+    }
+
+    /* ---- Tasks: repeats, tags and due reminders -------------------------- */
+
+    fun repeatValue(value: String): String = when (value.trim().lowercase()) {
+        "daily", "weekly" -> value.trim().lowercase()
+        "weekday", "weekdays" -> "weekday"
+        else -> ""
+    }
+
+    fun taskTime(value: String): String {
+        val clean = value.trim()
+        return if (Regex("^([01]\\d|2[0-3]):[0-5]\\d$").matches(clean)) clean else ""
+    }
+
+    fun nextWeekday(date: String): String {
+        var next = addDays(date, 1)
+        repeat(6) {
+            val weekday = runCatching { LocalDate.parse(next).dayOfWeek.value }.getOrDefault(1)
+            if (weekday != 6 && weekday != 7) return next
+            next = addDays(next, 1)
+        }
+        return next
+    }
+
+    fun repeatFollowUp(task: Task, today: String): Task? {
+        val repeat = repeatValue(task.repeat)
+        if (repeat.isEmpty() || !task.done) return null
+        val day = day(today).ifEmpty { LocalDate.now().toString() }
+        val base = task.due.ifEmpty { day }
+        val due = when (repeat) {
+            "weekly" -> {
+                val gap = daysBetween(base, day)
+                addDays(base, (7 * (if (gap < 0) 1 else gap / 7 + 1)).toInt())
+            }
+            "daily" -> addDays(if (base > day) base else day, 1)
+            else -> {
+                val natural = nextWeekday(base)
+                if (natural.isEmpty()) "" else if (natural >= day) natural else nextWeekday(day)
+            }
+        }
+        if (due.isEmpty()) return null
+        return Task(
+            id = "",
+            title = task.title,
+            course = task.course,
+            tags = task.tags,
+            due = due,
+            time = task.time,
+            priority = task.priority,
+            repeat = repeat,
+            source = "repeat"
+        )
+    }
+
+    fun hasFollowUp(tasks: List<Task>, followUp: Task?): Boolean {
+        if (followUp == null) return false
+        return tasks.any {
+            !it.done && it.title == followUp.title && it.due == followUp.due && repeatValue(it.repeat) == repeatValue(followUp.repeat)
+        }
+    }
+
+    fun tagUsage(tasks: List<Task>): List<TagUsage> {
+        val counts = LinkedHashMap<String, TagUsage>()
+        tasks.forEach { task ->
+            task.tags.forEach { tag ->
+                val key = tag.lowercase()
+                val row = counts[key] ?: TagUsage(tag, 0, 0)
+                counts[key] = row.copy(count = row.count + 1, open = row.open + if (task.done) 0 else 1)
+            }
+        }
+        return counts.values.sortedWith(compareByDescending<TagUsage> { it.count }.thenBy { it.tag }).take(40)
+    }
+
+    fun planTagRename(tasks: List<Task>, from: String, to: String): TagRenameResult {
+        val source = tagValue(from)
+        val target = tagValue(to)
+        if (source.isEmpty()) return TagRenameResult(false, message = "Type the tag to rename.")
+        if (target.isEmpty()) return TagRenameResult(false, message = "Type the new tag name.")
+        if (source.equals(target, ignoreCase = true)) return TagRenameResult(false, message = "The new tag is the same as the old one.")
+        var changed = 0
+        var merged = 0
+        val next = tasks.map { task ->
+            val index = task.tags.indexOfFirst { it.equals(source, ignoreCase = true) }
+            if (index < 0) return@map task
+            changed += 1
+            if (task.tags.withIndex().any { (position, tag) -> position != index && tag.equals(target, ignoreCase = true) }) merged += 1
+            task.copy(tags = tags(task.tags.mapIndexed { position, tag -> if (position == index) target else tag }.joinToString(" ")))
+        }
+        if (changed == 0) return TagRenameResult(false, message = "No task uses #$source.")
+        return TagRenameResult(true, next, changed, merged, source, target)
+    }
+
+    fun renameSummary(result: TagRenameResult): String {
+        if (!result.ok) return result.message
+        val base = "Renamed #${result.from} to #${result.to} on ${result.changed} task${if (result.changed == 1) "" else "s"}."
+        if (result.merged == 0) return base
+        return "$base ${result.merged} task${if (result.merged == 1) " already had" else "s already had"} #${result.to} and ${if (result.merged == 1) "was" else "were"} merged."
+    }
+
+    fun dueTasks(tasks: List<Task>, today: String): List<Task> {
+        val day = day(today).ifEmpty { LocalDate.now().toString() }
+        return tasks.filter { !it.done && it.due.isNotEmpty() && it.due <= day }
+            .sortedWith(compareBy<Task> { it.due }.thenBy { it.createdAt })
     }
 
     /* ---- Deep Notes ------------------------------------------------------- */
@@ -640,6 +1152,16 @@ object StudyWorkspace {
         due: String,
         rawTags: String,
         now: Long
+    ): Task? = createTask(title, course, due, rawTags, "", "", now)
+
+    fun createTask(
+        title: String,
+        course: String,
+        due: String,
+        rawTags: String,
+        time: String,
+        repeat: String,
+        now: Long
     ): Task? {
         val clean = text(title)
         if (clean.isEmpty()) return null
@@ -649,6 +1171,8 @@ object StudyWorkspace {
             course = text(course),
             tags = tags(rawTags),
             due = day(due),
+            time = taskTime(time),
+            repeat = repeatValue(repeat),
             createdAt = now
         )
     }
@@ -865,8 +1389,45 @@ object StudyWorkspace {
                     title = text(it.title),
                     course = text(it.course),
                     due = day(it.due),
+                    time = taskTime(it.time),
                     doneAt = day(it.doneAt),
+                    repeat = repeatValue(it.repeat),
                     tags = it.tags.map(::tagValue).filter { tag -> tag.isNotEmpty() }.distinctBy { tag -> tag.lowercase() }.take(4)
+                )
+            },
+        grades = state.grades
+            .filter { it.id.isNotBlank() && it.course.isNotBlank() && it.title.isNotBlank() }
+            .distinctBy { it.id }
+            .take(MAX_GRADES)
+            .map {
+                it.copy(
+                    course = text(it.course),
+                    title = text(it.title),
+                    score = it.score.coerceIn(0, 100),
+                    weight = ((if (it.weight.isFinite()) it.weight else 1.0).coerceIn(0.1, 100.0) * 100).roundToInt() / 100.0,
+                    date = day(it.date)
+                )
+            },
+        lectures = state.lectures
+            .filter { it.id.isNotBlank() && it.course.isNotBlank() && it.title.isNotBlank() && day(it.date).isNotEmpty() }
+            .distinctBy { it.id }
+            .take(MAX_LECTURES)
+            .map { it.copy(course = text(it.course), title = text(it.title), date = day(it.date), topics = it.topics.trim().take(MAX_TEXT)) },
+        blocks = state.blocks
+            .filter { it.id.isNotBlank() && it.title.isNotBlank() && day(it.date).isNotEmpty() }
+            .filter { it.untimed || (normalizeTime(it.start).isNotEmpty() && normalizeTime(it.end).isNotEmpty() && minutesOf(it.end) > minutesOf(it.start)) }
+            .distinctBy { it.id }
+            .take(MAX_BLOCKS)
+            .map {
+                it.copy(
+                    title = text(it.title),
+                    date = day(it.date),
+                    start = if (it.untimed) "" else normalizeTime(it.start),
+                    end = if (it.untimed) "" else normalizeTime(it.end),
+                    type = blockType(it.type),
+                    course = text(it.course),
+                    tags = it.tags.map(::tagValue).filter { tag -> tag.isNotEmpty() }.distinctBy { tag -> tag.lowercase() }.take(6),
+                    notes = it.notes.trim().take(MAX_TEXT)
                 )
             }
     )

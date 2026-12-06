@@ -345,6 +345,192 @@ class StudyWorkspaceTest {
     }
 
     @Test
+    fun gradesClampWeightAndBuildWeightedCourseDashboard() {
+        val grade = StudyWorkspace.createGrade(" Biology ", " Midterm ", "85.6", "2", "2026-12-01", 1L)!!
+        assertEquals("Biology", grade.course)
+        assertEquals("Midterm", grade.title)
+        assertEquals(86, grade.score)
+        assertEquals(2.0, grade.weight, 0.001)
+        assertEquals("2026-12-01", grade.date)
+
+        val low = StudyWorkspace.createGrade("Biology", "Quiz", "-20", "0", "not-a-day", 2L)!!
+        assertEquals(0, low.score)
+        assertEquals(0.1, low.weight, 0.001)
+        assertEquals("", low.date)
+        assertEquals(1.0, StudyWorkspace.createGrade("Biology", "NaN", "80", "NaN", "2026-12-01", 3L)!!.weight, 0.001)
+        assertNull(StudyWorkspace.createGrade("", "Midterm", "80", "1", "2026-12-01", 1L))
+        assertEquals("A", StudyWorkspace.letterGrade(90.0))
+        assertEquals("F", StudyWorkspace.letterGrade(12.0))
+
+        val biology = StudyWorkspace.Subject(id = "s", name = "Biology", folder = "School/Bio", color = "#123456")
+        val dashboard = StudyWorkspace.courseDashboard(
+            StudyWorkspace.State(
+                subjects = listOf(biology),
+                lectures = listOf(
+                    StudyWorkspace.Lecture("l1", "Biology", "2026-12-05", "Cells"),
+                    StudyWorkspace.Lecture("l2", "biology", "2026-12-06", "ATP")
+                ),
+                absences = listOf(StudyWorkspace.Absence("a1", "BIOLOGY", "2026-12-04", "Sick")),
+                grades = listOf(grade, low.copy(score = 90, weight = 1.0), low.copy(score = 90, weight = 1.0, id = "second"))
+            )
+        )
+        assertEquals(1, dashboard.size)
+        val course = dashboard.single()
+        assertEquals(2, course.lectures)
+        assertEquals(1, course.absences)
+        assertEquals(67, course.attendance)
+        assertEquals("ATP", course.lastLecture?.title)
+        assertEquals("#123456", course.color)
+        assertEquals("School/Bio", course.folder)
+        assertEquals(3, course.grades.size)
+        assertEquals(88.0, course.weighted, 0.001)
+        assertEquals("B", course.letter)
+        assertTrue(course.graded)
+    }
+
+    @Test
+    fun courseHealthUsesAttendanceTasksPlansAndFolder() {
+        val warn = StudyWorkspace.courseHealth(
+            StudyWorkspace.State(
+                subjects = listOf(StudyWorkspace.Subject("s", "Biology", folder = "School/Bio")),
+                lectures = listOf(StudyWorkspace.Lecture("l1", "Biology", "2026-12-04", "Cells")),
+                absences = listOf(
+                    StudyWorkspace.Absence("a1", "Biology", "2026-12-05", "Sick"),
+                    StudyWorkspace.Absence("a2", "Biology", "2026-12-06", "Sick")
+                ),
+                grades = listOf(StudyWorkspace.Grade("g", "Biology", "Midterm", 80, 1.0, "2026-12-01"))
+            ),
+            "2026-12-06"
+        )
+        assertEquals(1, warn.total)
+        assertEquals("watch", warn.rows.single().status)
+        assertEquals(1, warn.warnings)
+        assertEquals("attendance", warn.rows.single().checks.single().id)
+        assertEquals(
+            "Attendance is 33% (1 of 3), under the 75% target.",
+            warn.rows.single().checks.single().text
+        )
+
+        val atRisk = StudyWorkspace.courseHealth(
+            StudyWorkspace.State(
+                subjects = listOf(StudyWorkspace.Subject("s", "Chemistry")),
+                tasks = listOf(StudyWorkspace.Task("t", "Problem set", course = "Chemistry", due = "2026-12-01")),
+                plans = listOf(
+                    StudyWorkspace.Plan(
+                        id = "p",
+                        course = "Chemistry",
+                        examDate = "2026-12-10",
+                        topics = listOf(StudyWorkspace.Topic("tp", "Bonds", passes = 0, targetPasses = 3))
+                    )
+                )
+            ),
+            "2026-12-06"
+        )
+        val row = atRisk.rows.single()
+        assertEquals("at-risk", row.status)
+        assertEquals(4, row.warnings)
+        assertEquals(listOf("grades", "lectures", "tasks", "exam"), row.checks.filter { it.level == "warn" }.map { it.id })
+        assertEquals(1, atRisk.atRisk)
+        assertEquals(4, atRisk.warnings)
+    }
+
+    @Test
+    fun timeBlocksNormalizeSortSummarizeAndStartWeeksOnMonday() {
+        val block = StudyWorkspace.createTimeBlock(
+            " Deep work ", "2026-12-06", "9:05", "10:35", "Study", "Biology", " Read cells ", 1L
+        )!!
+        assertEquals("09:05", block.start)
+        assertEquals("10:35", block.end)
+        assertEquals("study", block.type)
+        assertEquals("Read cells", block.notes)
+        assertNull(StudyWorkspace.createTimeBlock("Late", "2026-12-06", "10:00", "09:00", "study", "", "", 1L))
+        assertNull(StudyWorkspace.createTimeBlock("Bad", "2026-13-01", "10:00", "11:00", "study", "", "", 1L))
+
+        val untimed = StudyWorkspace.TimeBlock("u", "Backlog", "2026-12-06", untimed = true, createdAt = 2L)
+        val earlier = block.copy(id = "e", title = "Earlier", start = "08:00", end = "08:30")
+        val day = StudyWorkspace.blocksForDate(listOf(untimed, block, earlier), "2026-12-06")
+        assertEquals(listOf("e", block.id, "u"), day.map { it.id })
+        val summary = StudyWorkspace.blockSummary(listOf(untimed, block, earlier), "2026-12-06")
+        assertEquals(3, summary.blocks)
+        assertEquals(120, summary.minutes)
+        assertEquals("2h", StudyWorkspace.durationLabel(120))
+        assertEquals("1h 30m", StudyWorkspace.durationLabel(90))
+        assertEquals("45 min", StudyWorkspace.durationLabel(45))
+        assertEquals(
+            listOf("2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06"),
+            StudyWorkspace.weekDates("2026-12-06")
+        )
+        assertEquals("2026-12-05", StudyWorkspace.weekDates("2026-12-02", weekStartsOn = "sunday").last())
+    }
+
+    @Test
+    fun retentionForecastCountsFreshScheduledOverdueAndForecastDays() {
+        val report = StudyWorkspace.retentionForecast(
+            listOf(
+                StudyWorkspace.ReviewCard("a.md", deck = "", attempts = 0, due = ""),
+                StudyWorkspace.ReviewCard("b.md", deck = "Bio", attempts = 2, due = "2026-12-07"),
+                StudyWorkspace.ReviewCard("c.md", deck = "Bio", attempts = 1, due = "2026-12-01")
+            ),
+            "2026-12-06",
+            days = 3
+        )
+        assertEquals(3, report.total)
+        assertEquals(2, report.due)
+        assertEquals(1, report.fresh)
+        assertEquals(1, report.scheduled)
+        assertEquals(1, report.overdue)
+        assertEquals(listOf(2, 1, 0), report.forecast.map { it.count })
+        assertEquals(listOf("a.md", "c.md", "b.md"), report.rows.map { it.path })
+        assertEquals("Unsorted", report.rows.first().deck)
+    }
+
+    @Test
+    fun repeatRulesAndFollowUpDeduplicationMatchThePlugin() {
+        val base = StudyWorkspace.Task(
+            id = "t", title = "Review", course = "Biology", tags = listOf("exam"),
+            due = "2026-12-04", time = "18:00", done = true, repeat = "weekday"
+        )
+        assertEquals("2026-12-07", StudyWorkspace.repeatFollowUp(base, "2026-12-06")?.due)
+        assertEquals("2026-12-07", StudyWorkspace.repeatFollowUp(base.copy(repeat = "daily", due = "2026-12-06"), "2026-12-06")?.due)
+        assertEquals("2026-12-08", StudyWorkspace.repeatFollowUp(base.copy(repeat = "weekly", due = "2026-12-01"), "2026-12-06")?.due)
+        assertEquals("2026-12-13", StudyWorkspace.repeatFollowUp(base.copy(repeat = "weekly", due = "2026-11-01"), "2026-12-06")?.due)
+        assertNull(StudyWorkspace.repeatFollowUp(base.copy(done = false), "2026-12-06"))
+        assertNull(StudyWorkspace.repeatFollowUp(base.copy(repeat = ""), "2026-12-06"))
+        assertEquals("weekday", StudyWorkspace.repeatValue("Weekdays"))
+        assertEquals("", StudyWorkspace.repeatValue("monthly"))
+        assertEquals("", StudyWorkspace.taskTime("6pm"))
+        assertEquals("18:00", StudyWorkspace.taskTime("18:00"))
+
+        val followUp = StudyWorkspace.repeatFollowUp(base.copy(repeat = "daily"), "2026-12-06")!!
+        assertTrue(StudyWorkspace.hasFollowUp(listOf(followUp.copy(id = "next")), followUp))
+        assertFalse(StudyWorkspace.hasFollowUp(listOf(followUp.copy(id = "next", done = true)), followUp))
+    }
+
+    @Test
+    fun tagRenameMergesCaseInsensitivelyAndRemindListsDueTasks() {
+        val tasks = listOf(
+            StudyWorkspace.Task("1", "A", tags = listOf("math", "exam")),
+            StudyWorkspace.Task("2", "B", tags = listOf("Math")),
+            StudyWorkspace.Task("3", "C", tags = listOf("bio"), due = "2026-12-01"),
+            StudyWorkspace.Task("4", "D", tags = listOf("bio"), due = "2026-12-05", done = true)
+        )
+        val usage = StudyWorkspace.tagUsage(tasks)
+        assertEquals(2, usage.first { it.tag == "math" }.count)
+        assertEquals(2, usage.first { it.tag == "bio" }.count)
+
+        val result = StudyWorkspace.planTagRename(tasks, "#MATH", "#exam")
+        assertTrue(result.ok)
+        assertEquals(2, result.changed)
+        assertEquals(1, result.merged)
+        assertEquals(listOf("exam"), result.tasks[0].tags)
+        assertEquals(listOf("exam"), result.tasks[1].tags)
+        assertEquals("Renamed #MATH to #exam on 2 tasks. 1 task already had #exam and was merged.", StudyWorkspace.renameSummary(result))
+        assertFalse(StudyWorkspace.planTagRename(tasks, "math", "math").ok)
+        assertFalse(StudyWorkspace.planTagRename(tasks, "nope", "exam").ok)
+        assertEquals(listOf("C"), StudyWorkspace.dueTasks(tasks, "2026-12-06").map { it.title })
+    }
+
+    @Test
     fun annotationsNeedAQuoteAndNormalizeDropsDuplicates() {
         assertNull(StudyWorkspace.createAnnotation("Biology/Cells.md", "  ", "Why?", "Because.", 1L))
         val annotation = StudyWorkspace.createAnnotation(
