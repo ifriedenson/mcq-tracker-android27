@@ -97,7 +97,7 @@ mirrors, preview tokens).
 
 ## Verified on this VM (2026-12-06)
 
-- `gradle :app:testDebugUnitTest` → 206 tests, 0 failures.
+- `gradle :app:testDebugUnitTest` → 207 tests, 0 failures.
 - `gradle :app:assembleDebug` → BUILD SUCCESSFUL, `app/build/outputs/apk/debug/app-debug.apk`
   (version 0.15.0, 16 MB).
 - `python3 tools/verify.py` → ALL PASS.

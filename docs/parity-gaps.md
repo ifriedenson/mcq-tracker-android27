@@ -297,7 +297,7 @@ plugin's rendering; only its chrome needs parity.
 
 ## Verification
 
-- `gradle :app:testDebugUnitTest` — **206 tests, 0 failures** across twenty-four classes: parser, grading
+- `gradle :app:testDebugUnitTest` — **207 tests, 0 failures** across twenty-four classes: parser, grading
   (including the seeded shuffle against the plugin's own JS output), scheduler (including skip),
   queue/stats (including the daily cap and history-based heatmap), import, settings rules,
   quick-practice sessions, result detail, study statuses, miss reasons, export, filters, the timed

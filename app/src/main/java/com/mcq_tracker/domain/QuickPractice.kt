@@ -41,12 +41,14 @@ object QuickPractice {
         val limit: Int,
         val startedAt: Long,
         val remainingSec: Int?,
-        val paused: Boolean
+        val paused: Boolean,
+        val dailyDate: String = ""
     )
 
     data class Restored(val session: SavedSession, val expired: Boolean)
 
-    private const val VERSION = "v1"
+    private const val VERSION = "v2"
+    private val ACCEPTED = setOf("v1", "v2")
     private const val ID_SEPARATOR = "\u001f"
 
     fun pack(session: SavedSession): String {
@@ -61,6 +63,7 @@ object QuickPractice {
             session.startedAt.toString(),
             (session.remainingSec ?: -1).toString(),
             if (session.paused) "1" else "0",
+            session.dailyDate,
             session.ids.joinToString(ID_SEPARATOR)
         ).joinToString("\n")
     }
@@ -68,7 +71,8 @@ object QuickPractice {
     fun unpack(raw: String?, nowMillis: Long = System.currentTimeMillis()): Restored? {
         if (raw.isNullOrBlank()) return null
         val lines = raw.split("\n")
-        if (lines.size < 10 || lines[0] != VERSION) return null
+        if (lines.size < 10 || lines[0] !in ACCEPTED) return null
+        val hasDaily = lines[0] == "v2"
         val index = lines[1].toIntOrNull() ?: return null
         val mode = runCatching { SessionMode.valueOf(lines[2]) }.getOrNull() ?: SessionMode.MIXED
         val label = lines[3]
@@ -77,9 +81,11 @@ object QuickPractice {
         val startedAt = lines[6].toLongOrNull() ?: return null
         val remaining = lines[7].toIntOrNull()?.takeIf { it >= 0 }
         val paused = lines[8] == "1"
-        val ids = lines.drop(9).joinToString("\n").split(ID_SEPARATOR).filter { it.isNotBlank() }
+        if (hasDaily && lines.size < 11) return null
+        val dailyDate = if (hasDaily) lines[9].trim() else ""
+        val ids = lines.drop(if (hasDaily) 10 else 9).joinToString("\n").split(ID_SEPARATOR).filter { it.isNotBlank() }
         if (startedAt <= 0L || ids.isEmpty() || index !in ids.indices) return null
-        val session = SavedSession(ids, index, mode, label, minutes, limit, startedAt, remaining, paused)
+        val session = SavedSession(ids, index, mode, label, minutes, limit, startedAt, remaining, paused, dailyDate)
         return Restored(session, expired = session.minutes != null && (session.remainingSec ?: 0) <= 0)
     }
 

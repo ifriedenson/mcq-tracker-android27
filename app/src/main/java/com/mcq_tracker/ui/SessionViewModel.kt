@@ -247,6 +247,7 @@ class SessionViewModel(
             this@SessionViewModel.minutes = restored.session.minutes
             this@SessionViewModel.limit = restored.session.limit
             this@SessionViewModel.startedAt = restored.session.startedAt
+            this@SessionViewModel.dailyDate = restored.session.dailyDate.ifBlank { null }
             _state.value = SessionState(
                 mode = restored.session.mode,
                 label = restored.session.label,
@@ -483,7 +484,8 @@ class SessionViewModel(
                     limit = limit,
                     startedAt = startedAt,
                     remainingSec = current.remainingSec,
-                    paused = current.paused
+                    paused = current.paused,
+                    dailyDate = dailyDate.orEmpty()
                 )
             )
         )

@@ -34,6 +34,23 @@ class QuickPracticeTest {
     }
 
     @Test
+    fun aDailyMarkerSurvivesThePackedSession() {
+        val saved = QuickPractice.SavedSession(
+            ids = listOf("a", "b"),
+            index = 0,
+            mode = SessionMode.MIXED,
+            label = "Daily quiz",
+            minutes = null,
+            limit = 2,
+            startedAt = 1_000L,
+            remainingSec = null,
+            paused = false,
+            dailyDate = "2026-12-06"
+        )
+        assertEquals("2026-12-06", QuickPractice.unpack(QuickPractice.pack(saved))!!.session.dailyDate)
+    }
+
+    @Test
     fun packedTimedSessionRoundTrips() {
         val saved = QuickPractice.SavedSession(
             ids = listOf("a", "b"),
