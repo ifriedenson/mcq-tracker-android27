@@ -12,6 +12,19 @@ object WhatsNew {
 
     val RELEASES = listOf(
         Release(
+            version = "0.29.0",
+            date = "December 6, 2026",
+            title = "Study workspace: the local core",
+            bullets = listOf(
+                "Open the Study workspace from the bottom bar: one section picker and four working tabs, laid out like the plugin's tabbed workspace.",
+                "Feynman cycles use the plugin's four prompts, require an answer before advancing, and score clarity, accuracy and simplicity from 1 to 5 with the same average and weak-dimension rule.",
+                "The topic planner allocates remaining passes one per study day, leaves the buffer free before the exam, tracks progress and lists the same 14-day grid.",
+                "Subjects keep their colour, folder, projects and absences; projects can be finished and reopened without creating a note.",
+                "Tasks sort high priority first, then due date, then oldest, with done work last; exam tasks spread topic passes evenly before the exam.",
+                "The workspace records live in a new Room row, so the schema moves to v20 with a real 19 to 20 migration."
+            )
+        ),
+        Release(
             version = "0.28.0",
             date = "December 6, 2026",
             title = "Study reminder",

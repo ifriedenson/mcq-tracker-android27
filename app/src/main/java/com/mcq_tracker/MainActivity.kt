@@ -12,6 +12,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.Today
@@ -50,6 +51,7 @@ import com.mcq_tracker.ui.WelcomeViewModel
 import com.mcq_tracker.ui.WhatsNewViewModel
 import com.mcq_tracker.ui.FilterViewModel
 import com.mcq_tracker.ui.SessionViewModel
+import com.mcq_tracker.ui.StudyViewModel
 import com.mcq_tracker.ui.TrackerViewModel
 import com.mcq_tracker.ui.screens.DashboardScreen
 import com.mcq_tracker.ui.screens.ExamScreen
@@ -66,6 +68,7 @@ import com.mcq_tracker.ui.screens.ImportScreen
 import com.mcq_tracker.ui.screens.PracticeScreen
 import com.mcq_tracker.ui.screens.ReferenceScreen
 import com.mcq_tracker.ui.screens.SettingsScreen
+import com.mcq_tracker.ui.screens.StudyScreen
 import com.mcq_tracker.ui.screens.TodayScreen
 import com.mcq_tracker.ui.tokens.McqTrackerTheme
 
@@ -80,6 +83,7 @@ class MainActivity : ComponentActivity() {
         val reviewStore = AppContainer.review(applicationContext)
         val calendarStore = AppContainer.calendar(applicationContext)
         val pomodoroStore = AppContainer.pomodoro(applicationContext)
+        val studyWorkspaceStore = AppContainer.studyWorkspace(applicationContext)
         ReminderNotifications.ensureChannel(applicationContext)
         setContent {
             McqTrackerTheme {
@@ -111,6 +115,9 @@ class MainActivity : ComponentActivity() {
                 val whatsNewFactory = viewModelFactory {
                     initializer { WhatsNewViewModel(repo, appVersion) }
                 }
+                val studyFactory = viewModelFactory {
+                    initializer { StudyViewModel(studyWorkspaceStore) }
+                }
                 val tracker: TrackerViewModel = viewModel(factory = trackerFactory)
                 val session: SessionViewModel = viewModel(factory = sessionFactory)
                 val filterPicker: FilterViewModel = viewModel(factory = filterFactory)
@@ -120,6 +127,7 @@ class MainActivity : ComponentActivity() {
                 val welcome: WelcomeViewModel = viewModel(factory = welcomeFactory)
                 val pomodoro: PomodoroViewModel = viewModel(factory = pomodoroFactory)
                 val whatsNew: WhatsNewViewModel = viewModel(factory = whatsNewFactory)
+                val study: StudyViewModel = viewModel(factory = studyFactory)
                 val trackerState by tracker.state.collectAsState()
                 val imports by tracker.imports.collectAsState()
                 val sessionState by session.state.collectAsState()
@@ -130,6 +138,7 @@ class MainActivity : ComponentActivity() {
                 val welcomeState by welcome.state.collectAsState()
                 val pomodoroState by pomodoro.state.collectAsState()
                 val whatsNewState by whatsNew.state.collectAsState()
+                val studyState by study.state.collectAsState()
                 val settings by settingsStore.settings.collectAsState()
                 val focusNotice by tracker.focusNotice.collectAsState()
                 var notificationsVersion by remember { mutableStateOf(0) }
@@ -217,6 +226,7 @@ class MainActivity : ComponentActivity() {
                             NavigationBar {
                                 val items = listOf(
                                     Triple("today", "Today", Icons.Outlined.Today),
+                                    Triple("study", "Study", Icons.Outlined.Lightbulb),
                                     Triple("practice", "Practice", Icons.Outlined.School),
                                     Triple("dashboard", "Stats", Icons.Outlined.BarChart),
                                     Triple("reference", "Reference", Icons.Outlined.MenuBook)
@@ -316,6 +326,9 @@ class MainActivity : ComponentActivity() {
                                 onFilters = { nav.navigate("filters") { launchSingleTop = true } },
                                 onTimedTest = { nav.navigate("test") { launchSingleTop = true } }
                             )
+                        }
+                        composable("study") {
+                            StudyScreen(state = studyState, vm = study)
                         }
                         composable("reference") {
                             ReferenceScreen(onBack = { nav.popBackStack() })

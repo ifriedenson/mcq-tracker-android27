@@ -1,0 +1,284 @@
+package com.mcq_tracker.data
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import com.mcq_tracker.domain.StudyWorkspace
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import org.json.JSONArray
+import org.json.JSONObject
+
+@Dao
+interface StudyWorkspaceDao {
+    @Query("SELECT * FROM study_workspace_state WHERE id = 1 LIMIT 1")
+    fun observe(): Flow<StudyWorkspaceEntity?>
+
+    @Query("SELECT * FROM study_workspace_state WHERE id = 1 LIMIT 1")
+    suspend fun load(): StudyWorkspaceEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun save(row: StudyWorkspaceEntity)
+}
+
+/**
+ * The local Study workspace's four model groups. JSON mirrors the plugin's
+ * settings shape; [StudyWorkspace.normalize] still bounds everything on read so
+ * a hand-edited or older row cannot create out-of-range progress or duplicates.
+ */
+class StudyWorkspaceStore(private val dao: StudyWorkspaceDao) {
+    fun observe(): Flow<StudyWorkspace.State> = dao.observe().map { row ->
+        decode(row?.stateJson.orEmpty())
+    }
+
+    suspend fun load(): StudyWorkspace.State = decode(dao.load()?.stateJson.orEmpty())
+
+    suspend fun save(state: StudyWorkspace.State) {
+        dao.save(
+            StudyWorkspaceEntity(
+                stateJson = encode(StudyWorkspace.normalize(state)),
+                updatedAt = System.currentTimeMillis()
+            )
+        )
+    }
+
+    private fun encode(state: StudyWorkspace.State): String = JSONObject()
+        .put("feynman", JSONArray().apply { state.feynman.forEach { put(encodeSession(it)) } })
+        .put("subjects", JSONArray().apply { state.subjects.forEach { put(encodeSubject(it)) } })
+        .put("absences", JSONArray().apply { state.absences.forEach { put(encodeAbsence(it)) } })
+        .put("plans", JSONArray().apply { state.plans.forEach { put(encodePlan(it)) } })
+        .put("tasks", JSONArray().apply { state.tasks.forEach { put(encodeTask(it)) } })
+        .toString()
+
+    private fun decode(source: String): StudyWorkspace.State {
+        if (source.isBlank()) return StudyWorkspace.State()
+        return runCatching {
+            val root = JSONObject(source)
+            StudyWorkspace.normalize(
+                StudyWorkspace.State(
+                    feynman = decodeArray(root.optJSONArray("feynman")) { decodeSession(it) },
+                    subjects = decodeArray(root.optJSONArray("subjects")) { decodeSubject(it) },
+                    absences = decodeArray(root.optJSONArray("absences")) { decodeAbsence(it) },
+                    plans = decodeArray(root.optJSONArray("plans")) { decodePlan(it) },
+                    tasks = decodeArray(root.optJSONArray("tasks")) { decodeTask(it) }
+                )
+            )
+        }.getOrDefault(StudyWorkspace.State())
+    }
+
+    private fun <T> decodeArray(array: JSONArray?, decode: (JSONObject) -> T?): List<T> {
+        if (array == null) return emptyList()
+        val out = ArrayList<T>()
+        for (index in 0 until array.length()) {
+            val row = array.optJSONObject(index) ?: continue
+            decode(row)?.let { out += it }
+        }
+        return out
+    }
+
+    private fun encodeSession(session: StudyWorkspace.FeynmanSession): JSONObject = JSONObject()
+        .put("id", session.id)
+        .put("topic", session.topic)
+        .put("course", session.course)
+        .put("step", session.step)
+        .put("completed", session.completed)
+        .put("createdAt", session.createdAt)
+        .put("updatedAt", session.updatedAt)
+        .put("answers", JSONObject().apply { session.answers.forEach { (key, value) -> put(key, value) } })
+        .put("scores", encodeScores(session.scores))
+
+    private fun decodeSession(source: JSONObject): StudyWorkspace.FeynmanSession? {
+        val topic = source.optString("topic", "").trim()
+        if (topic.isEmpty()) return null
+        val answers = HashMap<String, String>()
+        val raw = source.optJSONObject("answers")
+        if (raw != null) {
+            for (key in StudyWorkspace.FEYNMAN_KEYS) answers[key] = raw.optString(key, "")
+        }
+        val scores = source.optJSONObject("scores")
+        return StudyWorkspace.FeynmanSession(
+            id = source.optString("id", "").ifBlank {
+                StudyWorkspace.idFor("feynman", listOf(topic, source.optString("course", ""), source.optLong("createdAt", 0L).toString()))
+            },
+            topic = topic,
+            course = source.optString("course", ""),
+            step = source.optInt("step", 0),
+            answers = answers,
+            scores = StudyWorkspace.scores(
+                scores?.optInt("clarity", 0) ?: 0,
+                scores?.optInt("accuracy", 0) ?: 0,
+                scores?.optInt("simplicity", 0) ?: 0
+            ),
+            completed = source.optBoolean("completed", false),
+            createdAt = source.optLong("createdAt", 0L),
+            updatedAt = source.optLong("updatedAt", 0L)
+        )
+    }
+
+    private fun encodeScores(scores: StudyWorkspace.Scores): JSONObject = JSONObject()
+        .put("clarity", scores.clarity)
+        .put("accuracy", scores.accuracy)
+        .put("simplicity", scores.simplicity)
+
+    private fun encodeSubject(subject: StudyWorkspace.Subject): JSONObject = JSONObject()
+        .put("id", subject.id)
+        .put("name", subject.name)
+        .put("folder", subject.folder)
+        .put("color", subject.color)
+        .put("createdAt", subject.createdAt)
+        .put("projects", JSONArray().apply { subject.projects.forEach { put(encodeProject(it)) } })
+
+    private fun decodeSubject(source: JSONObject): StudyWorkspace.Subject? {
+        val name = source.optString("name", "").trim()
+        if (name.isEmpty()) return null
+        val projects = ArrayList<StudyWorkspace.Project>()
+        val array = source.optJSONArray("projects")
+        if (array != null) {
+            for (index in 0 until array.length()) {
+                array.optJSONObject(index)?.let { decodeProject(it) }?.let { projects += it }
+            }
+        }
+        return StudyWorkspace.Subject(
+            id = source.optString("id", "").ifBlank { StudyWorkspace.idFor("subject", listOf(name)) },
+            name = name,
+            folder = source.optString("folder", ""),
+            color = source.optString("color", "#7c9cf5"),
+            projects = projects,
+            createdAt = source.optLong("createdAt", 0L)
+        )
+    }
+
+    private fun encodeProject(project: StudyWorkspace.Project): JSONObject = JSONObject()
+        .put("id", project.id)
+        .put("title", project.title)
+        .put("due", project.due)
+        .put("done", project.done)
+        .put("createdAt", project.createdAt)
+
+    private fun decodeProject(source: JSONObject): StudyWorkspace.Project? {
+        val title = source.optString("title", "").trim()
+        if (title.isEmpty()) return null
+        return StudyWorkspace.Project(
+            id = source.optString("id", "").ifBlank {
+                StudyWorkspace.idFor("project", listOf(title, source.optString("due", ""), source.optLong("createdAt", 0L).toString()))
+            },
+            title = title,
+            due = source.optString("due", ""),
+            done = source.optBoolean("done", false),
+            createdAt = source.optLong("createdAt", 0L)
+        )
+    }
+
+    private fun encodeAbsence(absence: StudyWorkspace.Absence): JSONObject = JSONObject()
+        .put("id", absence.id)
+        .put("subject", absence.subject)
+        .put("date", absence.date)
+        .put("reason", absence.reason)
+        .put("createdAt", absence.createdAt)
+
+    private fun decodeAbsence(source: JSONObject): StudyWorkspace.Absence? {
+        val subject = source.optString("subject", "").trim()
+        val date = StudyWorkspace.day(source.optString("date", ""))
+        if (subject.isEmpty() || date.isEmpty()) return null
+        return StudyWorkspace.Absence(
+            id = source.optString("id", "").ifBlank {
+                StudyWorkspace.idFor("absence", listOf(subject, date, source.optString("reason", "")))
+            },
+            subject = subject,
+            date = date,
+            reason = source.optString("reason", ""),
+            createdAt = source.optLong("createdAt", 0L)
+        )
+    }
+
+    private fun encodePlan(plan: StudyWorkspace.Plan): JSONObject = JSONObject()
+        .put("id", plan.id)
+        .put("course", plan.course)
+        .put("examDate", plan.examDate)
+        .put("bufferDays", plan.bufferDays)
+        .put("targetPasses", plan.targetPasses)
+        .put("createdAt", plan.createdAt)
+        .put("topics", JSONArray().apply { plan.topics.forEach { put(encodeTopic(it)) } })
+
+    private fun decodePlan(source: JSONObject): StudyWorkspace.Plan? {
+        val course = source.optString("course", "").trim()
+        val exam = StudyWorkspace.day(source.optString("examDate", ""))
+        if (course.isEmpty()) return null
+        val topics = ArrayList<StudyWorkspace.Topic>()
+        val array = source.optJSONArray("topics")
+        if (array != null) {
+            for (index in 0 until array.length()) {
+                array.optJSONObject(index)?.let { decodeTopic(it, index) }?.let { topics += it }
+            }
+        }
+        return StudyWorkspace.Plan(
+            id = source.optString("id", "").ifBlank {
+                StudyWorkspace.idFor("plan", listOf(course, exam, source.optLong("createdAt", 0L).toString()))
+            },
+            course = course,
+            examDate = exam,
+            bufferDays = source.optInt("bufferDays", 2),
+            targetPasses = source.optInt("targetPasses", 3),
+            topics = topics,
+            createdAt = source.optLong("createdAt", 0L)
+        )
+    }
+
+    private fun encodeTopic(topic: StudyWorkspace.Topic): JSONObject = JSONObject()
+        .put("id", topic.id)
+        .put("name", topic.name)
+        .put("passes", topic.passes)
+        .put("targetPasses", topic.targetPasses)
+
+    private fun decodeTopic(source: JSONObject, index: Int): StudyWorkspace.Topic? {
+        val name = source.optString("name", "").trim()
+        if (name.isEmpty()) return null
+        val target = source.optInt("targetPasses", 3).coerceIn(1, 20)
+        return StudyWorkspace.Topic(
+            id = source.optString("id", "").ifBlank { StudyWorkspace.idFor("topic", listOf(name, index.toString())) },
+            name = name,
+            passes = source.optInt("passes", 0).coerceIn(0, target),
+            targetPasses = target
+        )
+    }
+
+    private fun encodeTask(task: StudyWorkspace.Task): JSONObject = JSONObject()
+        .put("id", task.id)
+        .put("title", task.title)
+        .put("course", task.course)
+        .put("due", task.due)
+        .put("done", task.done)
+        .put("doneAt", task.doneAt)
+        .put("priority", task.priority)
+        .put("source", task.source)
+        .put("createdAt", task.createdAt)
+        .put("tags", JSONArray(task.tags))
+
+    private fun decodeTask(source: JSONObject): StudyWorkspace.Task? {
+        val title = source.optString("title", "").trim()
+        if (title.isEmpty()) return null
+        val tags = ArrayList<String>()
+        val array = source.optJSONArray("tags")
+        if (array != null) {
+            for (index in 0 until array.length()) {
+                val tag = array.optString(index, "")
+                if (tag.isNotBlank()) tags += tag
+            }
+        }
+        return StudyWorkspace.Task(
+            id = source.optString("id", "").ifBlank {
+                StudyWorkspace.idFor("task", listOf(title, source.optString("course", ""), source.optString("due", ""), source.optLong("createdAt", 0L).toString()))
+            },
+            title = title,
+            course = source.optString("course", ""),
+            tags = tags,
+            due = source.optString("due", ""),
+            done = source.optBoolean("done", false),
+            doneAt = source.optString("doneAt", ""),
+            priority = source.optString("priority", ""),
+            source = source.optString("source", "manual").ifBlank { "manual" },
+            createdAt = source.optLong("createdAt", 0L)
+        )
+    }
+}

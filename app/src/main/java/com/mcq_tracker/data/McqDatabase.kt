@@ -19,9 +19,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         StudySessionEntity::class,
         FocusSessionEntity::class,
         ReferenceGraphStateEntity::class,
-        ReferenceStudioStateEntity::class
+        ReferenceStudioStateEntity::class,
+        StudyWorkspaceEntity::class
     ],
-    version = 19,
+    version = 20,
     exportSchema = false
 )
 abstract class McqDatabase : RoomDatabase() {
@@ -31,7 +32,21 @@ abstract class McqDatabase : RoomDatabase() {
 
     abstract fun referenceStudioDao(): ReferenceStudioDao
 
+    abstract fun studyWorkspaceDao(): StudyWorkspaceDao
+
     companion object {
+        /** Adds the one local Study workspace row (Feynman, planner, subjects, tasks). */
+        val MIGRATION_19_20 = object : Migration(19, 20) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `study_workspace_state` (" +
+                        "`id` INTEGER NOT NULL PRIMARY KEY, " +
+                        "`stateJson` TEXT NOT NULL, " +
+                        "`updatedAt` INTEGER NOT NULL)"
+                )
+            }
+        }
+
         /** Adds the note's time target and the skip counters without losing tracking. */
         val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
