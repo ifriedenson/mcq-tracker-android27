@@ -54,6 +54,7 @@ import com.mcq_tracker.ui.ReviewViewModel
 import com.mcq_tracker.ui.WelcomeViewModel
 import com.mcq_tracker.ui.WhatsNewViewModel
 import com.mcq_tracker.ui.FilterViewModel
+import com.mcq_tracker.ui.ServiceImportViewModel
 import com.mcq_tracker.ui.SessionViewModel
 import com.mcq_tracker.ui.StudyStatsViewModel
 import com.mcq_tracker.ui.StudyToolsViewModel
@@ -76,6 +77,7 @@ import com.mcq_tracker.ui.screens.HiddenItemsScreen
 import com.mcq_tracker.ui.screens.ImportScreen
 import com.mcq_tracker.ui.screens.PracticeScreen
 import com.mcq_tracker.ui.screens.ReferenceScreen
+import com.mcq_tracker.ui.screens.ServiceImportScreen
 import com.mcq_tracker.ui.screens.SettingsScreen
 import com.mcq_tracker.ui.screens.StudyScreen
 import com.mcq_tracker.ui.screens.StudyStatsScreen
@@ -146,6 +148,10 @@ class MainActivity : ComponentActivity() {
                 val agentFactory = viewModelFactory {
                     initializer { AgentViewModel(AppContainer.agent(applicationContext), repo, flashcardsStore) }
                 }
+                val serviceImportStore = AppContainer.importedNotes(applicationContext)
+                val serviceImportFactory = viewModelFactory {
+                    initializer { ServiceImportViewModel(applicationContext, serviceImportStore) }
+                }
                 val tracker: TrackerViewModel = viewModel(factory = trackerFactory)
                 val session: SessionViewModel = viewModel(factory = sessionFactory)
                 val filterPicker: FilterViewModel = viewModel(factory = filterFactory)
@@ -161,6 +167,7 @@ class MainActivity : ComponentActivity() {
                 val assignments: AssignmentsViewModel = viewModel(factory = assignmentsFactory)
                 val flashcards: FlashcardsViewModel = viewModel(factory = flashcardsFactory)
                 val agent: AgentViewModel = viewModel(factory = agentFactory)
+                val serviceImport: ServiceImportViewModel = viewModel(factory = serviceImportFactory)
                 val trackerState by tracker.state.collectAsState()
                 val imports by tracker.imports.collectAsState()
                 val sessionState by session.state.collectAsState()
@@ -411,8 +418,12 @@ class MainActivity : ComponentActivity() {
                                 onConfirm = tracker::confirmImport,
                                 onCancel = tracker::cancelImport,
                                 onScan = tracker::scanBrokenNotes,
-                                onStarterPack = tracker::importStarterPack
+                                onStarterPack = tracker::importStarterPack,
+                                onServiceImport = { nav.navigate("serviceimport") { launchSingleTop = true } }
                             )
+                        }
+                        composable("serviceimport") {
+                            ServiceImportScreen(vm = serviceImport, onBack = { nav.popBackStack() })
                         }
                         composable("filters") {
                             FilterScreen(

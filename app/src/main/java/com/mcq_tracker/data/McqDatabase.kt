@@ -26,9 +26,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         FlashcardEntity::class,
         FlashcardSettingsEntity::class,
         AgentSessionEntity::class,
-        AgentStateEntity::class
+        AgentStateEntity::class,
+        ImportedNoteEntity::class
     ],
-    version = 23,
+    version = 24,
     exportSchema = false
 )
 abstract class McqDatabase : RoomDatabase() {
@@ -46,7 +47,29 @@ abstract class McqDatabase : RoomDatabase() {
 
     abstract fun agentDao(): AgentDao
 
+    abstract fun importedNoteDao(): ImportedNoteDao
+
     companion object {
+        /** Adds local notes imported from Evernote, Keep, Airtable, Notion, Bear and Roam exports. */
+        val MIGRATION_23_24 = object : Migration(23, 24) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `imported_notes` (" +
+                        "`id` TEXT NOT NULL PRIMARY KEY, " +
+                        "`path` TEXT NOT NULL, " +
+                        "`title` TEXT NOT NULL, " +
+                        "`body` TEXT NOT NULL, " +
+                        "`tagsJson` TEXT NOT NULL, " +
+                        "`created` TEXT NOT NULL, " +
+                        "`service` TEXT NOT NULL, " +
+                        "`url` TEXT NOT NULL, " +
+                        "`folder` TEXT NOT NULL, " +
+                        "`importedAt` INTEGER NOT NULL)"
+                )
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_imported_notes_path` ON `imported_notes` (`path`)")
+            }
+        }
+
         /** Adds the local Study agent transcript, settings and bounded edit journal. */
         val MIGRATION_22_23 = object : Migration(22, 23) {
             override fun migrate(db: SupportSQLiteDatabase) {

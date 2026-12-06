@@ -46,7 +46,8 @@ fun ImportScreen(
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
     onScan: () -> Unit,
-    onStarterPack: (String) -> Unit
+    onStarterPack: (String) -> Unit,
+    onServiceImport: () -> Unit
 ) {
     var showPaste by remember { mutableStateOf(false) }
     var showQuickAdd by remember { mutableStateOf(false) }
@@ -146,6 +147,20 @@ fun ImportScreen(
                 enabled = !imports.running,
                 modifier = Modifier.fillMaxWidth()
             ) { Text(if (questionCount == 0) "Load sample questions" else "Reload sample questions") }
+        }
+
+        SectionCard("From another app") {
+            Text(
+                "Import an Evernote, Google Keep, Airtable, Notion, Bear or Roam export as local notes. " +
+                    "Content decides the format, so the notes can be browsed and searched on this phone.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.outline
+            )
+            OutlinedButton(
+                onClick = onServiceImport,
+                enabled = !imports.running,
+                modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+            ) { Text("Import an app export") }
         }
 
         SectionCard("Starter packs") {
