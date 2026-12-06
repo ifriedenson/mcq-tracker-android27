@@ -11,5 +11,6 @@ data class TestBlueprintEntity(
     val fromQ: Int,
     val toQ: Int,
     val mode: String,
+    val passScore: Int = 0,
     val createdAt: Long
 )

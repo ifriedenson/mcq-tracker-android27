@@ -42,10 +42,12 @@ import androidx.compose.ui.unit.dp
 import com.mcq_tracker.data.QuestionEntity
 import com.mcq_tracker.domain.AnswerTypes
 import com.mcq_tracker.domain.Exam
+import com.mcq_tracker.domain.ExamItemResult
 import com.mcq_tracker.domain.ExamSection
 import com.mcq_tracker.domain.ExamSetup
 import com.mcq_tracker.domain.Filters
 import com.mcq_tracker.domain.Matching
+import com.mcq_tracker.domain.MissReasons
 import com.mcq_tracker.domain.QuestionMode
 import com.mcq_tracker.domain.QuestionQueue
 import com.mcq_tracker.domain.ResultDetails
@@ -74,6 +76,7 @@ fun ExamScreen(
     onRequestFinish: () -> Unit,
     onConfirmFinish: () -> Unit,
     onCancelFinish: () -> Unit,
+    onTagMiss: (String, String) -> Unit,
     onNewTest: () -> Unit,
     onBack: () -> Unit
 ) {
@@ -91,7 +94,7 @@ fun ExamScreen(
         ExamPhase.RUNNING -> TakePanel(
             state, confidenceLabels, onGo, onSelect, onConfidence, onFlag, onNextSection, onRequestFinish
         )
-        ExamPhase.FINISHED -> DonePanel(state, onNewTest, onBack)
+        ExamPhase.FINISHED -> ReviewPanel(state, confidenceLabels, onTagMiss, onNewTest, onBack)
     }
     if (state.confirmFinish) {
         val blank = state.items.count { !Exam.itemAnswered(it.question, it.sel) }
@@ -124,6 +127,9 @@ private fun SetupPanel(
     var fromText by remember(state.setup) { mutableStateOf(state.setup.from.toString()) }
     var toText by remember(state.setup) { mutableStateOf(if (state.setup.to > 0) state.setup.to.toString() else "") }
     var mode by remember(state.setup) { mutableStateOf(state.setup.mode) }
+    var passText by remember(state.setup) {
+        mutableStateOf(if (state.setup.passScore > 0) state.setup.passScore.toString() else "")
+    }
     var blueprintName by remember { mutableStateOf("") }
     val from = fromText.toIntOrNull()?.coerceAtLeast(1) ?: 1
     val to = toText.toIntOrNull()?.coerceAtLeast(0) ?: 0
@@ -262,6 +268,14 @@ private fun SetupPanel(
                     )
                 }
             }
+            OutlinedTextField(
+                value = passText,
+                onValueChange = { passText = it.filter(Char::isDigit) },
+                label = { Text("Pass score % (blank = none)") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth()
+            )
         }
 
         if (state.blueprints.isNotEmpty()) {
@@ -274,6 +288,7 @@ private fun SetupPanel(
                             fromText = blueprint.fromQ.coerceAtLeast(1).toString()
                             toText = if (blueprint.toQ > 0) blueprint.toQ.toString() else ""
                             mode = runCatching { SessionMode.valueOf(blueprint.mode) }.getOrDefault(SessionMode.MIXED)
+                            passText = if (blueprint.passScore > 0) blueprint.passScore.toString() else ""
                         }) { Text(blueprint.name, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     }
                 }
@@ -286,7 +301,7 @@ private fun SetupPanel(
                         modifier = Modifier.weight(1f)
                     )
                     OutlinedButton(onClick = {
-                        onSaveBlueprint(blueprintName, ExamSetup(drafts, from, to, mode))
+                        onSaveBlueprint(blueprintName, ExamSetup(drafts, from, to, mode, passText.toIntOrNull()?.coerceIn(0, 100) ?: 0))
                         blueprintName = ""
                     }) { Text("Save blueprint") }
                 }
@@ -301,14 +316,14 @@ private fun SetupPanel(
                     modifier = Modifier.weight(1f)
                 )
                 OutlinedButton(onClick = {
-                    onSaveBlueprint(blueprintName, ExamSetup(drafts, from, to, mode))
+                    onSaveBlueprint(blueprintName, ExamSetup(drafts, from, to, mode, passText.toIntOrNull()?.coerceIn(0, 100) ?: 0))
                     blueprintName = ""
                 }) { Text("Save") }
             }
         }
 
         Button(
-            onClick = { onStart(ExamSetup(drafts, from, to, mode)) },
+            onClick = { onStart(ExamSetup(drafts, from, to, mode, passText.toIntOrNull()?.coerceIn(0, 100) ?: 0)) },
             enabled = pool.isNotEmpty(),
             modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
         ) { Text("Start the test") }
@@ -551,38 +566,275 @@ private fun TakePanel(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DonePanel(state: ExamUi, onNewTest: () -> Unit, onBack: () -> Unit) {
-    val outcome = state.outcome
+private fun ReviewPanel(
+    state: ExamUi,
+    confidenceLabels: List<String>,
+    onTagMiss: (String, String) -> Unit,
+    onNewTest: () -> Unit,
+    onBack: () -> Unit
+) {
+    val summary = state.outcome ?: return
+    var filter by remember { mutableStateOf("all") }
+    var expanded by remember { mutableStateOf(emptySet<Int>()) }
+
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(McqSpacing.s16),
         verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
     ) {
-        Text(if (outcome?.timeUp == true) "Time is up" else "Test finished", style = MaterialTheme.typography.displayLarge)
-        if (outcome != null) {
-            SectionCard("Your test") {
+        Text(if (summary.timeUp) "Time's up" else "Test finished", style = MaterialTheme.typography.displayLarge)
+
+        SectionCard("Your score") {
+            Text(
+                if (summary.total == 0) "No objective items"
+                else "${summary.correct} of ${summary.total} objective correct (${summary.percent ?: 0}%)",
+                style = MaterialTheme.typography.titleMedium
+            )
+            val bits = mutableListOf(
+                "Answered ${summary.answered}",
+                "${ResultDetails.clock(summary.usedSeconds)} used of ${ResultDetails.clock(summary.allowedSeconds)}"
+            )
+            if (summary.passScore > 0) {
+                bits += "Pass mark ${summary.passScore}% · ${if (summary.passed == true) "Passed" else "Not passed"}"
+            }
+            Text(bits.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                "${state.recorded} attempt${if (state.recorded == 1) "" else "s"} saved. Blank items were not logged.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.outline
+            )
+        }
+
+        if (summary.rated > 0) {
+            SectionCard("Confidence calibration") {
+                summary.confidence.filter { it.total > 0 }.forEach { level ->
+                    Text(
+                        "${confidenceLabels.getOrElse(level.level - 1) { level.level.toString() }}: " +
+                            "${level.correct}/${level.total} correct",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
                 Text(
-                    "${outcome.answered} answered · ${outcome.correct} correct of ${outcome.total} objective questions",
-                    style = MaterialTheme.typography.bodyLarge
-                )
-                Text(
-                    "${outcome.recorded} attempt${if (outcome.recorded == 1) "" else "s"} saved. Blank items were not logged.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.outline
-                )
-                Text(
-                    "Time used ${ResultDetails.clock(outcome.usedSeconds)} of ${ResultDetails.clock(outcome.allowedSeconds)}",
-                    style = MaterialTheme.typography.bodyMedium,
+                    "Rated ${summary.rated} of ${summary.answered} answered · average " +
+                        "${ResultDetails.clock(summary.avgSeconds)} per answered question",
+                    style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline
                 )
             }
         }
-        Button(
-            onClick = onNewTest,
-            modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-        ) { Text("Start another test") }
-        OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)) {
-            Text("Done")
+
+        if (summary.sections.size > 1) {
+            SectionCard("By section") {
+                summary.sections.forEach { section ->
+                    Text(
+                        "${section.name}: ${section.correct}/${section.total} · ${ResultDetails.clock(section.seconds)}",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
+        }
+
+        if (summary.skills.size > 1) {
+            SectionCard("By skill") {
+                summary.skills.forEach { skill ->
+                    Text("${skill.skill}: ${skill.correct}/${skill.total}", style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
+            Button(
+                onClick = onNewTest,
+                modifier = Modifier.weight(1f).heightIn(min = McqSpacing.touchMin)
+            ) { Text("New test") }
+            OutlinedButton(
+                onClick = onBack,
+                modifier = Modifier.weight(1f).heightIn(min = McqSpacing.touchMin)
+            ) { Text("Back to practice") }
+        }
+
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)
+        ) {
+            listOf("all" to "All", "missed" to "Missed", "flagged" to "Marked", "blank" to "Blank").forEach { (id, label) ->
+                FilterChip(
+                    selected = filter == id,
+                    onClick = { filter = id },
+                    label = { Text(label) }
+                )
+            }
+        }
+
+        summary.results.forEachIndexed { index, result ->
+            val keep = filter == "all" ||
+                (filter == "missed" && result.answered && result.correct == false) ||
+                (filter == "flagged" && result.flagged) ||
+                (filter == "blank" && !result.answered)
+            if (!keep) return@forEachIndexed
+            val question = state.items.getOrNull(index)?.question ?: result.question
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                Text(
+                    if (!result.answered) "-" else if (result.correct == true) "✓" else "✗",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = when {
+                        !result.answered -> MaterialTheme.colorScheme.outline
+                        result.correct == true -> MaterialTheme.colorScheme.primary
+                        else -> MaterialTheme.colorScheme.error
+                    },
+                    modifier = Modifier.width(28.dp)
+                )
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "${index + 1}. " + question.skill.ifBlank {
+                            question.officialId.ifBlank { question.id }
+                        },
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                    Text(
+                        detailBits(question, result, confidenceLabels),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                }
+                TextButton(onClick = {
+                    expanded = if (index in expanded) expanded - index else expanded + index
+                }) { Text(if (index in expanded) "Hide" else "Review") }
+            }
+            if (index in expanded) {
+                ItemDetail(question, result, onTagMiss)
+            }
+        }
+    }
+}
+
+private fun detailBits(
+    question: QuestionEntity,
+    result: ExamItemResult,
+    confidenceLabels: List<String>
+): String {
+    val bits = mutableListOf<String>()
+    when {
+        !result.answered -> bits += "No answer"
+        question.questionType == QuestionMode.MATCH && result.total != null ->
+            bits += "Matched ${result.right}/${result.total}"
+        else -> bits += "You: ${result.chosen}"
+    }
+    if (question.answer.isNotBlank()) bits += "Answer: ${question.answer}"
+    bits += ResultDetails.clock(result.seconds)
+    if (result.answered && result.confidence in 1..3) {
+        bits += "Confidence: ${confidenceLabels.getOrElse(result.confidence - 1) { result.confidence.toString() }}"
+    }
+    if (result.flagged) bits += "marked"
+    return bits.joinToString(" · ")
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ItemDetail(
+    question: QuestionEntity,
+    result: ExamItemResult,
+    onTagMiss: (String, String) -> Unit
+) {
+    Column(
+        Modifier.fillMaxWidth().padding(start = McqSpacing.s24, bottom = McqSpacing.s12),
+        verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)
+    ) {
+        if (question.stimulus.isNotBlank()) Text(question.stimulus, style = MaterialTheme.typography.bodyMedium)
+        Text(question.stem.ifBlank { "Question ${question.id}" }, style = MaterialTheme.typography.titleSmall)
+        when (question.questionType) {
+            QuestionMode.MCQ, QuestionMode.MULTI -> {
+                val key = AnswerTypes.parseChoiceSet(question.answer)
+                val mine = AnswerTypes.parseChoiceSet(result.chosen)
+                question.choices.forEach { choice ->
+                    val isKey = choice.letter in key
+                    val isMine = choice.letter in mine
+                    Text(
+                        "${choice.letter} · ${choice.text}" +
+                            (if (isKey) "   ✓ correct" else "") +
+                            (if (isMine && !isKey) "   ✗ yours" else ""),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = when {
+                            isKey -> MaterialTheme.colorScheme.primary
+                            isMine -> MaterialTheme.colorScheme.error
+                            else -> MaterialTheme.colorScheme.onSurface
+                        }
+                    )
+                }
+                if (question.questionType == QuestionMode.MULTI) {
+                    Text(
+                        "Correct answers: ${AnswerTypes.formatChoiceSet(key)} · " +
+                            "Your answer: ${AnswerTypes.formatChoiceSet(mine).ifBlank { "(blank)" }}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                }
+            }
+            QuestionMode.TF -> {
+                val keyWord = AnswerTypes.normalizeTrueFalse(question.answer, question.choices)
+                val mineWord = AnswerTypes.normalizeTrueFalse(result.chosen, question.choices)
+                AnswerTypes.trueFalseLabels(question.choices).forEach { label ->
+                    val word = AnswerTypes.trueFalseWord(label.text)
+                    val isKey = word.isNotEmpty() && word == keyWord
+                    val isMine = word.isNotEmpty() && word == mineWord
+                    Text(
+                        "${label.text}" +
+                            (if (isKey) "   ✓ correct" else "") +
+                            (if (isMine && !isKey) "   ✗ yours" else ""),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = when {
+                            isKey -> MaterialTheme.colorScheme.primary
+                            isMine -> MaterialTheme.colorScheme.error
+                            else -> MaterialTheme.colorScheme.onSurface
+                        }
+                    )
+                }
+            }
+            QuestionMode.MATCH -> {
+                val picks = Matching.parsePicks(result.chosen)
+                question.pairs.forEachIndexed { index, pair ->
+                    val picked = picks.getOrNull(index)?.let { question.pairs.getOrNull(it)?.second }
+                    val right = picked != null &&
+                        Matching.normalizeTextAnswer(picked) == Matching.normalizeTextAnswer(pair.second)
+                    Text(
+                        "${pair.first} → Correct: ${pair.second}" +
+                            (if (!right) " · You: ${picked ?: "(blank)"}" else ""),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (right) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+            else -> {
+                Text(
+                    "Your answer: ${result.chosen.ifBlank { "(blank)" }} · " +
+                        "Correct answer: ${question.answer}",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                if (result.interpreted.isNotBlank()) {
+                    Text(result.interpreted, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                }
+                if (result.reason.isNotBlank()) {
+                    Text(result.reason, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                }
+            }
+        }
+        Text("Explanation", style = MaterialTheme.typography.labelLarge)
+        Text(
+            question.explanation.ifBlank { "This note has no explanation." },
+            style = MaterialTheme.typography.bodyMedium
+        )
+        if (result.answered && result.correct != true) {
+            Text("Why did you miss it?", style = MaterialTheme.typography.labelLarge)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
+                MissReasons.forQuestion(question).forEach { type ->
+                    FilterChip(
+                        selected = question.lastErrorType == type,
+                        onClick = { onTagMiss(question.id, type) },
+                        label = { Text(type) }
+                    )
+                }
+            }
         }
     }
 }

@@ -10,7 +10,9 @@ import com.mcq_tracker.data.TestBlueprintEntity
 import com.mcq_tracker.domain.Exam
 import com.mcq_tracker.domain.ExamItem
 import com.mcq_tracker.domain.ExamSection
+import com.mcq_tracker.domain.ExamReview
 import com.mcq_tracker.domain.ExamSetup
+import com.mcq_tracker.domain.ExamSummary
 import com.mcq_tracker.domain.Filters
 import com.mcq_tracker.domain.GradedAnswer
 import com.mcq_tracker.domain.Matching
@@ -33,16 +35,6 @@ import java.time.LocalDateTime
 
 enum class ExamPhase { SETUP, LOADING, RUNNING, SAVING, FINISHED }
 
-data class ExamOutcome(
-    val answered: Int,
-    val correct: Int,
-    val total: Int,
-    val usedSeconds: Int,
-    val allowedSeconds: Int,
-    val timeUp: Boolean,
-    val recorded: Int
-)
-
 data class ExamUi(
     val phase: ExamPhase = ExamPhase.SETUP,
     val setup: ExamSetup = ExamSetup(),
@@ -57,7 +49,8 @@ data class ExamUi(
     val blueprints: List<TestBlueprintEntity> = emptyList(),
     val confirmFinish: Boolean = false,
     val notice: String? = null,
-    val outcome: ExamOutcome? = null
+    val outcome: ExamSummary? = null,
+    val recorded: Int = 0
 )
 
 /**
@@ -150,6 +143,7 @@ class ExamViewModel(
                     fromQ = setup.from,
                     toQ = setup.to,
                     mode = setup.mode.name,
+                    passScore = setup.passScore,
                     createdAt = now
                 )
             )
@@ -207,6 +201,20 @@ class ExamViewModel(
 
     fun cancelFinish() {
         _state.value = _state.value.copy(confirmFinish = false)
+    }
+
+    /** Miss-reason chip on a reviewed item; the same tag tapped again clears it. */
+    fun tagMiss(questionId: String, type: String) {
+        val item = _state.value.items.find { it.question.id == questionId } ?: return
+        viewModelScope.launch {
+            val next = if (item.question.lastErrorType == type) "" else type
+            val updated = repo.tagMiss(item.question, next)
+            _state.value = _state.value.copy(
+                items = _state.value.items.map {
+                    if (it.question.id == questionId) it.copy(question = updated) else it
+                }
+            )
+        }
     }
 
     fun newTest() {
@@ -302,14 +310,10 @@ class ExamViewModel(
         viewModelScope.launch {
             val settings = settingsStore.settings.value
             val stamp = LocalDateTime.now()
-            var answered = 0
-            var correct = 0
             var recorded = 0
             for (item in snapshot.items) {
                 if (!Exam.itemAnswered(item.question, item.sel)) continue
-                answered++
-                val graded = grade(item.question, item.sel) ?: continue
-                if (graded.correct) correct++
+                val graded = ExamReview.grade(item.question, item.sel) ?: continue
                 val wrote = runCatching {
                     repo.submit(
                         question = item.question,
@@ -329,22 +333,17 @@ class ExamViewModel(
                 phase = ExamPhase.FINISHED,
                 now = now,
                 confirmFinish = false,
-                outcome = ExamOutcome(
-                    answered = answered,
-                    correct = correct,
-                    total = snapshot.items.size,
+                outcome = ExamReview.summarize(
+                    items = snapshot.items,
+                    sections = snapshot.sections,
                     usedSeconds = used,
                     allowedSeconds = snapshot.allowedSeconds,
                     timeUp = timeUp,
-                    recorded = recorded
-                )
+                    passScore = snapshot.setup.passScore
+                ),
+                recorded = recorded
             )
         }
-    }
-
-    private fun grade(question: com.mcq_tracker.data.QuestionEntity, chosen: String): GradedAnswer? {
-        if (question.questionType == QuestionMode.MATCH) return Matching.grade(question.pairs, chosen)
-        return NumericGrading.grade(question.questionType, question.numericSpec(), chosen)
     }
 
     private fun persist() {
@@ -363,6 +362,7 @@ class ExamViewModel(
                     mode = current.setup.mode,
                     from = current.setup.from,
                     to = current.setup.to,
+                    passScore = current.setup.passScore,
                     items = current.items.map {
                         PackedItem(it.question.id, it.sel, it.confidence, it.flagged, it.seconds)
                     }
@@ -404,7 +404,7 @@ class ExamViewModel(
             shownAt = now
             _state.value = ExamUi(
                 phase = ExamPhase.RUNNING,
-                setup = ExamSetup(packed.specs, packed.from, packed.to, packed.mode),
+                setup = ExamSetup(packed.specs, packed.from, packed.to, packed.mode, packed.passScore),
                 items = assigned,
                 sections = sections,
                 sectionIdx = sectionIdx,

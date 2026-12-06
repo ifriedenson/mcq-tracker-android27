@@ -4,7 +4,7 @@ A local-first Android port of the [mcq-tracker Obsidian plugin](https://github.c
 Questions are Markdown notes in the plugin's format; the app reads them, practises them with the
 plugin's grading and spaced-review rules, and keeps every attempt in a local database.
 
-**Version:** 0.6.0 (versionCode 6).
+**Version:** 0.7.0 (versionCode 7).
 
 **Parity status:** see [`docs/parity-gaps.md`](parity-gaps.md). The core loop (parse → grade →
 schedule → import) and the practice settings are equivalent and tested; the plugin's larger modules
@@ -28,6 +28,9 @@ are inventoried there surface by surface, worst-first.
 - **Export** from Stats: results CSV (28 columns), attempt-history CSV (12 columns), an answer-free
   practice sheet and a due-only review sheet, with the plugin's filenames and CSV escaping. Files
   are written through the system file picker and can be shared from the app.
+- **Timed-test results**: score and percent, pass mark, confidence calibration, per-section and
+  per-skill tallies, All/Missed/Marked/Blank filters, and a per-item review with your answer versus
+  the key, explanations and miss-reason tags.
 - **Timed test** from Today or the Practice setup: sections with their own clocks, an optional
   question range, pick mode, saved blueprints, a per-section navigation grid, marking for review,
   confidence chips, early section advance that carries the remaining time, resume after a restart,
@@ -94,9 +97,9 @@ mirrors, preview tokens).
 
 ## Verified on this VM (2026-12-06)
 
-- `gradle :app:testDebugUnitTest` → 118 tests, 0 failures.
+- `gradle :app:testDebugUnitTest` → 125 tests, 0 failures.
 - `gradle :app:assembleDebug` → BUILD SUCCESSFUL, `app/build/outputs/apk/debug/app-debug.apk`
-  (version 0.6.0, 16 MB).
+  (version 0.7.0, 16 MB).
 - `python3 tools/verify.py` → ALL PASS.
 - **Not verified:** no emulator was started here, so the APK has not been launched and the Compose
   screens have not been inspected on a device.
@@ -110,13 +113,13 @@ Build memory: 4 GB VM, no swap. `gradle.properties` caps Gradle at 1280 MB, the 
   readers and mode inference (pure Kotlin).
 - `domain/` — grading (`NumericGrading`, `AnswerTypes`, `Matching`), `Scheduler`, `QuestionQueue`,
   `StudyStatus`, `MissReasons`, `Stats`, history encoding. Pure and unit-tested.
-- `data/` — Room `questions`, `attempts`, `filter_presets` and `test_blueprints` (schema v6, with
-  1→2, 2→3, 3→4, 4→5 and 5→6 migrations), `McqRepository`, `SettingsStore`, `FilterStore`,
+- `data/` — Room `questions`, `attempts`, `filter_presets` and `test_blueprints` (schema v7, with
+  1→2, 2→3, 3→4, 4→5, 5→6 and 6→7 migrations), `McqRepository`, `SettingsStore`, `FilterStore`,
   `ExamStore`
   (import preserves tracking; submit writes the attempt and the new schedule; skip logs without
   counting an attempt), `SettingsStore`/`SessionStore`, `AppContainer`.
-- `domain/Exam.kt` — timed-test sections, range slicing, answered-item rules and the packed
-  in-progress test. Pure and unit-tested.
+- `domain/Exam.kt` and `ExamReview.kt` — timed-test sections, range slicing, answered-item rules,
+  the packed in-progress test and the result summary. Pure and unit-tested.
 - `domain/Filters.kt` — filter sets, folder chains, option counts, the pool summary and the preset
   encoding. Pure and unit-tested.
 - `domain/ResultsExport.kt` and `SourceRef.kt` — the plugin's CSV columns, CSV escaping, printable

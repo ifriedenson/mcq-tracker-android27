@@ -33,7 +33,8 @@ data class ExamSetup(
     val sections: List<SectionSpec> = listOf(SectionSpec("Section 1", 10, 12)),
     val from: Int = 1,
     val to: Int = 0,
-    val mode: SessionMode = SessionMode.MIXED
+    val mode: SessionMode = SessionMode.MIXED,
+    val passScore: Int = 0
 )
 
 data class PackedItem(
@@ -55,6 +56,7 @@ data class PackedExam(
     val mode: SessionMode,
     val from: Int,
     val to: Int,
+    val passScore: Int = 0,
     val items: List<PackedItem>
 )
 
@@ -186,6 +188,7 @@ object Exam {
         )
         exam.specs.forEach { lines += "s|${encodeText(it.name)}|${it.count}|${it.minutes}" }
         exam.ends.forEach { lines += "e|$it" }
+        lines += "p|${exam.passScore}"
         exam.items.forEach {
             lines += "i|${encodeText(it.id)}|${encodeText(it.sel)}|${it.confidence}|" +
                 "${if (it.flagged) 1 else 0}|${Math.round(it.seconds * 1000)}"
@@ -215,6 +218,8 @@ object Exam {
             SectionSpec(decodeText(parts[1]), count, minutes)
         }
         val ends = lines.filter { it.startsWith("e|") }.mapNotNull { it.removePrefix("e|").toLongOrNull() }
+        val passScore = lines.firstOrNull { it.startsWith("p|") }
+            ?.removePrefix("p|")?.toIntOrNull() ?: 0
         val items = lines.filter { it.startsWith("i|") }.mapNotNull { line ->
             val parts = line.split("|", limit = 6)
             if (parts.size != 6) return@mapNotNull null
@@ -229,7 +234,7 @@ object Exam {
             )
         }
         if (items.isEmpty() || startedAt <= 0L || deadline <= 0L) return null
-        return PackedExam(specs, ends, idx, sectionIdx, startedAt, deadline, allowed, mode, from, to, items)
+        return PackedExam(specs, ends, idx, sectionIdx, startedAt, deadline, allowed, mode, from, to, passScore, items)
     }
 
     private fun encodeText(value: String): String =

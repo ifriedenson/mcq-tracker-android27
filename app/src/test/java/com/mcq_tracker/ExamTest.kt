@@ -99,6 +99,7 @@ class ExamTest {
             mode = SessionMode.DUE,
             from = 1,
             to = 5,
+            passScore = 80,
             items = listOf(
                 PackedItem("q1", "A|B\nC", 2, true, 12.5),
                 PackedItem("q2", "[0,1]", 0, false, 0.0)
@@ -111,6 +112,7 @@ class ExamTest {
         assertEquals(1, restored?.sectionIdx)
         assertEquals(SessionMode.DUE, restored?.mode)
         assertEquals(5, restored?.to)
+        assertEquals(80, restored?.passScore)
         assertEquals(packed.items, restored?.items)
     }
 

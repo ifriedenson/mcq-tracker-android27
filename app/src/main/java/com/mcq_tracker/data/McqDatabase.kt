@@ -7,7 +7,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [QuestionEntity::class, AttemptEntity::class, FilterPresetEntity::class, TestBlueprintEntity::class],
-    version = 6,
+    version = 7,
     exportSchema = false
 )
 abstract class McqDatabase : RoomDatabase() {
@@ -68,6 +68,13 @@ abstract class McqDatabase : RoomDatabase() {
                         "`mode` TEXT NOT NULL, " +
                         "`createdAt` INTEGER NOT NULL)"
                 )
+            }
+        }
+
+        /** Adds the optional pass mark the timed-test review reports. */
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE test_blueprints ADD COLUMN passScore INTEGER NOT NULL DEFAULT 0")
             }
         }
     }

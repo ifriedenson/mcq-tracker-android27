@@ -18,7 +18,8 @@ class ExamStore(context: Context) {
             sections = saved.ifEmpty { ExamSetup().sections },
             from = prefs.getInt(KEY_FROM, 1).coerceAtLeast(1),
             to = prefs.getInt(KEY_TO, 0).coerceAtLeast(0),
-            mode = mode
+            mode = mode,
+            passScore = prefs.getInt(KEY_PASS, 0).coerceIn(0, 100)
         )
     }
 
@@ -28,6 +29,7 @@ class ExamStore(context: Context) {
             .putInt(KEY_FROM, setup.from.coerceAtLeast(1))
             .putInt(KEY_TO, setup.to.coerceAtLeast(0))
             .putString(KEY_MODE, setup.mode.name)
+            .putInt(KEY_PASS, setup.passScore.coerceIn(0, 100))
             .apply()
     }
 
@@ -46,6 +48,7 @@ class ExamStore(context: Context) {
         const val KEY_FROM = "from"
         const val KEY_TO = "to"
         const val KEY_MODE = "mode"
+        const val KEY_PASS = "passScore"
         const val KEY_PACKED = "packed"
     }
 }

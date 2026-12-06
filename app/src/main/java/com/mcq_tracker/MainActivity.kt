@@ -192,6 +192,7 @@ class MainActivity : ComponentActivity() {
                                 onRequestFinish = exam::requestFinish,
                                 onConfirmFinish = exam::confirmFinish,
                                 onCancelFinish = exam::cancelFinish,
+                                onTagMiss = exam::tagMiss,
                                 onNewTest = exam::newTest,
                                 onBack = { nav.popBackStack() }
                             )
