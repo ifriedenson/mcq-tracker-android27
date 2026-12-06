@@ -13,8 +13,8 @@ android {
         applicationId = "com.mcq_tracker"
         minSdk = 26
         targetSdk = 34
-        versionCode = 16
-        versionName = "0.16.0"
+        versionCode = 17
+        versionName = "0.17.0"
     }
     buildTypes {
         release {

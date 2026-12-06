@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.Today
 import androidx.compose.material3.Icon
@@ -52,6 +53,7 @@ import com.mcq_tracker.ui.screens.FilterScreen
 import com.mcq_tracker.ui.screens.HiddenItemsScreen
 import com.mcq_tracker.ui.screens.ImportScreen
 import com.mcq_tracker.ui.screens.PracticeScreen
+import com.mcq_tracker.ui.screens.ReferenceScreen
 import com.mcq_tracker.ui.screens.SettingsScreen
 import com.mcq_tracker.ui.screens.TodayScreen
 import com.mcq_tracker.ui.tokens.McqTrackerTheme
@@ -157,7 +159,8 @@ class MainActivity : ComponentActivity() {
                                 val items = listOf(
                                     Triple("today", "Today", Icons.Outlined.Today),
                                     Triple("practice", "Practice", Icons.Outlined.School),
-                                    Triple("dashboard", "Stats", Icons.Outlined.BarChart)
+                                    Triple("dashboard", "Stats", Icons.Outlined.BarChart),
+                                    Triple("reference", "Reference", Icons.Outlined.MenuBook)
                                 )
                                 items.forEach { (target, label, icon) ->
                                     NavigationBarItem(
@@ -249,6 +252,9 @@ class MainActivity : ComponentActivity() {
                                 onFilters = { nav.navigate("filters") { launchSingleTop = true } },
                                 onTimedTest = { nav.navigate("test") { launchSingleTop = true } }
                             )
+                        }
+                        composable("reference") {
+                            ReferenceScreen(onBack = { nav.popBackStack() })
                         }
                         composable("dashboard") {
                             DashboardScreen(

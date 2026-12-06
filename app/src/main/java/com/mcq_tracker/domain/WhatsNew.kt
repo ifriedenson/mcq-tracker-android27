@@ -12,6 +12,16 @@ object WhatsNew {
 
     val RELEASES = listOf(
         Release(
+            version = "0.17.0",
+            date = "December 6, 2026",
+            title = "Reference: formulas, constants, elements and sheets",
+            bullets = listOf(
+                "Browse and search the bundled formulas and constants, with subject filters.",
+                "The periodic table keeps the AP Chemistry masses and blanks, with an element detail card.",
+                "The unit circle, trig identities, codon table and Punnett square work offline."
+            )
+        ),
+        Release(
             version = "0.16.0",
             date = "December 6, 2026",
             title = "A focus timer and a study log",
