@@ -1,5 +1,6 @@
 package com.mcq_tracker.ui
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mcq_tracker.data.StudyWorkspaceStore
@@ -15,10 +16,44 @@ import java.time.LocalDate
 enum class StudyTab(val label: String) {
     FEYNMAN("Feynman"),
     PLANNER("Topic planner"),
+    FLOW("Study Flow"),
     SUBJECTS("Subjects"),
     TASKS("Tasks"),
+    ANNOTATIONS("Annotations"),
     DEEP_NOTES("Deep Notes"),
     VOCABULARY("Vocabulary")
+}
+
+/**
+ * The active section and every half-written form field, held in the same
+ * `SavedStateHandle` Android restores after rotation and process death. Text is
+ * stored under `study.draft.<key>` and the tab as its enum ordinal.
+ */
+class StudyDrafts(private val handle: SavedStateHandle) {
+    fun tab(): StudyTab = StudyTab.entries.getOrNull(handle.get<Int>(TAB_KEY) ?: 0) ?: StudyTab.FEYNMAN
+
+    fun setTab(tab: StudyTab) {
+        handle[TAB_KEY] = tab.ordinal
+    }
+
+    fun get(key: String): String = handle.get<String>(PREFIX + key).orEmpty()
+
+    fun set(key: String, value: String) {
+        handle[PREFIX + key] = value
+    }
+
+    fun remove(key: String) {
+        handle.remove<String>(PREFIX + key)
+    }
+
+    fun all(): Map<String, String> = handle.keys()
+        .filter { it.startsWith(PREFIX) }
+        .associate { it.removePrefix(PREFIX) to (handle.get<String>(it).orEmpty()) }
+
+    private companion object {
+        const val TAB_KEY = "study.tab"
+        const val PREFIX = "study.draft."
+    }
 }
 
 data class StudyUi(
@@ -28,17 +63,22 @@ data class StudyUi(
     val activeSessionId: String = "",
     val activeDeepNotesId: String = "",
     val activePlanId: String = "",
+    val drafts: Map<String, String> = emptyMap(),
     val message: String = ""
 )
 
 /**
- * The Study workspace's four local tabs. The plugin keeps every action behind
+ * The Study workspace's eight local tabs. The plugin keeps every action behind
  * its own module switch; the app does not yet have that module registry, so the
- * tabs are always present and the remaining seventeen tabs are a documented
+ * tabs are always present and the remaining thirteen tabs are a documented
  * boundary rather than empty screens.
  */
-class StudyViewModel(private val store: StudyWorkspaceStore) : ViewModel() {
-    private val _state = MutableStateFlow(StudyUi())
+class StudyViewModel(
+    private val store: StudyWorkspaceStore,
+    savedState: SavedStateHandle = SavedStateHandle()
+) : ViewModel() {
+    private val drafts = StudyDrafts(savedState)
+    private val _state = MutableStateFlow(StudyUi(tab = drafts.tab(), drafts = drafts.all()))
     val state: StateFlow<StudyUi> = _state.asStateFlow()
     private val saveLock = Mutex()
 
@@ -67,7 +107,18 @@ class StudyViewModel(private val store: StudyWorkspaceStore) : ViewModel() {
     }
 
     fun selectTab(tab: StudyTab) {
+        drafts.setTab(tab)
         _state.value = _state.value.copy(tab = tab, message = "")
+    }
+
+    fun setDraft(key: String, value: String) {
+        drafts.set(key, value)
+        _state.value = _state.value.copy(drafts = _state.value.drafts + (key to value))
+    }
+
+    private fun clearDraft(vararg keys: String) {
+        keys.forEach { drafts.remove(it) }
+        _state.value = _state.value.copy(drafts = _state.value.drafts - keys.toSet())
     }
 
     fun clearMessage() {
@@ -114,6 +165,7 @@ class StudyViewModel(private val store: StudyWorkspaceStore) : ViewModel() {
         mutate { state ->
             state.copy(feynman = (state.feynman + session).takeLast(StudyWorkspace.MAX_FEYNMAN)) to "Cycle started."
         }
+        clearDraft("feynman.topic", "feynman.course")
         _state.value = _state.value.copy(activeSessionId = session.id)
     }
 
@@ -122,6 +174,8 @@ class StudyViewModel(private val store: StudyWorkspaceStore) : ViewModel() {
             _state.value = _state.value.copy(message = "Write an explanation before moving on.")
             return
         }
+        val answerStep = _state.value.workspace.feynman.firstOrNull { it.id == sessionId }?.step ?: 0
+        clearDraft("feynman.answer.$sessionId.$answerStep")
         val now = System.currentTimeMillis()
         mutate { state ->
             val session = state.feynman.firstOrNull { it.id == sessionId }
@@ -149,6 +203,7 @@ class StudyViewModel(private val store: StudyWorkspaceStore) : ViewModel() {
                 ?: return@mutate state to "That cycle is no longer saved."
             val step = session.step.coerceIn(0, StudyWorkspace.FEYNMAN_STEPS.lastIndex)
             if (step == 0) return@mutate state to ""
+            clearDraft("feynman.answer.$sessionId.$step")
             val key = StudyWorkspace.feynmanStepKey(step)
             val updated = session.copy(
                 step = step - 1,
@@ -181,6 +236,64 @@ class StudyViewModel(private val store: StudyWorkspaceStore) : ViewModel() {
         }
     }
 
+    /* ---- Study Flow ------------------------------------------------------- */
+
+    fun addFlow(sourcePath: String, quote: String, understanding: String, card: String) {
+        val excerpt = StudyWorkspace.createFlow(sourcePath, quote, understanding, card, System.currentTimeMillis())
+        if (excerpt == null) {
+            _state.value = _state.value.copy(message = "Add an excerpt first.")
+            return
+        }
+        mutate { state ->
+            state.copy(flow = (state.flow + excerpt).takeLast(StudyWorkspace.MAX_EXCERPTS)) to "Excerpt added to the inbox."
+        }
+        clearDraft("flow.source", "flow.quote", "flow.understanding", "flow.card")
+    }
+
+    fun understandFlow(excerptId: String) {
+        val now = System.currentTimeMillis()
+        mutate { state ->
+            state.copy(
+                flow = state.flow.map { if (it.id == excerptId) StudyWorkspace.understandFlow(it, now) else it }
+            ) to ""
+        }
+    }
+
+    fun deleteFlow(excerptId: String) {
+        mutate { state ->
+            val excerpt = state.flow.firstOrNull { it.id == excerptId } ?: return@mutate state to ""
+            state.copy(flow = state.flow.filterNot { it.id == excerptId }) to "Deleted “${excerpt.quote.take(60)}”."
+        }
+    }
+
+    /* ---- Selection annotations ------------------------------------------- */
+
+    fun addAnnotation(sourcePath: String, quote: String, question: String, answer: String) {
+        val annotation = StudyWorkspace.createAnnotation(
+            sourcePath,
+            quote,
+            question,
+            answer,
+            System.currentTimeMillis()
+        )
+        if (annotation == null) {
+            _state.value = _state.value.copy(message = "Add a quote first.")
+            return
+        }
+        mutate { state ->
+            state.copy(annotations = (state.annotations + annotation).takeLast(StudyWorkspace.MAX_ANNOTATIONS)) to "Annotation added."
+        }
+        clearDraft("annotations.source", "annotations.quote", "annotations.question", "annotations.answer")
+    }
+
+    fun deleteAnnotation(annotationId: String) {
+        mutate { state ->
+            val annotation = state.annotations.firstOrNull { it.id == annotationId } ?: return@mutate state to ""
+            state.copy(annotations = state.annotations.filterNot { it.id == annotationId }) to
+                "Deleted “${annotation.quote.take(60)}”."
+        }
+    }
+
     /* ---- Deep Notes ------------------------------------------------------- */
 
     fun startDeepNotes(topic: String, course: String) {
@@ -192,6 +305,7 @@ class StudyViewModel(private val store: StudyWorkspaceStore) : ViewModel() {
         mutate { state ->
             state.copy(deepNotes = (state.deepNotes + session).takeLast(StudyWorkspace.MAX_SOCRATIC)) to "Session started."
         }
+        clearDraft("deep.topic", "deep.course")
         _state.value = _state.value.copy(activeDeepNotesId = session.id)
     }
 
@@ -200,6 +314,8 @@ class StudyViewModel(private val store: StudyWorkspaceStore) : ViewModel() {
             _state.value = _state.value.copy(message = "Write an answer before moving on.")
             return
         }
+        val answerStep = _state.value.workspace.deepNotes.firstOrNull { it.id == sessionId }?.step ?: 0
+        clearDraft("deep.answer.$sessionId.$answerStep")
         val now = System.currentTimeMillis()
         mutate { state ->
             val session = state.deepNotes.firstOrNull { it.id == sessionId }
@@ -226,6 +342,7 @@ class StudyViewModel(private val store: StudyWorkspaceStore) : ViewModel() {
                 ?: return@mutate state to "That session is no longer saved."
             val step = session.step.coerceIn(0, StudyWorkspace.SOCRATIC_STEPS.lastIndex)
             if (step == 0) return@mutate state to ""
+            clearDraft("deep.answer.$sessionId.$step")
             val key = StudyWorkspace.deepNotesStepKey(step)
             val updated = session.copy(
                 step = step - 1,
@@ -265,6 +382,7 @@ class StudyViewModel(private val store: StudyWorkspaceStore) : ViewModel() {
         mutate { state ->
             state.copy(vocabulary = (state.vocabulary + word).takeLast(StudyWorkspace.MAX_VOCAB)) to "Word added."
         }
+        clearDraft("vocabulary.term", "vocabulary.definition", "vocabulary.example", "vocabulary.language", "vocabulary.media")
     }
 
     fun importVocab(text: String) {
@@ -279,6 +397,7 @@ class StudyViewModel(private val store: StudyWorkspaceStore) : ViewModel() {
                 "Imported ${parsed.words.size} word${if (parsed.words.size == 1) "" else "s"}." +
                 if (parsed.issues.isNotEmpty()) " ${parsed.issues.first()}" else ""
         }
+        clearDraft("vocabulary.bulk")
     }
 
     fun reviewVocab(wordId: String, grade: String) {
@@ -318,6 +437,7 @@ class StudyViewModel(private val store: StudyWorkspaceStore) : ViewModel() {
         mutate { state ->
             state.copy(plans = (state.plans + plan).takeLast(StudyWorkspace.MAX_PLANS)) to "Plan created."
         }
+        clearDraft("planner.course", "planner.exam", "planner.topics")
         _state.value = _state.value.copy(activePlanId = plan.id)
     }
 
@@ -339,6 +459,7 @@ class StudyViewModel(private val store: StudyWorkspaceStore) : ViewModel() {
             )
             state.copy(plans = state.plans.map { if (it.id == planId) it.copy(topics = it.topics + topic) else it }) to "Topic added."
         }
+        clearDraft("planner.newTopic")
     }
 
     fun addPass(planId: String, topicId: String) {
@@ -384,6 +505,7 @@ class StudyViewModel(private val store: StudyWorkspaceStore) : ViewModel() {
         mutate { state ->
             state.copy(subjects = (state.subjects + subject).takeLast(StudyWorkspace.MAX_SUBJECTS)) to "Subject added."
         }
+        clearDraft("subjects.name", "subjects.folder", "subjects.color")
     }
 
     fun deleteSubject(subjectId: String) {
@@ -413,6 +535,7 @@ class StudyViewModel(private val store: StudyWorkspaceStore) : ViewModel() {
                 }
             ) to "Project added."
         }
+        clearDraft("subjects.projectTitle", "subjects.projectDue")
     }
 
     fun toggleProject(subjectId: String, projectId: String) {
@@ -448,6 +571,7 @@ class StudyViewModel(private val store: StudyWorkspaceStore) : ViewModel() {
         mutate { state ->
             state.copy(absences = (state.absences + absence).takeLast(StudyWorkspace.MAX_ABSENCES)) to ""
         }
+        clearDraft("subjects.absenceReason")
     }
 
     fun deleteAbsence(absenceId: String) {
@@ -467,6 +591,7 @@ class StudyViewModel(private val store: StudyWorkspaceStore) : ViewModel() {
         mutate { state ->
             state.copy(tasks = (state.tasks + task).takeLast(StudyWorkspace.MAX_TASKS)) to "Task added."
         }
+        clearDraft("tasks.title", "tasks.course", "tasks.tags")
     }
 
     fun toggleTask(taskId: String) {
@@ -506,5 +631,6 @@ class StudyViewModel(private val store: StudyWorkspaceStore) : ViewModel() {
             state.copy(tasks = (state.tasks + made).takeLast(StudyWorkspace.MAX_TASKS)) to
                 "Generated ${made.size} task${if (made.size == 1) "" else "s"}."
         }
+        clearDraft("tasks.genCourse", "tasks.genExam", "tasks.genTopics")
     }
 }

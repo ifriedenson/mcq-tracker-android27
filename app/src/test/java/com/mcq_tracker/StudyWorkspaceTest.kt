@@ -310,4 +310,66 @@ class StudyWorkspaceTest {
         assertEquals(4, normalized.feynman.single().step)
         assertEquals(3, normalized.plans.single().topics.single().passes)
     }
+
+    @Test
+    fun flowExcerptsNeedAQuoteAndCountStatusesLikeThePlugin() {
+        assertNull(StudyWorkspace.createFlow("Readings/x.md", "   ", "meaning", "card", 1L))
+        val excerpt = StudyWorkspace.createFlow(" Readings/x.md ", " Protons flow. ", " Stores energy. ", " Q :: A ", 1000L)!!
+        assertEquals("Readings/x.md", excerpt.sourcePath)
+        assertEquals("Protons flow.", excerpt.quote)
+        assertEquals("inbox", excerpt.status)
+        assertEquals(
+            StudyWorkspace.idFor("excerpt", listOf(" Readings/x.md ", "Protons flow.", "1000")),
+            excerpt.id
+        )
+
+        val stats = StudyWorkspace.flowStats(
+            listOf(
+                excerpt,
+                excerpt.copy(status = "review"),
+                excerpt.copy(status = "understood", card = ""),
+                excerpt.copy(status = "understood", card = "Q :: A")
+            )
+        )
+        assertEquals(4, stats.total)
+        assertEquals(1, stats.inbox)
+        assertEquals(1, stats.review)
+        assertEquals(2, stats.understood)
+        assertEquals(3, stats.withCards)
+
+        val understood = StudyWorkspace.understandFlow(excerpt, 5000L)
+        assertEquals("understood", understood.status)
+        assertEquals(5000L, understood.reviewedAt)
+        assertEquals(5000L, StudyWorkspace.understandFlow(understood, 9000L).reviewedAt)
+        assertEquals("inbox", StudyWorkspace.normalizeFlowStatus("not-a-status"))
+    }
+
+    @Test
+    fun annotationsNeedAQuoteAndNormalizeDropsDuplicates() {
+        assertNull(StudyWorkspace.createAnnotation("Biology/Cells.md", "  ", "Why?", "Because.", 1L))
+        val annotation = StudyWorkspace.createAnnotation(
+            " Biology/Cells.md ",
+            " Cells are small. ",
+            " Why? ",
+            " Surface area. ",
+            2000L
+        )!!
+        assertEquals("Biology/Cells.md", annotation.sourcePath)
+        assertEquals("Cells are small.", annotation.quote)
+        assertEquals("Why?", annotation.question)
+        assertEquals("Surface area.", annotation.answer)
+        assertEquals(
+            StudyWorkspace.idFor("annotation", listOf(" Biology/Cells.md ", "Cells are small.", "2000")),
+            annotation.id
+        )
+
+        val normalized = StudyWorkspace.normalize(
+            StudyWorkspace.State(
+                flow = listOf(StudyWorkspace.FlowExcerpt("f", quote = "Quote", status = "weird")),
+                annotations = listOf(annotation, annotation.copy(question = "Duplicate"))
+            )
+        )
+        assertEquals("inbox", normalized.flow.single().status)
+        assertEquals(1, normalized.annotations.size)
+    }
 }

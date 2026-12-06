@@ -4,7 +4,7 @@ A local-first Android port of the [mcq-tracker Obsidian plugin](https://github.c
 Questions are Markdown notes in the plugin's format; the app reads them, practises them with the
 plugin's grading and spaced-review rules, and keeps every attempt in a local database.
 
-**Version:** 0.30.0 (versionCode 30).
+**Version:** 0.31.0 (versionCode 31).
 
 **Parity status:** see [`docs/parity-gaps.md`](parity-gaps.md). The core loop (parse → grade →
 schedule → import) and the practice settings are equivalent and tested; the plugin's larger modules
@@ -26,17 +26,24 @@ are inventoried there surface by surface, worst-first.
   that re-arms it. Android 13 asks for notification permission only from the opt-in switch or
   Request permission. The alarm is inexact, so Doze may deliver after the hour; the in-app card
   keeps working when notifications are blocked.
-- **Study workspace** from the bottom bar: the plugin's section picker with six fully local tabs.
+- **Study workspace** from the bottom bar: the plugin's section picker with eight local tabs.
   **Feynman** runs the four prompts, refuses an empty answer, scores Clarity/Accuracy/Simplicity
   1–5 and reports the same average and weak dimensions. **Topic planner** allocates one remaining
   pass per study day, keeps the buffer free before the exam, shows progress and the 14-day grid.
+  **Study Flow** captures a source path, excerpt, explanation and optional card draft, then filters
+  the inbox by All/Inbox/Reviewing/Understood and marks excerpts understood or deletes them.
   **Subjects** track colour, folder, projects and absences; projects finish and reopen without a
   note. **Tasks** sort high priority, due date, oldest with done last, and generate exam passes.
-  **Deep Notes** runs the five Socratic prompts, requires each answer, and shows every saved answer
-  after synthesis; no model is called. **Vocabulary** stores term, definition, example, language
-  and media, searches the dictionary, imports `term | definition | example | media` lines and rates
-  words Again/Good/Easy on the plugin's 1/3/7/21/60/120-day ladder. The other fifteen tabs are
-  listed as boundaries in `docs/parity-gaps.md`; they are not empty screens.
+  **Annotations** keep a quote, question and answer and search them by quote, question, answer or
+  source. **Deep Notes** runs the five Socratic prompts, requires each answer, and shows every saved
+  answer after synthesis; no model is called. **Vocabulary** stores term, definition, example,
+  language and media, searches the dictionary, imports `term | definition | example | media` lines
+  and rates words Again/Good/Easy on the plugin's 1/3/7/21/60/120-day ladder. Every form draft and
+  the active tab live in `SavedStateHandle`, so rotation and process death keep work in progress.
+  Study Flow is Partial only for the writing-session word count, which reads the active vault note;
+  Annotations is Partial only for Use current selection and Open source, which need a note editor.
+  The other thirteen tabs are listed as boundaries in `docs/parity-gaps.md`; they are not empty
+  screens.
 - **Practice** with all six question types (MCQ, select-all, True/False, written/numeric, matching,
   self-graded), the answer-and-confidence gate, skip, cross-out with undo, the per-choice result
   review (your answer / correct answer, both select-all sets, matching rows, time vs target),
@@ -160,17 +167,19 @@ mirrors, preview tokens).
 
 ## Verified on this VM (2026-12-06)
 
-- `gradle :app:testDebugUnitTest` → 435 tests, 0 failures (47 classes).
+- `gradle :app:testDebugUnitTest` → 441 tests, 0 failures (48 classes).
 - `gradle :app:assembleDebug` → BUILD SUCCESSFUL, `app/build/outputs/apk/debug/app-debug.apk`
-  (version 0.30.0, 18.0 MB).
+  (version 0.31.0, 18.7 MB).
 - `python3 tools/verify.py` → ALL PASS.
 - **Not verified:** no emulator was started here, so the APK has not been launched and the Compose
   screens have not been inspected on a device. Notification permission, channel delivery, Doze and
   inexact-alarm timing, alarm re-arming after a reboot and the Today/Settings reminder UI were not
   run; they are compiled and their pure decision logic is unit-tested. The Study workspace was not
-  rendered on a device: the six-tab row, long forms, keyboard/IME behaviour, score chips and the
-  subject/plan chip selectors need an emulator pass, as do the new Deep Notes and Vocabulary
-  screens, their review buttons and the bulk-import field.
+  rendered on a device: the eight-tab row, long forms, keyboard/IME behaviour, score chips and the
+  subject/plan chip selectors need an emulator pass, as do the new Study Flow and Annotations
+  screens, their filter chips and the Deep Notes/Vocabulary review and bulk-import controls. Draft
+  and tab restoration is proven by a `SavedStateHandle` unit test, but no live rotation or process
+  death was run.
 
 Build memory: 4 GB VM, no swap. `gradle.properties` caps Gradle at 1280 MB, the Kotlin daemon at
 1024 MB, disables parallel execution and limits workers to 2. Do not raise these on this host.
@@ -185,8 +194,9 @@ Build memory: 4 GB VM, no swap. `gradle.properties` caps Gradle at 1280 MB, the 
 - `data/` — Room `questions`, `attempts`, `filter_presets`, `test_blueprints`, `note_reviews` and
   `welcome_state`, `pomodoro_state`, `whats_new_state`, `daily_quiz_state`, `study_sessions`,
   `focus_session`, `reference_graph_state`, `reference_studio_state` and `study_workspace_state`
-  (schema v20, with migrations through 19→20; 0.30.0 adds Deep Notes and Vocabulary inside the
-  existing JSON row and needs no new migration; 8→9 indexes
+  (schema v20, with migrations through 19→20; 0.31.0 adds Study Flow and Annotations inside the
+  existing JSON row and needs no new migration, just as 0.30.0 added Deep Notes and Vocabulary;
+  8→9 indexes
   the note due date, 9→10 adds the first-run state, 10→11 adds date attempted, 11→12 adds the saved
   Pomodoro clock, 12→13 adds the seen release version, 13→14 keeps the raw source note path, 14→15
   adds the daily quiz ledger, 15→16 adds the study log and the one active focus session, 16→17
@@ -199,12 +209,13 @@ Build memory: 4 GB VM, no swap. `gradle.properties` caps Gradle at 1280 MB, the 
   `ReferenceGraphStore`, `ReferenceStudioStore`, `StudyWorkspaceStore`
   (import preserves tracking; submit writes the attempt and the new schedule; skip logs without
   counting an attempt), `SettingsStore`/`SessionStore`, `AppContainer`.
-- `domain/StudyWorkspace.kt` and `ui/screens/StudyScreen.kt` — the six local workspace tabs:
-  Feynman sessions, topic plans and day allocation, subjects/projects/absences, study tasks, the
-  five-prompt Deep Notes sessions and the Vocabulary dictionary with its ladder and parser.
-  `StudyViewModel` owns the actions and one save lock; `StudyWorkspaceStore` serialises the models
-  to the single `study_workspace_state` row and normalises every read. The plugin's ids use the
-  shared FNV-1a helper, so fixed id expectations are unit-tested.
+- `domain/StudyWorkspace.kt` and `ui/screens/StudyScreen.kt` — the eight local workspace tabs:
+  Feynman sessions, topic plans and day allocation, Study Flow excerpts, subjects/projects/absences,
+  study tasks, selection annotations, the five-prompt Deep Notes sessions and the Vocabulary
+  dictionary with its ladder and parser. `StudyViewModel` owns the actions and one save lock;
+  `StudyDrafts` keeps every form field and the active tab in `SavedStateHandle`; the store
+  serialises the models to the single `study_workspace_state` row and normalises every read. The
+  plugin's ids use the shared FNV-1a helper, so fixed id expectations are unit-tested.
 - `reminder/` — `ReminderNotifications` (channel and post), `ReminderScheduler` (AlarmManager),
   `ReminderNotifier` (the one locked delivery decision) and the alarm/boot receivers. `domain/Reminder.kt`
   is the plugin's pure state machine; `domain/Attendance.kt` and `domain/ModulePresets.kt` port the

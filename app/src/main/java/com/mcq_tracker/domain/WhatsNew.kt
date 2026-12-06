@@ -12,6 +12,18 @@ object WhatsNew {
 
     val RELEASES = listOf(
         Release(
+            version = "0.31.0",
+            date = "December 6, 2026",
+            title = "Study Flow, Annotations and drafts that survive",
+            bullets = listOf(
+                "Study Flow captures the plugin's source path, excerpt, explanation and optional card draft, then tracks the excerpt through the inbox, reviewing and understood filters with the same counts and empty states.",
+                "Mark an excerpt understood or delete it without touching the source note. The writing-session word count and Open source still need an active vault note, so that tab is Partial.",
+                "Annotations keep a quote, question and answer together and search them by quote, question, answer or source. Use current selection and Open source still need a note editor, so that tab is Partial.",
+                "Every Study form draft and the selected tab now live in the ViewModel's SavedStateHandle, so a half-written answer and the open section survive rotation and process death.",
+                "Flow excerpts and annotations reuse the existing Study workspace JSON row, so no new Room migration is needed."
+            )
+        ),
+        Release(
             version = "0.30.0",
             date = "December 6, 2026",
             title = "Study workspace: Deep Notes and Vocabulary",

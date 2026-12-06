@@ -37,7 +37,7 @@ The audit started from 96 gaps; the four Reference summary rows were replaced by
 **62 closed C rows** (12 in the first batch, 8 in the second, 3 in the third, 1 in the
 fourth, 1 in the fifth, 2 in the sixth, 1 in the seventh, 1 in the eighth, 1 in the ninth, 1 in the
 tenth, 2 in the eleventh, 1 in the twelfth, 2 in the thirteenth, 2 in the fourteenth,
-1 in the fifteenth, 1 in the sixteenth, 1 in the seventeenth, 4 in the eighteenth, 1 in the nineteenth, 1 in the twentieth, 1 in the twenty-first, 3 in the twenty-second, 2 in the twenty-third, 1 in the twenty-fourth, 2 in the twenty-fifth, 3 in the twenty-sixth, 2 in the twenty-seventh, 1 in the twenty-eighth) and **45 open gaps** — all marked *later*, none *next*. Batches 29 and 30 start the largest row, #32: six of its twenty-one tabs are now built and the row stays Partial for the other fifteen. The graph row was split: C46 closes batch 4a, C47 closes batch 4b, C48 closes batch 4c, C49–C51 close geometry, 3D and vector fields, C52–C53 close AP score and AP resources, C54 closes the Practice mini-reference, C55 closes fullscreen, C56 closes the physical keyboard map, C57 closes the preflight half of import trust, C58 closes local multi-note Quick add, C59 closes the broken-note scan, C60 closes expression equivalence, C61 closes the eight pick modes, and C62 closes the study reminder. C57 does not close #55, which stays Partial for the missing-source-file audit, so **61 gaps are fully closed**. Of the 45 open rows, **38 are P1 and 7 are P2**. #4 stays Partial: its drawer and most tools are in place, but text-selection highlights and the break/open-note extras remain open. #25–#31 are no longer open gaps.
+1 in the fifteenth, 1 in the sixteenth, 1 in the seventeenth, 4 in the eighteenth, 1 in the nineteenth, 1 in the twentieth, 1 in the twenty-first, 3 in the twenty-second, 2 in the twenty-third, 1 in the twenty-fourth, 2 in the twenty-fifth, 3 in the twenty-sixth, 2 in the twenty-seventh, 1 in the twenty-eighth) and **45 open gaps** — all marked *later*, none *next*. Batches 29–31 start the largest row, #32: eight of its twenty-one tabs are now built and the row stays Partial for the other thirteen. The graph row was split: C46 closes batch 4a, C47 closes batch 4b, C48 closes batch 4c, C49–C51 close geometry, 3D and vector fields, C52–C53 close AP score and AP resources, C54 closes the Practice mini-reference, C55 closes fullscreen, C56 closes the physical keyboard map, C57 closes the preflight half of import trust, C58 closes local multi-note Quick add, C59 closes the broken-note scan, C60 closes expression equivalence, C61 closes the eight pick modes, and C62 closes the study reminder. C57 does not close #55, which stays Partial for the missing-source-file audit, so **61 gaps are fully closed**. Of the 45 open rows, **38 are P1 and 7 are P2**. #4 stays Partial: its drawer and most tools are in place, but text-selection highlights and the break/open-note extras remain open. #25–#31 are no longer open gaps.
 
 At the start of the first batch the app was a visual scaffold: `TodayScreen`, `PracticeScreen` and
 `DashboardScreen` rendered hardcoded strings, the Room schema was never instantiated, and there was
@@ -169,7 +169,7 @@ answer (`polynomial.js`). That is **not** ported; it is open gap **#3**.
 | Reference | formulas with subject/search filters, constants, the periodic table and element detail, the unit-circle, trig-identity, codon and Punnett sheets, the unit converter, the calculator, SMILES structures, the matrix calculator, the graph through batch 4c (parser, viewport, axes/grid/ticks, explicit/implicit/inequality/polar/parametric/point/slider rows, complex domain coloring, the editable table and regressions, folders, background images, bounded history, slider Play and PNG/CSV/print export), batch 5 (Euclidean geometry, the 3D surface/camera/curve view, and the P/Q vector field), batch 6 (the eight-course AP score calculator and official AP link packs), and the Practice SAT reference sheet — all local | AP practice-exam history and saved resource notes are vault-only boundaries | — |
 | Insights / analytics | at-a-glance, weak spots, heatmap, Progress (momentum, mastery bands/trend/scope, per-band practice), Error log grouping, Concepts mastery by source note, confidence calibration and the 8-week retention trend | the study log is not repeated here, so there are no study-minute or goal tiles, no course or FRQ panels, no card counts; five tabs reduced to Overview, Progress, Error log and Concepts | knowledge-record index (needs a vault), course health panels, note embeds |
 | Study statistics | heatmap (dashboard) | — | 11 panels |
-| Study workspace | Feynman, topic planner, subjects/projects/absences, local tasks, Deep Notes' five Socratic prompts and the Vocabulary dictionary with its review ladder, with the section picker and the plugin's empty-state copy | 6 of 21 tabs; no lecture log, so no attendance percentage; no tag rename, mirror, remind, repeat or vault checklist in Tasks; Vocabulary's vault glossary and WordNet lookup are boundaries | recall, flow, courses, time blocks, annotations, retention, reading, citations, quiz index, course health, lectures, read aloud, bookmarks, AI feedback, PDF annotations |
+| Study workspace | Feynman, topic planner, Study Flow's local capture/inbox/review/understood list, subjects/projects/absences, local tasks, Annotations' local quote/question/answer index, Deep Notes' five Socratic prompts and the Vocabulary dictionary with its review ladder, with the section picker and the plugin's empty-state copy | 8 of 21 tabs; Study Flow is Partial because its writing-session word count reads the active vault note; Annotations is Partial because Use current selection and Open source need a note editor/vault; no lecture log, so no attendance percentage; no tag rename, mirror, remind, repeat or vault checklist in Tasks; Vocabulary's vault glossary and WordNet lookup are boundaries | recall, courses, time blocks, retention, reading, citations, quiz index, course health, lectures, read aloud, bookmarks, AI feedback, PDF annotations |
 | Study tools | — | — | goals, lectures, Cornell |
 | Assignments | — | — | gradebook, workload, GPA |
 | Flashcards / Cards | — | — | browse, review, 4 schedulers, import/export, sync, occlusion |
@@ -179,19 +179,20 @@ answer (`polynomial.js`). That is **not** ported; it is open gap **#3**.
 
 ---
 
-## Study workspace boundaries (batches 29–30)
+## Study workspace boundaries (batches 29–31)
 
-The workspace shell and six tabs above are real screens with working actions. The remaining
+The workspace shell and eight tabs above are real screens with working actions. The remaining
 tabs are not rendered as empty panels; each needs a model or a platform surface the app does
-not have yet.
+not have yet. Study Flow and Annotations are listed first because each is built except for the
+one vault-backed action named below.
 
-| Tab | Why it is not in this batch |
+| Tab | Why it is not whole |
 | --- | --- |
 | Recall | Reads Markdown headings or fragments from vault notes; the app has no vault and the imported-question store keeps no note body. |
-| Study Flow | Local excerpt rows are portable, but they are a separate capture flow with source paths and status; the next batch should port it whole rather than split its model. |
+| Study Flow | **Partial** — local capture, status filters, Understood and delete are built. The writing-session word count reads the active vault note, which the app does not have. |
 | Courses | Needs grades, weighted averages and lectures/exams. Subjects alone cannot produce the dashboard. |
 | Time blocks | Local blocks, routines and project lenses depend on the calendar, project/domain registry and study tasks; no half-built scheduler is shown. |
-| Annotations | The index is local but its main entry point is a live editor selection and a source note; Android has neither a note renderer nor a selection surface. |
+| Annotations | **Partial** — the local quote/question/answer index, search and delete are built. “Use current selection” and “Open source” need a note editor and vault, which the app does not have. |
 | Retention | Forecasts cards already in the vault; the card model does not exist. |
 | Reading library | Shelf, progress and quotes are local; the book-open path needs vault files. |
 | Citations | Imports a vault `.bib` file and can create a citation note; both are file/vault boundaries. |
@@ -230,7 +231,7 @@ the screens that block daily use, then the large optional modules, then polish.
 | 18 | P1 | Today | Study reminder card + OS notification | Closed by C62 — exact counts and wording, hour/dismissal rules, Today card, real Android channel, permission flow, daily alarm re-armed after reboot and clock changes. The alarm is inexact because Android 12 exact alarms need a separate permission | `reminder.js`, `os-notifications.js` | done |
 | 19 | P1 | Today | Next class/exam and AP resource attach | Missing | `today-view.js`, `ap-resources.js` | later |
 | 20 | P1 | Today | Merged due queue across questions and cards, deferred-by-cap row | Partial — questions only | `due-queue.js:buildDueQueue` | later |
-| 32 | P1 | Study workspace | All 21 tabs (Feynman, recall, planner, flow, subjects, courses, tasks, time blocks, annotations, deep notes, retention, vocabulary, reading, citations, quiz index, course health, lectures, read aloud, bookmarks, AI feedback, PDF annotations) | **Partial** — the tabbed shell and six fully local tabs ship: Feynman (four prompts, required answer, 1–5 clarity/accuracy/simplicity scores, average and weak dimensions, edit/reopen/delete, saved order), the topic planner (exam/buffer/passes, round-robin day allocation, progress, add topic/pass/remove, plan switching, delete, 14-day grid), subjects (add/delete, folder and colour, projects done/reopen/delete, absences add/delete), tasks (add, tags, done/reopen/delete, high-priority/due/oldest order with done last, summary counts, exam-task generation), Deep Notes (five exact Socratic prompts, required answers, Back/Next/Finish, completion screen with every answer, saved order, delete), and Vocabulary (term/definition/example/language/media, Again/Good/Easy, the 1/3/7/21/60/120 ladder with review/correct/streak/lapse counters, New due immediately, due-then-term ordering, search, bulk `term | definition | example | media` import and delete). Both new tabs reuse the existing Room row, so 0.30.0 needs no schema migration. **Not in this batch:** the other 15 tabs; lecture counts/attendance (no lecture log); task tag rename, repeat rules, remind/mirror and the vault checklist; Deep Notes has no scored model and no completed-session reopen, exactly like the plugin; the Vocabulary vault glossary and WordNet lookup; the plugin's module switches. See the per-tab boundary table below. **Not verified here:** the Compose layout, keyboard/IME behaviour, long forms and the new tabs need a device | `study-workspace-view.js:451-3638`, `study-workspace.js:71-1561` | later |
+| 32 | P1 | Study workspace | All 21 tabs (Feynman, recall, planner, flow, subjects, courses, tasks, time blocks, annotations, deep notes, retention, vocabulary, reading, citations, quiz index, course health, lectures, read aloud, bookmarks, AI feedback, PDF annotations) | **Partial** — the tabbed shell and eight tabs ship: Feynman (four prompts, required answer, 1–5 clarity/accuracy/simplicity scores, average and weak dimensions, edit/reopen/delete, saved order), the topic planner (exam/buffer/passes, round-robin day allocation, progress, add topic/pass/remove, plan switching, delete, 14-day grid), Study Flow (source path, excerpt, explanation, optional card draft, inbox counts and All/Inbox/Reviewing/Understood filters, Understood and delete), subjects (add/delete, folder and colour, projects done/reopen/delete, absences add/delete), tasks (add, tags, done/reopen/delete, high-priority/due/oldest order with done last, summary counts, exam-task generation), Annotations (quote/question/answer capture, index search by quote, question, answer or source, delete), Deep Notes (five exact Socratic prompts, required answers, Back/Next/Finish, completion screen with every answer, saved order, delete), and Vocabulary (term/definition/example/language/media, Again/Good/Easy, the 1/3/7/21/60/120 ladder with review/correct/streak/lapse counters, New due immediately, due-then-term ordering, search, bulk `term | definition | example | media` import and delete). Every form draft and the active tab persist in `SavedStateHandle`, so rotation and process death keep a half-written answer and the open section; a restore test covers both. **Partial:** Study Flow's writing-session word count needs the active vault note; Annotations' Use current selection and Open source need a note editor/vault. **Not in this batch:** the other 13 tabs; lecture counts/attendance (no lecture log); task tag rename, repeat rules, remind/mirror and the vault checklist; Deep Notes has no scored model and no completed-session reopen, exactly like the plugin; the Vocabulary vault glossary and WordNet lookup; the plugin's module switches. See the per-tab boundary table below. All new arrays reuse the existing Room row, so 0.31.0 needs no schema migration. **Not verified here:** the Compose layout, keyboard/IME behaviour, long forms, the eight-tab row and live rotation/process-death restoration need a device | `study-workspace-view.js:451-3638`, `study-workspace.js:71-1561` | later |
 | 33 | P1 | Study tools | Goals, lectures and Cornell notes | Missing | `study-tools-view.js:174-450` | later |
 | 34 | P1 | Study statistics | Eleven panels (totals, answer mix, durable recall, retention, memory, distributions, weekday rhythm, decks, day detail, leeches) | Partial — one heatmap on the dashboard | `study-stats-view.js`, `study-stats.js` | later |
 | 35 | P1 | Assignments | Gradebook, workload, GPA, letter grades | Missing | `assignments-view.js`, `assignments.js` | later |
@@ -347,7 +348,7 @@ plugin's rendering; only its chrome needs parity.
 
 ## Verification
 
-- `gradle :app:testDebugUnitTest` — **435 tests, 0 failures** across forty-seven classes: parser,
+- `gradle :app:testDebugUnitTest` — **441 tests, 0 failures** across forty-eight classes: parser,
   grading (including the seeded shuffle against the plugin's own JS output and the polynomial
   expression suite with every refusal case), scheduler (including skip), queue/stats (including the
   daily cap and history-based heatmap, the eight pick modes and the adaptive mastery selector),
@@ -369,12 +370,15 @@ plugin's rendering; only its chrome needs parity.
   the study reminder's wording/hour/dismissal/trigger, the attendance selection/id/replacement rules,
   the seven exact module presets, and the Study workspace's Feynman ids/average/weakness, planner
   allocation/progress, subject rows, task ordering/summary, exam-task distribution, Deep Notes
-  prompts/ids/completion and the Vocabulary ladder, summary, ordering and bulk parser.
+  prompts/ids/completion, the Vocabulary ladder/summary/ordering/bulk parser, Study Flow ids,
+  stats, status transition and normalization, Annotations ids and normalization, and the
+  SavedStateHandle restore that proves the active tab and half-written fields survive both rotation
+  and process death.
 - `gradle :app:assembleDebug` — **BUILD SUCCESSFUL**, `app/build/outputs/apk/debug/app-debug.apk`
-  (version 0.30.0, 18.0 MB).
-  The Room schema stays at v20: 0.30.0 extends the existing `study_workspace_state` JSON with
-  `deepNotes` and `vocabulary`, so no migration is needed and an older row decodes those arrays as
-  empty. 19→20 created the workspace row. Reminder settings remain in the `mcq-settings`
+  (version 0.31.0, 18.7 MB).
+  The Room schema stays at v20: 0.31.0 extends the existing `study_workspace_state` JSON with
+  `flow` and `annotations`, so no migration is needed and an older row decodes those arrays as
+  empty; 0.30.0 had already added `deepNotes` and `vocabulary` the same way. 19→20 created the workspace row. Reminder settings remain in the `mcq-settings`
   preferences. The prior v19 migration was: 18→19 adds six `TEXT NOT NULL DEFAULT ''` columns on
   `questions`
   for the adaptive facets (`topic`, `subtopic`, `exam`, `tagsJson`, `declaredType`, `sourceNote`).
@@ -390,7 +394,9 @@ plugin's rendering; only its chrome needs parity.
   compile- and unit-tested only. Opening an AP link through the system browser and the AP screens
   also remain device-unverified. The reminder's notification permission prompt, channel delivery,
   Doze/inexact alarm timing, alarm re-arming after reboot and the Today/Settings rendering were not
-  run on a device.
+  run on a device. The eight-tab Study row, the new Study Flow and Annotations screens, their
+  filter chips and the live rotation/process-death restore were not run; the restore is proven by
+  a unit test over `SavedStateHandle`, not by rotating a running app.
 
 ## Recommended order after Reference
 
@@ -406,7 +412,7 @@ module registry with four absent surfaces. **Largest surfaces:** #32, #34, #33, 
 #51, #52/#53, #56, #3, #7 and the course/exam cards (#11, #13, #15, #16).
 
 The order is dependency-first and front-loads small work that makes the existing screens complete.
-Batch 29 starts #32 at order 33; the rest of the list remains unscheduled.
+Batches 29–31 start #32 at order 33; the rest of the list remains unscheduled.
 
 | Order | Row | Size | Why here |
 | --- | --- | --- | --- |
@@ -442,7 +448,7 @@ Batch 29 starts #32 at order 33; the rest of the list remains unscheduled.
 | 30 | #3 Whole-note review and card skins | L | Large practice surface that needs cards and overlaps the existing Review work. |
 | 31 | #34 Study statistics panels | L | Most panels derive from attempts already stored, so start the Study cluster here. |
 | 32 | #33 Study tools: goals, lectures, Cornell | L | Three standalone note tools; contain them before the 21-tab workspace. |
-| 33 | #32 Study workspace, 21 tabs | L | **Six of twenty-one tabs ship after batch 30:** the shell, Feynman, topic planner, subjects, tasks, Deep Notes and Vocabulary. Next: Study Flow and Annotations (local capture), then courses/health after a grade and lecture model. The vault/card/AI/audio tabs stay boundaries. |
+| 33 | #32 Study workspace, 21 tabs | L | **Eight of twenty-one tabs ship after batch 31:** the shell, Feynman, topic planner, Study Flow, subjects, tasks, Annotations, Deep Notes and Vocabulary. Study Flow and Annotations are Partial only for their vault-backed actions. Next: courses/health after a grade and lecture model, then time blocks after the calendar. The vault/card/AI/audio tabs stay boundaries. |
 | 34 | #7 CBT exam mode | L | A separate test runner over the existing timed-test engine. |
 | 35 | #46 Agent chat panel | L | Needs provider networking and a new conversation UI. |
 | 36 | #47 Agent retrieval, note context and citations | L | Note context needs a vault; imported-question retrieval is the honest subset until then. |

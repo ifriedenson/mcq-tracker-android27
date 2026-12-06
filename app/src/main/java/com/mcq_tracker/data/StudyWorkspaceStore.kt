@@ -23,7 +23,7 @@ interface StudyWorkspaceDao {
 }
 
 /**
- * The local Study workspace's four model groups. JSON mirrors the plugin's
+ * The local Study workspace's model groups. JSON mirrors the plugin's
  * settings shape; [StudyWorkspace.normalize] still bounds everything on read so
  * a hand-edited or older row cannot create out-of-range progress or duplicates.
  */
@@ -45,6 +45,8 @@ class StudyWorkspaceStore(private val dao: StudyWorkspaceDao) {
 
     private fun encode(state: StudyWorkspace.State): String = JSONObject()
         .put("feynman", JSONArray().apply { state.feynman.forEach { put(encodeSession(it)) } })
+        .put("flow", JSONArray().apply { state.flow.forEach { put(encodeFlow(it)) } })
+        .put("annotations", JSONArray().apply { state.annotations.forEach { put(encodeAnnotation(it)) } })
         .put("deepNotes", JSONArray().apply { state.deepNotes.forEach { put(encodeSocratic(it)) } })
         .put("vocabulary", JSONArray().apply { state.vocabulary.forEach { put(encodeVocab(it)) } })
         .put("subjects", JSONArray().apply { state.subjects.forEach { put(encodeSubject(it)) } })
@@ -60,6 +62,8 @@ class StudyWorkspaceStore(private val dao: StudyWorkspaceDao) {
             StudyWorkspace.normalize(
                 StudyWorkspace.State(
                     feynman = decodeArray(root.optJSONArray("feynman")) { decodeSession(it) },
+                    flow = decodeArray(root.optJSONArray("flow")) { decodeFlow(it) },
+                    annotations = decodeArray(root.optJSONArray("annotations")) { decodeAnnotation(it) },
                     deepNotes = decodeArray(root.optJSONArray("deepNotes")) { decodeSocratic(it) },
                     vocabulary = decodeArray(root.optJSONArray("vocabulary")) { decodeVocab(it) },
                     subjects = decodeArray(root.optJSONArray("subjects")) { decodeSubject(it) },
@@ -124,6 +128,62 @@ class StudyWorkspaceStore(private val dao: StudyWorkspaceDao) {
         .put("clarity", scores.clarity)
         .put("accuracy", scores.accuracy)
         .put("simplicity", scores.simplicity)
+
+    private fun encodeFlow(excerpt: StudyWorkspace.FlowExcerpt): JSONObject = JSONObject()
+        .put("id", excerpt.id)
+        .put("sourcePath", excerpt.sourcePath)
+        .put("quote", excerpt.quote)
+        .put("understanding", excerpt.understanding)
+        .put("card", excerpt.card)
+        .put("status", excerpt.status)
+        .put("createdAt", excerpt.createdAt)
+        .put("reviewedAt", excerpt.reviewedAt)
+
+    private fun decodeFlow(source: JSONObject): StudyWorkspace.FlowExcerpt? {
+        val quote = source.optString("quote", "").trim()
+        if (quote.isEmpty()) return null
+        return StudyWorkspace.FlowExcerpt(
+            id = source.optString("id", "").ifBlank {
+                StudyWorkspace.idFor(
+                    "excerpt",
+                    listOf(source.optString("sourcePath", ""), quote, source.optLong("createdAt", 0L).toString())
+                )
+            },
+            sourcePath = source.optString("sourcePath", ""),
+            quote = quote,
+            understanding = source.optString("understanding", ""),
+            card = source.optString("card", ""),
+            status = source.optString("status", "inbox"),
+            createdAt = source.optLong("createdAt", 0L),
+            reviewedAt = source.optLong("reviewedAt", 0L)
+        )
+    }
+
+    private fun encodeAnnotation(annotation: StudyWorkspace.Annotation): JSONObject = JSONObject()
+        .put("id", annotation.id)
+        .put("sourcePath", annotation.sourcePath)
+        .put("quote", annotation.quote)
+        .put("question", annotation.question)
+        .put("answer", annotation.answer)
+        .put("createdAt", annotation.createdAt)
+
+    private fun decodeAnnotation(source: JSONObject): StudyWorkspace.Annotation? {
+        val quote = source.optString("quote", "").trim()
+        if (quote.isEmpty()) return null
+        return StudyWorkspace.Annotation(
+            id = source.optString("id", "").ifBlank {
+                StudyWorkspace.idFor(
+                    "annotation",
+                    listOf(source.optString("sourcePath", ""), quote, source.optLong("createdAt", 0L).toString())
+                )
+            },
+            sourcePath = source.optString("sourcePath", ""),
+            quote = quote,
+            question = source.optString("question", ""),
+            answer = source.optString("answer", ""),
+            createdAt = source.optLong("createdAt", 0L)
+        )
+    }
 
     private fun encodeSocratic(session: StudyWorkspace.SocraticSession): JSONObject = JSONObject()
         .put("id", session.id)

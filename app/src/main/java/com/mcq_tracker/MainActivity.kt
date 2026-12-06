@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -116,7 +117,7 @@ class MainActivity : ComponentActivity() {
                     initializer { WhatsNewViewModel(repo, appVersion) }
                 }
                 val studyFactory = viewModelFactory {
-                    initializer { StudyViewModel(studyWorkspaceStore) }
+                    initializer { StudyViewModel(studyWorkspaceStore, createSavedStateHandle()) }
                 }
                 val tracker: TrackerViewModel = viewModel(factory = trackerFactory)
                 val session: SessionViewModel = viewModel(factory = sessionFactory)

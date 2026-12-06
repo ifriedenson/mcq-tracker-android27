@@ -21,6 +21,8 @@ object StudyWorkspace {
     const val MAX_TOPICS = 80
     const val MAX_TASKS = 500
     const val MAX_PROJECTS = 50
+    const val MAX_EXCERPTS = 500
+    const val MAX_ANNOTATIONS = 500
     const val MAX_SOCRATIC = 100
     const val MAX_VOCAB = 1000
 
@@ -35,6 +37,34 @@ object StudyWorkspace {
         "Explain it again as if teaching someone who has never seen it."
     )
     val SCORE_LABELS = listOf("Clarity", "Accuracy", "Simplicity")
+
+    data class FlowExcerpt(
+        val id: String,
+        val sourcePath: String = "",
+        val quote: String,
+        val understanding: String = "",
+        val card: String = "",
+        val status: String = "inbox",
+        val createdAt: Long = 0L,
+        val reviewedAt: Long = 0L
+    )
+
+    data class Annotation(
+        val id: String,
+        val sourcePath: String = "",
+        val quote: String,
+        val question: String = "",
+        val answer: String = "",
+        val createdAt: Long = 0L
+    )
+
+    data class FlowStats(
+        val total: Int,
+        val inbox: Int,
+        val review: Int,
+        val understood: Int,
+        val withCards: Int
+    )
 
     data class SocraticStep(val key: String, val title: String, val prompt: String)
 
@@ -174,6 +204,8 @@ object StudyWorkspace {
 
     data class State(
         val feynman: List<FeynmanSession> = emptyList(),
+        val flow: List<FlowExcerpt> = emptyList(),
+        val annotations: List<Annotation> = emptyList(),
         val deepNotes: List<SocraticSession> = emptyList(),
         val vocabulary: List<VocabWord> = emptyList(),
         val subjects: List<Subject> = emptyList(),
@@ -288,6 +320,62 @@ object StudyWorkspace {
 
     fun savedFeynman(sessions: List<FeynmanSession>): List<FeynmanSession> =
         sessions.sortedWith(compareByDescending<FeynmanSession> { it.updatedAt }.thenByDescending { it.createdAt })
+
+    /* ---- Study Flow ------------------------------------------------------- */
+
+    fun normalizeFlowStatus(value: String): String {
+        val status = value.trim().lowercase()
+        return if (status in listOf("inbox", "review", "understood")) status else "inbox"
+    }
+
+    fun createFlow(sourcePath: String, quote: String, understanding: String, card: String, now: Long): FlowExcerpt? {
+        val textQuote = quote.trim().take(MAX_TEXT)
+        if (textQuote.isEmpty()) return null
+        val path = sourcePath.trim().take(500)
+        return FlowExcerpt(
+            id = idFor("excerpt", listOf(sourcePath, textQuote, now.toString())),
+            sourcePath = path,
+            quote = textQuote,
+            understanding = understanding.trim().take(MAX_TEXT),
+            card = card.trim().take(MAX_TEXT),
+            status = "inbox",
+            createdAt = now
+        )
+    }
+
+    fun flowStats(excerpts: List<FlowExcerpt>): FlowStats = FlowStats(
+        total = excerpts.size,
+        inbox = excerpts.count { it.status == "inbox" },
+        review = excerpts.count { it.status == "review" },
+        understood = excerpts.count { it.status == "understood" },
+        withCards = excerpts.count { it.card.trim().isNotEmpty() }
+    )
+
+    fun understandFlow(excerpt: FlowExcerpt, now: Long): FlowExcerpt =
+        if (excerpt.status == "understood") excerpt
+        else excerpt.copy(status = "understood", reviewedAt = if (excerpt.reviewedAt > 0) excerpt.reviewedAt else now)
+
+    /* ---- Selection annotations ------------------------------------------- */
+
+    fun createAnnotation(
+        sourcePath: String,
+        quote: String,
+        question: String,
+        answer: String,
+        now: Long
+    ): Annotation? {
+        val textQuote = quote.trim().take(MAX_TEXT)
+        if (textQuote.isEmpty()) return null
+        val path = sourcePath.trim().take(500)
+        return Annotation(
+            id = idFor("annotation", listOf(sourcePath, textQuote, now.toString())),
+            sourcePath = path,
+            quote = textQuote,
+            question = question.trim().take(MAX_TEXT),
+            answer = answer.trim().take(MAX_TEXT),
+            createdAt = now
+        )
+    }
 
     /* ---- Deep Notes ------------------------------------------------------- */
 
@@ -665,6 +753,31 @@ object StudyWorkspace {
                     answers = it.answers.mapValues { (_, value) -> value.take(MAX_TEXT) },
                     scores = scores(it.scores.clarity, it.scores.accuracy, it.scores.simplicity),
                     completed = completed
+                )
+            },
+        flow = state.flow
+            .filter { it.quote.isNotBlank() && it.id.isNotBlank() }
+            .distinctBy { it.id }
+            .take(MAX_EXCERPTS)
+            .map {
+                it.copy(
+                    sourcePath = text(it.sourcePath, 500),
+                    quote = text(it.quote, MAX_TEXT),
+                    understanding = text(it.understanding, MAX_TEXT),
+                    card = text(it.card, MAX_TEXT),
+                    status = normalizeFlowStatus(it.status)
+                )
+            },
+        annotations = state.annotations
+            .filter { it.quote.isNotBlank() && it.id.isNotBlank() }
+            .distinctBy { it.id }
+            .take(MAX_ANNOTATIONS)
+            .map {
+                it.copy(
+                    sourcePath = text(it.sourcePath, 500),
+                    quote = text(it.quote, MAX_TEXT),
+                    question = text(it.question, MAX_TEXT),
+                    answer = text(it.answer, MAX_TEXT)
                 )
             },
         deepNotes = state.deepNotes

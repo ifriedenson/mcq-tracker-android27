@@ -47,9 +47,10 @@ import java.time.LocalDate
 
 /**
  * The core of the plugin's 21-tab Study workspace: the section picker, the
- * four fully local tabs (Feynman, topic planner, subjects, tasks) and their
- * empty states. Vault-, card-, AI- and audio-backed tabs are not rendered as
- * empty screens; they are a stated boundary in `docs/parity-gaps.md`.
+ * eight local tabs (Feynman, topic planner, study flow, subjects, tasks,
+ * annotations, deep notes and vocabulary) and their empty states. Vault-, card-,
+ * AI- and audio-backed tabs are not rendered as empty screens; they are a
+ * stated boundary in `docs/parity-gaps.md`.
  */
 @Composable
 fun StudyScreen(state: StudyUi, vm: StudyViewModel) {
@@ -59,7 +60,7 @@ fun StudyScreen(state: StudyUi, vm: StudyViewModel) {
     ) {
         Text("Study workspace", style = MaterialTheme.typography.displayLarge)
         Text(
-            "Four local sections work without a vault: explain a concept, plan topic passes, track subjects and keep the next study task visible.",
+            "Eight local sections work without a vault: explain a concept, plan topic passes, capture excerpts and annotations, track subjects and keep the next study task visible.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.outline
         )
@@ -83,8 +84,10 @@ fun StudyScreen(state: StudyUi, vm: StudyViewModel) {
         when (state.tab) {
             StudyTab.FEYNMAN -> FeynmanSection(state, vm)
             StudyTab.PLANNER -> PlannerSection(state, vm)
+            StudyTab.FLOW -> FlowSection(state, vm)
             StudyTab.SUBJECTS -> SubjectsSection(state, vm)
             StudyTab.TASKS -> TasksSection(state, vm)
+            StudyTab.ANNOTATIONS -> AnnotationsSection(state, vm)
             StudyTab.DEEP_NOTES -> DeepNotesSection(state, vm)
             StudyTab.VOCABULARY -> VocabularySection(state, vm)
         }
@@ -93,22 +96,18 @@ fun StudyScreen(state: StudyUi, vm: StudyViewModel) {
 
 @Composable
 private fun FeynmanSection(state: StudyUi, vm: StudyViewModel) {
-    var topic by remember { mutableStateOf("") }
-    var course by remember { mutableStateOf("") }
+    val topic = state.draft("feynman.topic")
+    val course = state.draft("feynman.course")
     SectionCard("Start a Feynman cycle") {
         Text(
             "Explain a concept in four steps, then score your explanation. Nothing leaves this device.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.outline
         )
-        OutlinedTextField(topic, { topic = it }, label = { Text("Concept") }, placeholder = { Text("Cellular respiration") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(course, { course = it }, label = { Text("Course") }, placeholder = { Text("Biology") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(topic, { vm.setDraft("feynman.topic", it) }, label = { Text("Concept") }, placeholder = { Text("Cellular respiration") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(course, { vm.setDraft("feynman.course", it) }, label = { Text("Course") }, placeholder = { Text("Biology") }, modifier = Modifier.fillMaxWidth())
         Button(
-            onClick = {
-                vm.startFeynman(topic, course)
-                topic = ""
-                course = ""
-            },
+            onClick = { vm.startFeynman(topic, course) },
             modifier = Modifier.heightIn(min = McqSpacing.touchMin)
         ) { Text("Start cycle") }
     }
@@ -127,9 +126,12 @@ private fun FeynmanSection(state: StudyUi, vm: StudyViewModel) {
     }
     val active = sessions.firstOrNull { it.id == state.activeSessionId } ?: sessions.first()
     val scores = active.scores
-    var clarity by remember(active.id, active.completed) { mutableStateOf(if (scores.clarity > 0) scores.clarity else 3) }
-    var accuracy by remember(active.id, active.completed) { mutableStateOf(if (scores.accuracy > 0) scores.accuracy else 3) }
-    var simplicity by remember(active.id, active.completed) { mutableStateOf(if (scores.simplicity > 0) scores.simplicity else 3) }
+    val clarityKey = "feynman.score.${active.id}.clarity"
+    val accuracyKey = "feynman.score.${active.id}.accuracy"
+    val simplicityKey = "feynman.score.${active.id}.simplicity"
+    val clarity = state.drafts[clarityKey]?.toIntOrNull() ?: if (scores.clarity > 0) scores.clarity else 3
+    val accuracy = state.drafts[accuracyKey]?.toIntOrNull() ?: if (scores.accuracy > 0) scores.accuracy else 3
+    val simplicity = state.drafts[simplicityKey]?.toIntOrNull() ?: if (scores.simplicity > 0) scores.simplicity else 3
 
     if (active.completed) {
         val average = StudyWorkspace.feynmanAverage(active.scores)
@@ -151,7 +153,8 @@ private fun FeynmanSection(state: StudyUi, vm: StudyViewModel) {
     } else {
         val step = active.step.coerceIn(0, StudyWorkspace.FEYNMAN_STEPS.lastIndex)
         val key = StudyWorkspace.feynmanStepKey(step)
-        var answer by remember(active.id, step) { mutableStateOf(active.answers[key].orEmpty()) }
+        val answerKey = "feynman.answer.${active.id}.$step"
+        val answer = state.drafts[answerKey] ?: active.answers[key].orEmpty()
         SectionCard(active.topic) {
             Text(
                 "${active.course.ifBlank { "No course" }} · Step ${step + 1} of ${StudyWorkspace.FEYNMAN_STEPS.size}",
@@ -162,7 +165,7 @@ private fun FeynmanSection(state: StudyUi, vm: StudyViewModel) {
             Text(StudyWorkspace.FEYNMAN_PROMPTS[step], style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline)
             OutlinedTextField(
                 answer,
-                { answer = it },
+                { vm.setDraft(answerKey, it) },
                 label = { Text("Feynman explanation") },
                 placeholder = { Text("Write your explanation in your own words.") },
                 minLines = 6,
@@ -170,9 +173,9 @@ private fun FeynmanSection(state: StudyUi, vm: StudyViewModel) {
             )
             if (step == StudyWorkspace.FEYNMAN_STEPS.lastIndex) {
                 Text("Score this explanation", style = MaterialTheme.typography.titleSmall)
-                ScorePicker("Clarity", clarity) { clarity = it }
-                ScorePicker("Accuracy", accuracy) { accuracy = it }
-                ScorePicker("Simplicity", simplicity) { simplicity = it }
+                ScorePicker("Clarity", clarity) { vm.setDraft(clarityKey, it.toString()) }
+                ScorePicker("Accuracy", accuracy) { vm.setDraft(accuracyKey, it.toString()) }
+                ScorePicker("Simplicity", simplicity) { vm.setDraft(simplicityKey, it.toString()) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
                 if (step > 0) {
@@ -235,11 +238,11 @@ private fun ScorePicker(label: String, value: Int, onChange: (Int) -> Unit) {
 
 @Composable
 private fun PlannerSection(state: StudyUi, vm: StudyViewModel) {
-    var course by remember { mutableStateOf("") }
-    var exam by remember { mutableStateOf("") }
-    var buffer by remember { mutableStateOf("2") }
-    var target by remember { mutableStateOf("3") }
-    var topics by remember { mutableStateOf("") }
+    val course = state.draft("planner.course")
+    val exam = state.draft("planner.exam")
+    val buffer = state.drafts["planner.buffer"] ?: "2"
+    val target = state.drafts["planner.target"] ?: "3"
+    val topics = state.draft("planner.topics")
     val plans = state.workspace.plans.sortedBy { it.examDate.ifEmpty { "9999-12-31" } }
     SectionCard(if (plans.isEmpty()) "New topic plan" else "New topic plan") {
         Text(
@@ -247,27 +250,22 @@ private fun PlannerSection(state: StudyUi, vm: StudyViewModel) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.outline
         )
-        OutlinedTextField(course, { course = it }, label = { Text("Course") }, placeholder = { Text("Biology") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(exam, { exam = it }, label = { Text("Exam date (YYYY-MM-DD)") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(course, { vm.setDraft("planner.course", it) }, label = { Text("Course") }, placeholder = { Text("Biology") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(exam, { vm.setDraft("planner.exam", it) }, label = { Text("Exam date (YYYY-MM-DD)") }, modifier = Modifier.fillMaxWidth())
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-            OutlinedTextField(buffer, { buffer = it }, label = { Text("Buffer days") }, modifier = Modifier.weight(1f))
-            OutlinedTextField(target, { target = it }, label = { Text("Passes per topic") }, modifier = Modifier.weight(1f))
+            OutlinedTextField(buffer, { vm.setDraft("planner.buffer", it) }, label = { Text("Buffer days") }, modifier = Modifier.weight(1f))
+            OutlinedTextField(target, { vm.setDraft("planner.target", it) }, label = { Text("Passes per topic") }, modifier = Modifier.weight(1f))
         }
         OutlinedTextField(
             topics,
-            { topics = it },
+            { vm.setDraft("planner.topics", it) },
             label = { Text("Topics (one per line)") },
             placeholder = { Text("Cell structure\nRespiration\nPhotosynthesis") },
             minLines = 4,
             modifier = Modifier.fillMaxWidth()
         )
         Button(
-            onClick = {
-                vm.createPlan(course, exam, buffer, target, topics)
-                course = ""
-                exam = ""
-                topics = ""
-            },
+            onClick = { vm.createPlan(course, exam, buffer, target, topics) },
             modifier = Modifier.heightIn(min = McqSpacing.touchMin)
         ) { Text("Create plan") }
     }
@@ -309,15 +307,12 @@ private fun PlannerSection(state: StudyUi, vm: StudyViewModel) {
         }
     }
 
-    var newTopic by remember(plan.id) { mutableStateOf("") }
-    var newTarget by remember(plan.id) { mutableStateOf(plan.targetPasses.toString()) }
+    val newTopic = state.draft("planner.newTopic")
+    val newTarget = state.drafts["planner.newTarget"] ?: plan.targetPasses.toString()
     SectionCard("Add a topic") {
-        OutlinedTextField(newTopic, { newTopic = it }, label = { Text("Add topic") }, placeholder = { Text("Krebs cycle") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(newTarget, { newTarget = it }, label = { Text("Target passes") }, modifier = Modifier.fillMaxWidth())
-        Button(onClick = {
-            vm.addTopic(plan.id, newTopic, newTarget)
-            newTopic = ""
-        }) { Text("Add topic") }
+        OutlinedTextField(newTopic, { vm.setDraft("planner.newTopic", it) }, label = { Text("Add topic") }, placeholder = { Text("Krebs cycle") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(newTarget, { vm.setDraft("planner.newTarget", it) }, label = { Text("Target passes") }, modifier = Modifier.fillMaxWidth())
+        Button(onClick = { vm.addTopic(plan.id, newTopic, newTarget) }) { Text("Add topic") }
     }
 
     SectionCard("Topics") {
@@ -381,19 +376,14 @@ private fun PlannerSection(state: StudyUi, vm: StudyViewModel) {
 
 @Composable
 private fun SubjectsSection(state: StudyUi, vm: StudyViewModel) {
-    var name by remember { mutableStateOf("") }
-    var folder by remember { mutableStateOf("") }
-    var color by remember { mutableStateOf("#7c9cf5") }
+    val name = state.draft("subjects.name")
+    val folder = state.draft("subjects.folder")
+    val color = state.drafts["subjects.color"] ?: "#7c9cf5"
     SectionCard("Add a subject") {
-        OutlinedTextField(name, { name = it }, label = { Text("Subject") }, placeholder = { Text("Biology") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(folder, { folder = it }, label = { Text("Folder") }, placeholder = { Text("Courses/Biology") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(color, { color = it }, label = { Text("Color") }, placeholder = { Text("#7c9cf5") }, modifier = Modifier.fillMaxWidth())
-        Button(onClick = {
-            vm.addSubject(name, folder, color)
-            name = ""
-            folder = ""
-            color = "#7c9cf5"
-        }) { Text("Add subject") }
+        OutlinedTextField(name, { vm.setDraft("subjects.name", it) }, label = { Text("Subject") }, placeholder = { Text("Biology") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(folder, { vm.setDraft("subjects.folder", it) }, label = { Text("Folder") }, placeholder = { Text("Courses/Biology") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(color, { vm.setDraft("subjects.color", it) }, label = { Text("Color") }, placeholder = { Text("#7c9cf5") }, modifier = Modifier.fillMaxWidth())
+        Button(onClick = { vm.addSubject(name, folder, color) }) { Text("Add subject") }
     }
 
     val subjects = state.workspace.subjects
@@ -409,9 +399,9 @@ private fun SubjectsSection(state: StudyUi, vm: StudyViewModel) {
         return
     }
 
-    var filter by remember { mutableStateOf("") }
+    val filter = state.draft("subjects.filter")
     SectionCard("Subjects") {
-        OutlinedTextField(filter, { filter = it }, label = { Text("Search subjects") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(filter, { vm.setDraft("subjects.filter", it) }, label = { Text("Search subjects") }, modifier = Modifier.fillMaxWidth())
         val rows = StudyWorkspace.subjectRows(state.workspace).filter {
             "${it.subject.name} ${it.subject.folder} ${it.subject.projects.joinToString(" ") { project -> project.title }}"
                 .lowercase()
@@ -453,8 +443,8 @@ private fun SubjectsSection(state: StudyUi, vm: StudyViewModel) {
     }
 
     var projectSubject by remember(subjects) { mutableStateOf(subjects.first().id) }
-    var projectTitle by remember { mutableStateOf("") }
-    var projectDue by remember { mutableStateOf("") }
+    val projectTitle = state.draft("subjects.projectTitle")
+    val projectDue = state.draft("subjects.projectDue")
     SectionCard("Add a project") {
         Text(
             "Projects are local to the subject and never create notes. Mark one done when it is submitted.",
@@ -462,26 +452,19 @@ private fun SubjectsSection(state: StudyUi, vm: StudyViewModel) {
             color = MaterialTheme.colorScheme.outline
         )
         SubjectChoice(subjects, projectSubject) { projectSubject = it }
-        OutlinedTextField(projectTitle, { projectTitle = it }, label = { Text("Project") }, placeholder = { Text("Cell lab report") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(projectDue, { projectDue = it }, label = { Text("Due (optional, YYYY-MM-DD)") }, modifier = Modifier.fillMaxWidth())
-        Button(onClick = {
-            vm.addProject(projectSubject, projectTitle, projectDue)
-            projectTitle = ""
-            projectDue = ""
-        }) { Text("Add project") }
+        OutlinedTextField(projectTitle, { vm.setDraft("subjects.projectTitle", it) }, label = { Text("Project") }, placeholder = { Text("Cell lab report") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(projectDue, { vm.setDraft("subjects.projectDue", it) }, label = { Text("Due (optional, YYYY-MM-DD)") }, modifier = Modifier.fillMaxWidth())
+        Button(onClick = { vm.addProject(projectSubject, projectTitle, projectDue) }) { Text("Add project") }
     }
 
     var absenceSubject by remember(subjects) { mutableStateOf(subjects.first().name) }
-    var absenceDate by remember { mutableStateOf(LocalDate.now().toString()) }
-    var absenceReason by remember { mutableStateOf("") }
+    val absenceDate = state.drafts["subjects.absenceDate"] ?: LocalDate.now().toString()
+    val absenceReason = state.draft("subjects.absenceReason")
     SectionCard("Log an absence") {
         SubjectChoice(subjects, absenceSubject, useName = true) { absenceSubject = it }
-        OutlinedTextField(absenceDate, { absenceDate = it }, label = { Text("Date (YYYY-MM-DD)") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(absenceReason, { absenceReason = it }, label = { Text("Reason (optional)") }, modifier = Modifier.fillMaxWidth())
-        Button(onClick = {
-            vm.addAbsence(absenceSubject, absenceDate, absenceReason)
-            absenceReason = ""
-        }) { Text("Add absence") }
+        OutlinedTextField(absenceDate, { vm.setDraft("subjects.absenceDate", it) }, label = { Text("Date (YYYY-MM-DD)") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(absenceReason, { vm.setDraft("subjects.absenceReason", it) }, label = { Text("Reason (optional)") }, modifier = Modifier.fillMaxWidth())
+        Button(onClick = { vm.addAbsence(absenceSubject, absenceDate, absenceReason) }) { Text("Add absence") }
     }
 
     val absences = state.workspace.absences.sortedByDescending { it.date }
@@ -528,49 +511,44 @@ private fun SubjectChoice(
 
 @Composable
 private fun TasksSection(state: StudyUi, vm: StudyViewModel) {
-    var title by remember { mutableStateOf("") }
-    var course by remember { mutableStateOf("") }
-    var due by remember { mutableStateOf(LocalDate.now().toString()) }
-    var tags by remember { mutableStateOf("") }
+    val title = state.draft("tasks.title")
+    val course = state.draft("tasks.course")
+    val due = state.drafts["tasks.due"] ?: LocalDate.now().toString()
+    val tags = state.draft("tasks.tags")
     SectionCard("Add a study task") {
         Text(
             "Tasks are local and never write to a note. A due date keeps the queue honest; tags are optional.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.outline
         )
-        OutlinedTextField(title, { title = it }, label = { Text("Task") }, placeholder = { Text("Review cell respiration") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(course, { course = it }, label = { Text("Course") }, placeholder = { Text("Biology") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(due, { due = it }, label = { Text("Due (YYYY-MM-DD)") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(tags, { tags = it }, label = { Text("Tags (optional)") }, placeholder = { Text("#math, exam") }, modifier = Modifier.fillMaxWidth())
-        Button(onClick = {
-            vm.addTask(title, course, due, tags)
-            title = ""
-            course = ""
-            tags = ""
-        }) { Text("Add task") }
+        OutlinedTextField(title, { vm.setDraft("tasks.title", it) }, label = { Text("Task") }, placeholder = { Text("Review cell respiration") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(course, { vm.setDraft("tasks.course", it) }, label = { Text("Course") }, placeholder = { Text("Biology") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(due, { vm.setDraft("tasks.due", it) }, label = { Text("Due (YYYY-MM-DD)") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(tags, { vm.setDraft("tasks.tags", it) }, label = { Text("Tags (optional)") }, placeholder = { Text("#math, exam") }, modifier = Modifier.fillMaxWidth())
+        Button(onClick = { vm.addTask(title, course, due, tags) }) { Text("Add task") }
     }
 
-    var genOpen by remember { mutableStateOf(false) }
+    val genOpen = state.drafts["tasks.genOpen"] == "1"
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(McqSpacing.s12), verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Generate exam tasks", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                TextButton(onClick = { genOpen = !genOpen }) { Text(if (genOpen) "Close" else "Open") }
+                TextButton(onClick = { vm.setDraft("tasks.genOpen", if (genOpen) "0" else "1") }) { Text(if (genOpen) "Close" else "Open") }
             }
             if (genOpen) {
-                var genCourse by remember { mutableStateOf("") }
-                var genExam by remember { mutableStateOf("") }
-                var genTopics by remember { mutableStateOf("") }
-                var genPasses by remember { mutableStateOf("2") }
+                val genCourse = state.draft("tasks.genCourse")
+                val genExam = state.draft("tasks.genExam")
+                val genTopics = state.draft("tasks.genTopics")
+                val genPasses = state.drafts["tasks.genPasses"] ?: "2"
                 Text(
                     "Spreads repeated topic passes over the days before the exam. Tasks are previews of work, not scheduled cards.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline
                 )
-                OutlinedTextField(genCourse, { genCourse = it }, label = { Text("Course") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(genExam, { genExam = it }, label = { Text("Exam date (YYYY-MM-DD)") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(genTopics, { genTopics = it }, label = { Text("Topics (one per line)") }, minLines = 3, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(genPasses, { genPasses = it }, label = { Text("Passes") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(genCourse, { vm.setDraft("tasks.genCourse", it) }, label = { Text("Course") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(genExam, { vm.setDraft("tasks.genExam", it) }, label = { Text("Exam date (YYYY-MM-DD)") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(genTopics, { vm.setDraft("tasks.genTopics", it) }, label = { Text("Topics (one per line)") }, minLines = 3, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(genPasses, { vm.setDraft("tasks.genPasses", it) }, label = { Text("Passes") }, modifier = Modifier.fillMaxWidth())
                 Button(onClick = { vm.generateExamTasks(genCourse, genExam, genTopics, genPasses) }) { Text("Generate tasks") }
             }
         }
@@ -622,22 +600,210 @@ private fun TasksSection(state: StudyUi, vm: StudyViewModel) {
 }
 
 @Composable
+private fun FlowSection(state: StudyUi, vm: StudyViewModel) {
+    val sourcePath = state.draft("flow.source")
+    val quote = state.draft("flow.quote")
+    val understanding = state.draft("flow.understanding")
+    val card = state.draft("flow.card")
+    SectionCard("Capture a source excerpt") {
+        Text(
+            "Keep the source path, the passage, your explanation and a card draft together. The source note is not modified.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.outline
+        )
+        OutlinedTextField(sourcePath, { vm.setDraft("flow.source", it) }, label = { Text("Source path") }, placeholder = { Text("Readings/biology.pdf") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(quote, { vm.setDraft("flow.quote", it) }, label = { Text("Excerpt") }, placeholder = { Text("Paste the passage or your raw notes") }, minLines = 4, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(understanding, { vm.setDraft("flow.understanding", it) }, label = { Text("What it means") }, placeholder = { Text("Explain it in your own words") }, minLines = 3, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(card, { vm.setDraft("flow.card", it) }, label = { Text("Card draft (optional)") }, placeholder = { Text("Question :: Answer") }, minLines = 2, modifier = Modifier.fillMaxWidth())
+        Button(
+            onClick = { vm.addFlow(sourcePath, quote, understanding, card) },
+            modifier = Modifier.heightIn(min = McqSpacing.touchMin)
+        ) { Text("Add to inbox") }
+    }
+
+    val excerpts = state.workspace.flow
+    if (excerpts.isEmpty()) {
+        EmptyState(
+            "Capture a source while it is fresh",
+            listOf(
+                "Paste the passage and the source path.",
+                "Explain it once in your own words.",
+                "Draft a card or mark the excerpt understood."
+            )
+        )
+        Text(
+            "No source excerpts yet. Capture the first passage above; it stays in this vault.",
+            style = MaterialTheme.typography.bodyMedium
+        )
+        Text(
+            "The writing-session word count reads the active note and is a documented boundary for this batch.",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.outline
+        )
+        return
+    }
+
+    val stats = StudyWorkspace.flowStats(excerpts)
+    val filter = state.drafts["flow.filter"] ?: "all"
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(McqSpacing.s12), verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
+            Text(
+                "${stats.inbox} inbox · ${stats.review} reviewing · ${stats.understood} understood · ${stats.withCards} card drafts",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.outline
+            )
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
+                listOf("all" to "All", "inbox" to "Inbox", "review" to "Reviewing", "understood" to "Understood").forEach { (value, label) ->
+                    FilterChip(
+                        selected = filter == value,
+                        onClick = { vm.setDraft("flow.filter", value) },
+                        label = { Text(label) }
+                    )
+                }
+            }
+        }
+    }
+
+    SectionCard("Source review") {
+        val visible = excerpts
+            .filter { filter == "all" || it.status == filter }
+            .sortedByDescending { it.createdAt }
+        if (visible.isEmpty()) {
+            Text("No excerpts match this filter. Choose All to see the rest.", style = MaterialTheme.typography.bodyMedium)
+        }
+        visible.forEach { excerpt ->
+            Row(verticalAlignment = Alignment.Top) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(McqSpacing.s4)) {
+                    Text(
+                        excerpt.sourcePath.ifBlank { "Unlinked source" },
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Text(excerpt.quote, style = MaterialTheme.typography.bodyMedium)
+                    if (excerpt.understanding.isNotBlank()) {
+                        Text(excerpt.understanding, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                    }
+                    if (excerpt.card.isNotBlank()) {
+                        Text("Card draft: ${excerpt.card}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                    }
+                }
+                Column {
+                    if (excerpt.status != "understood") {
+                        TextButton(onClick = { vm.understandFlow(excerpt.id) }) { Text("Understood") }
+                    }
+                    TextButton(onClick = { vm.deleteFlow(excerpt.id) }) { Text("Delete") }
+                }
+            }
+        }
+    }
+    Text(
+        "The writing-session word count reads the active note and is a documented boundary for this batch.",
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.outline
+    )
+}
+
+@Composable
+private fun AnnotationsSection(state: StudyUi, vm: StudyViewModel) {
+    val sourcePath = state.draft("annotations.source")
+    val quote = state.draft("annotations.quote")
+    val question = state.draft("annotations.question")
+    val answer = state.draft("annotations.answer")
+    SectionCard("Capture a selection") {
+        Text(
+            "Keep a quote, a question and your answer together. The source note is never modified; Open source only navigates to it.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.outline
+        )
+        OutlinedTextField(sourcePath, { vm.setDraft("annotations.source", it) }, label = { Text("Source path") }, placeholder = { Text("Biology/Cells.md") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(quote, { vm.setDraft("annotations.quote", it) }, label = { Text("Quote") }, placeholder = { Text("Paste a passage or use the current selection") }, minLines = 4, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(question, { vm.setDraft("annotations.question", it) }, label = { Text("Your question") }, placeholder = { Text("Why does this happen?") }, minLines = 2, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(answer, { vm.setDraft("annotations.answer", it) }, label = { Text("Your answer") }, placeholder = { Text("Write the answer in your own words") }, minLines = 3, modifier = Modifier.fillMaxWidth())
+        Button(
+            onClick = { vm.addAnnotation(sourcePath, quote, question, answer) },
+            modifier = Modifier.heightIn(min = McqSpacing.touchMin)
+        ) { Text("Add annotation") }
+        Text(
+            "“Use current selection” needs an open Markdown editor, which this build does not have.",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.outline
+        )
+    }
+
+    val annotations = state.workspace.annotations
+    if (annotations.isEmpty()) {
+        EmptyState(
+            "Keep the question with the quote",
+            listOf(
+                "Paste a passage or use the current editor selection.",
+                "Write the question it raised and your answer.",
+                "Search the index by quote, source or question later."
+            )
+        )
+        Text(
+            "No annotations yet. Capture a passage and the question it raised; the source note is never modified.",
+            style = MaterialTheme.typography.bodyMedium
+        )
+        return
+    }
+
+    val filter = state.draft("annotations.filter")
+    SectionCard("Annotation index") {
+        OutlinedTextField(
+            filter,
+            { vm.setDraft("annotations.filter", it) },
+            label = { Text("Search annotations") },
+            placeholder = { Text("Search quotes, questions and sources") },
+            modifier = Modifier.fillMaxWidth()
+        )
+        val entries = annotations
+            .filter {
+                filter.isEmpty() || "${it.quote} ${it.question} ${it.answer} ${it.sourcePath}".lowercase().contains(filter.lowercase())
+            }
+            .sortedByDescending { it.createdAt }
+        if (entries.isEmpty()) {
+            Text("No annotation matches that search.", style = MaterialTheme.typography.bodyMedium)
+        }
+        entries.forEach { entry ->
+            Row(verticalAlignment = Alignment.Top) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(McqSpacing.s4)) {
+                    Text(
+                        entry.sourcePath.ifBlank { "Unlinked source" },
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Text(entry.quote, style = MaterialTheme.typography.bodyMedium)
+                    if (entry.question.isNotBlank()) {
+                        Text("Q: ${entry.question}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                    }
+                    if (entry.answer.isNotBlank()) {
+                        Text("A: ${entry.answer}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                    }
+                }
+                TextButton(onClick = { vm.deleteAnnotation(entry.id) }) { Text("Delete") }
+            }
+        }
+    }
+    Text(
+        "“Open source” navigates in the plugin's note editor and is a documented boundary for this batch.",
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.outline
+    )
+}
+
+@Composable
 private fun DeepNotesSection(state: StudyUi, vm: StudyViewModel) {
-    var topic by remember { mutableStateOf("") }
-    var course by remember { mutableStateOf("") }
+    val topic = state.draft("deep.topic")
+    val course = state.draft("deep.course")
     SectionCard("Start a guided Socratic session") {
         Text(
             "Five local prompts move from a claim to assumptions, evidence, a counterexample and synthesis. No model is called.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.outline
         )
-        OutlinedTextField(topic, { topic = it }, label = { Text("Topic") }, placeholder = { Text("Natural selection") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(course, { course = it }, label = { Text("Course") }, placeholder = { Text("Biology") }, modifier = Modifier.fillMaxWidth())
-        Button(onClick = {
-            vm.startDeepNotes(topic, course)
-            topic = ""
-            course = ""
-        }) { Text("Start session") }
+        OutlinedTextField(topic, { vm.setDraft("deep.topic", it) }, label = { Text("Topic") }, placeholder = { Text("Natural selection") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(course, { vm.setDraft("deep.course", it) }, label = { Text("Course") }, placeholder = { Text("Biology") }, modifier = Modifier.fillMaxWidth())
+        Button(onClick = { vm.startDeepNotes(topic, course) }) { Text("Start session") }
     }
 
     val sessions = StudyWorkspace.savedDeepNotes(state.workspace.deepNotes)
@@ -672,7 +838,8 @@ private fun DeepNotesSection(state: StudyUi, vm: StudyViewModel) {
     } else {
         val step = active.step.coerceIn(0, StudyWorkspace.SOCRATIC_STEPS.lastIndex)
         val current = StudyWorkspace.SOCRATIC_STEPS[step]
-        var answer by remember(active.id, step) { mutableStateOf(active.answers[current.key].orEmpty()) }
+        val answerKey = "deep.answer.${active.id}.$step"
+        val answer = state.drafts[answerKey] ?: active.answers[current.key].orEmpty()
         SectionCard(active.topic) {
             Text(
                 (if (active.course.isNotBlank()) "${active.course} · " else "") +
@@ -684,7 +851,7 @@ private fun DeepNotesSection(state: StudyUi, vm: StudyViewModel) {
             Text(current.prompt, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline)
             OutlinedTextField(
                 answer,
-                { answer = it },
+                { vm.setDraft(answerKey, it) },
                 label = { Text("Deep Notes answer") },
                 placeholder = { Text("Write your answer in your own words.") },
                 minLines = 6,
@@ -724,30 +891,23 @@ private fun DeepNotesSection(state: StudyUi, vm: StudyViewModel) {
 
 @Composable
 private fun VocabularySection(state: StudyUi, vm: StudyViewModel) {
-    var term by remember { mutableStateOf("") }
-    var definition by remember { mutableStateOf("") }
-    var example by remember { mutableStateOf("") }
-    var language by remember { mutableStateOf("") }
-    var media by remember { mutableStateOf("") }
+    val term = state.draft("vocabulary.term")
+    val definition = state.draft("vocabulary.definition")
+    val example = state.draft("vocabulary.example")
+    val language = state.draft("vocabulary.language")
+    val media = state.draft("vocabulary.media")
     SectionCard("Add a word") {
         Text(
             "The dictionary is local. Review ratings move each word along a simple 1/3/7/21-day ladder; no note or card schedule is changed.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.outline
         )
-        OutlinedTextField(term, { term = it }, label = { Text("Term") }, placeholder = { Text("osmosis") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(definition, { definition = it }, label = { Text("Definition") }, placeholder = { Text("Movement of water across a membrane") }, minLines = 2, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(example, { example = it }, label = { Text("Example (optional)") }, placeholder = { Text("Water enters the cell.") }, minLines = 2, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(language, { language = it }, label = { Text("Language (optional)") }, placeholder = { Text("Biology") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(media, { media = it }, label = { Text("Media (optional)") }, placeholder = { Text("![[diagram.png]]") }, modifier = Modifier.fillMaxWidth())
-        Button(onClick = {
-            vm.addVocab(term, definition, example, language, media)
-            term = ""
-            definition = ""
-            example = ""
-            language = ""
-            media = ""
-        }) { Text("Add word") }
+        OutlinedTextField(term, { vm.setDraft("vocabulary.term", it) }, label = { Text("Term") }, placeholder = { Text("osmosis") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(definition, { vm.setDraft("vocabulary.definition", it) }, label = { Text("Definition") }, placeholder = { Text("Movement of water across a membrane") }, minLines = 2, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(example, { vm.setDraft("vocabulary.example", it) }, label = { Text("Example (optional)") }, placeholder = { Text("Water enters the cell.") }, minLines = 2, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(language, { vm.setDraft("vocabulary.language", it) }, label = { Text("Language (optional)") }, placeholder = { Text("Biology") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(media, { vm.setDraft("vocabulary.media", it) }, label = { Text("Media (optional)") }, placeholder = { Text("![[diagram.png]]") }, modifier = Modifier.fillMaxWidth())
+        Button(onClick = { vm.addVocab(term, definition, example, language, media) }) { Text("Add word") }
     }
 
     val words = state.workspace.vocabulary
@@ -762,15 +922,15 @@ private fun VocabularySection(state: StudyUi, vm: StudyViewModel) {
         )
     }
 
-    var bulkOpen by remember { mutableStateOf(false) }
+    val bulkOpen = state.drafts["vocabulary.bulkOpen"] == "1"
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(McqSpacing.s12), verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Bulk import a word list", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                TextButton(onClick = { bulkOpen = !bulkOpen }) { Text(if (bulkOpen) "Close" else "Open") }
+                TextButton(onClick = { vm.setDraft("vocabulary.bulkOpen", if (bulkOpen) "0" else "1") }) { Text(if (bulkOpen) "Close" else "Open") }
             }
             if (bulkOpen) {
-                var lines by remember { mutableStateOf("") }
+                val lines = state.draft("vocabulary.bulk")
                 Text(
                     "One word per line: term | definition | optional example | optional media (a vault embed, link or file path).",
                     style = MaterialTheme.typography.bodySmall,
@@ -778,16 +938,13 @@ private fun VocabularySection(state: StudyUi, vm: StudyViewModel) {
                 )
                 OutlinedTextField(
                     lines,
-                    { lines = it },
+                    { vm.setDraft("vocabulary.bulk", it) },
                     label = { Text("Words") },
                     placeholder = { Text("ATP | energy currency | ATP powers the cell.") },
                     minLines = 5,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Button(onClick = {
-                    vm.importVocab(lines)
-                    lines = ""
-                }) { Text("Import words") }
+                Button(onClick = { vm.importVocab(lines) }) { Text("Import words") }
             }
         }
     }
@@ -812,11 +969,11 @@ private fun VocabularySection(state: StudyUi, vm: StudyViewModel) {
         }
     }
 
-    var filter by remember { mutableStateOf("") }
+    val filter = state.draft("vocabulary.filter")
     SectionCard("Dictionary") {
         OutlinedTextField(
             filter,
-            { filter = it },
+            { vm.setDraft("vocabulary.filter", it) },
             label = { Text("Search vocabulary") },
             placeholder = { Text("Search terms, definitions and examples") },
             modifier = Modifier.fillMaxWidth()
@@ -878,6 +1035,8 @@ private fun VocabStat(value: String, label: String) {
         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
     }
 }
+
+private fun StudyUi.draft(key: String): String = drafts[key].orEmpty()
 
 @Composable
 private fun EmptyState(title: String, steps: List<String>) {
