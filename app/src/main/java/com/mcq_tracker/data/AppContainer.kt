@@ -20,6 +20,9 @@ object AppContainer {
     @Volatile
     private var exam: ExamStore? = null
 
+    @Volatile
+    private var review: ReviewStore? = null
+
     fun repository(context: Context): McqRepository {
         return repository ?: synchronized(this) {
             repository ?: McqRepository(
@@ -34,7 +37,8 @@ object AppContainer {
                         McqDatabase.MIGRATION_3_4,
                         McqDatabase.MIGRATION_4_5,
                         McqDatabase.MIGRATION_5_6,
-                        McqDatabase.MIGRATION_6_7
+                        McqDatabase.MIGRATION_6_7,
+                        McqDatabase.MIGRATION_7_8
                     )
                     .build()
                     .questionDao()
@@ -63,6 +67,12 @@ object AppContainer {
     fun exam(context: Context): ExamStore {
         return exam ?: synchronized(this) {
             exam ?: ExamStore(context).also { exam = it }
+        }
+    }
+
+    fun review(context: Context): ReviewStore {
+        return review ?: synchronized(this) {
+            review ?: ReviewStore(context).also { review = it }
         }
     }
 }

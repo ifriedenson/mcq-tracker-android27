@@ -61,4 +61,16 @@ interface QuestionDao {
 
     @Query("DELETE FROM test_blueprints WHERE name NOT IN (SELECT name FROM test_blueprints ORDER BY createdAt DESC LIMIT 20)")
     suspend fun trimBlueprints()
+
+    @Query("SELECT * FROM note_reviews ORDER BY path")
+    fun observeNoteReviews(): Flow<List<NoteReviewEntity>>
+
+    @Query("SELECT * FROM note_reviews WHERE path = :path LIMIT 1")
+    suspend fun noteReviewByPath(path: String): NoteReviewEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertNoteReview(note: NoteReviewEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertNoteReviews(notes: List<NoteReviewEntity>)
 }

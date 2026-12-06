@@ -4,7 +4,7 @@ A local-first Android port of the [mcq-tracker Obsidian plugin](https://github.c
 Questions are Markdown notes in the plugin's format; the app reads them, practises them with the
 plugin's grading and spaced-review rules, and keeps every attempt in a local database.
 
-**Version:** 0.7.0 (versionCode 7).
+**Version:** 0.8.0 (versionCode 8).
 
 **Parity status:** see [`docs/parity-gaps.md`](parity-gaps.md). The core loop (parse → grade →
 schedule → import) and the practice settings are equivalent and tested; the plugin's larger modules
@@ -97,9 +97,9 @@ mirrors, preview tokens).
 
 ## Verified on this VM (2026-12-06)
 
-- `gradle :app:testDebugUnitTest` → 125 tests, 0 failures.
+- `gradle :app:testDebugUnitTest` → 137 tests, 0 failures.
 - `gradle :app:assembleDebug` → BUILD SUCCESSFUL, `app/build/outputs/apk/debug/app-debug.apk`
-  (version 0.7.0, 16 MB).
+  (version 0.8.0, 16 MB).
 - `python3 tools/verify.py` → ALL PASS.
 - **Not verified:** no emulator was started here, so the APK has not been launched and the Compose
   screens have not been inspected on a device.
@@ -113,9 +113,9 @@ Build memory: 4 GB VM, no swap. `gradle.properties` caps Gradle at 1280 MB, the 
   readers and mode inference (pure Kotlin).
 - `domain/` — grading (`NumericGrading`, `AnswerTypes`, `Matching`), `Scheduler`, `QuestionQueue`,
   `StudyStatus`, `MissReasons`, `Stats`, history encoding. Pure and unit-tested.
-- `data/` — Room `questions`, `attempts`, `filter_presets` and `test_blueprints` (schema v7, with
-  1→2, 2→3, 3→4, 4→5, 5→6 and 6→7 migrations), `McqRepository`, `SettingsStore`, `FilterStore`,
-  `ExamStore`
+- `data/` — Room `questions`, `attempts`, `filter_presets`, `test_blueprints` and `note_reviews`
+  (schema v8, with 1→2, 2→3, 3→4, 4→5, 5→6, 6→7 and 7→8 migrations), `McqRepository`,
+  `SettingsStore`, `FilterStore`, `ExamStore`, `ReviewStore`
   (import preserves tracking; submit writes the attempt and the new schedule; skip logs without
   counting an attempt), `SettingsStore`/`SessionStore`, `AppContainer`.
 - `domain/Exam.kt` and `ExamReview.kt` — timed-test sections, range slicing, answered-item rules,
@@ -124,6 +124,11 @@ Build memory: 4 GB VM, no swap. `gradle.properties` caps Gradle at 1280 MB, the 
   encoding. Pure and unit-tested.
 - `domain/ResultsExport.kt` and `SourceRef.kt` — the plugin's CSV columns, CSV escaping, printable
   sheets and provenance links. Pure and unit-tested.
-- `importer/` — note → question rules, plus Android folder/file/asset readers.
+- `importer/` — note → question rules, the whole-note review candidate reader (`note_review: true`,
+  question and card notes excluded), plus Android folder/file/asset readers.
+- `domain/NoteReview.kt` — the review-schedule queue, ordering, filters, upcoming window, estimates,
+  add/replace target, grouping, and the Grade/Postpone/Remove row actions. Pure and unit-tested.
+- `ui/screens/ReviewScreen.kt` — the review schedule reached from Today: workload and target, order
+  and filter chips, upcoming window, grouped notes, and the per-row grade/postpone/remove expander.
 - `ui/` — `TrackerViewModel` (live counters/stats), `SessionViewModel` (queue, grading, timer,
   persistence), Compose screens, design tokens.

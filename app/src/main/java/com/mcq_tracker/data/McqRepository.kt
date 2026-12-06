@@ -32,6 +32,12 @@ class McqRepository(private val dao: QuestionDao) {
 
     suspend fun byId(id: String): QuestionEntity? = dao.byId(id)
 
+    fun observeNoteReviews(): Flow<List<NoteReviewEntity>> = dao.observeNoteReviews()
+
+    suspend fun noteReviewByPath(path: String): NoteReviewEntity? = dao.noteReviewByPath(path)
+
+    suspend fun saveNoteReview(note: NoteReviewEntity) = dao.upsertNoteReview(note)
+
     fun observePresets(): Flow<List<FilterPresetEntity>> = dao.observePresets()
 
     suspend fun presets(): List<FilterPresetEntity> = dao.presets()
@@ -88,6 +94,27 @@ class McqRepository(private val dao: QuestionDao) {
             }
         }
         if (merged.isNotEmpty()) dao.upsertAll(merged)
+        val notes = parsed.notes.map { incoming ->
+            val existing = dao.noteReviewByPath(incoming.path)
+            if (existing == null) incoming
+            else incoming.copy(
+                due = existing.due,
+                attempts = existing.attempts,
+                correctCount = existing.correctCount,
+                streak = existing.streak,
+                intervalDays = existing.intervalDays,
+                timeSpentTotal = existing.timeSpentTotal,
+                lastConfidence = existing.lastConfidence,
+                historyJson = existing.historyJson,
+                studyStatus = existing.studyStatus,
+                knownUntil = existing.knownUntil,
+                buriedUntil = existing.buriedUntil,
+                excluded = existing.excluded,
+                minutes = existing.minutes,
+                updatedAt = System.currentTimeMillis()
+            )
+        }
+        if (notes.isNotEmpty()) dao.upsertNoteReviews(notes)
         return ImportSummary(
             imported = imported,
             updated = updated,

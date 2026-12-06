@@ -1,5 +1,6 @@
 package com.mcq_tracker.importer
 
+import com.mcq_tracker.data.NoteReviewEntity
 import com.mcq_tracker.data.QuestionEntity
 import com.mcq_tracker.parser.ObsidianParser
 import com.mcq_tracker.parser.ParsedNote
@@ -20,6 +21,7 @@ object NoteImporter {
 
     data class Result(
         val questions: List<QuestionEntity>,
+        val notes: List<NoteReviewEntity>,
         val issues: List<Issue>,
         val duplicates: List<Issue>,
         val skipped: List<String>
@@ -57,6 +59,7 @@ object NoteImporter {
         val issues = ArrayList<Issue>()
         val duplicates = ArrayList<Issue>()
         val skipped = ArrayList<String>()
+        val notes = ArrayList<NoteReviewEntity>()
         val seen = HashSet<String>()
         val byId = HashMap<String, Int>()
 
@@ -66,6 +69,7 @@ object NoteImporter {
                 skipped.add(entry.path)
                 continue
             }
+            NoteReviewParser.parse(entry.path, entry.text)?.let { notes.add(it) }
             val note = ObsidianParser.parseNote(entry.text)
             if (!looksLikeQuestion(note)) {
                 skipped.add(entry.path)
@@ -95,6 +99,12 @@ object NoteImporter {
             if (source.stimulus.isNotBlank()) questions[i] = q.copy(stimulus = source.stimulus)
         }
 
-        return Result(questions = questions, issues = issues, duplicates = duplicates, skipped = skipped)
+        return Result(
+            questions = questions,
+            notes = notes,
+            issues = issues,
+            duplicates = duplicates,
+            skipped = skipped
+        )
     }
 }

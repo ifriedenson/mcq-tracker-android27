@@ -45,7 +45,8 @@ fun TodayScreen(
     onSettings: () -> Unit,
     onHidden: () -> Unit,
     onFilters: () -> Unit,
-    onTimedTest: () -> Unit
+    onTimedTest: () -> Unit,
+    onReview: () -> Unit
 ) {
     val overall = state.overall
     Column(
@@ -158,6 +159,9 @@ fun TodayScreen(
             ) { Text("Timed test") }
             TextButton(onClick = onFilters, modifier = Modifier.fillMaxWidth()) {
                 Text("Filters and presets")
+            }
+            TextButton(onClick = onReview, modifier = Modifier.fillMaxWidth()) {
+                Text("Review schedule")
             }
         }
 

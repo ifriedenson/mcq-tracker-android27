@@ -6,8 +6,8 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [QuestionEntity::class, AttemptEntity::class, FilterPresetEntity::class, TestBlueprintEntity::class],
-    version = 7,
+    entities = [QuestionEntity::class, AttemptEntity::class, FilterPresetEntity::class, TestBlueprintEntity::class, NoteReviewEntity::class],
+    version = 8,
     exportSchema = false
 )
 abstract class McqDatabase : RoomDatabase() {
@@ -75,6 +75,33 @@ abstract class McqDatabase : RoomDatabase() {
         val MIGRATION_6_7 = object : Migration(6, 7) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE test_blueprints ADD COLUMN passScore INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        /** Adds the whole-note review queue the review sidebar lists. */
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `note_reviews` (" +
+                        "`path` TEXT NOT NULL PRIMARY KEY, " +
+                        "`title` TEXT NOT NULL, " +
+                        "`set` TEXT NOT NULL, " +
+                        "`priority` TEXT NOT NULL, " +
+                        "`due` TEXT, " +
+                        "`attempts` INTEGER NOT NULL, " +
+                        "`correctCount` INTEGER NOT NULL, " +
+                        "`streak` INTEGER NOT NULL, " +
+                        "`intervalDays` INTEGER NOT NULL, " +
+                        "`timeSpentTotal` INTEGER NOT NULL, " +
+                        "`lastConfidence` INTEGER NOT NULL, " +
+                        "`historyJson` TEXT NOT NULL, " +
+                        "`studyStatus` TEXT NOT NULL, " +
+                        "`knownUntil` TEXT, " +
+                        "`buriedUntil` TEXT, " +
+                        "`excluded` INTEGER NOT NULL, " +
+                        "`minutes` REAL NOT NULL, " +
+                        "`updatedAt` INTEGER NOT NULL)"
+                )
             }
         }
     }
