@@ -122,9 +122,14 @@ class ReferenceGraphTest {
         assertEquals("definition", ReferenceGraph.parseRow("f(x) = x^2").kind)
         assertEquals(listOf("x"), ReferenceGraph.parseRow("f(x) = x^2").params)
         assertEquals("parameter", ReferenceGraph.parseRow("a = 2").kind)
-        assertEquals("unsupported", ReferenceGraph.parseRow("[1, 2]").kind)
-        assertEquals("unsupported", ReferenceGraph.parseRow("x^2 + y^2 = 9").kind)
-        assertEquals("unsupported", ReferenceGraph.parseRow("x < 2").kind)
+        assertEquals(
+            "Each point in a list needs a pair, like (1, 2).",
+            assertThrows(ReferenceGraph.GraphException::class.java) {
+                ReferenceGraph.parseRow("[1, 2]")
+            }.message,
+        )
+        assertEquals("implicit", ReferenceGraph.parseRow("x^2 + y^2 = 9").kind)
+        assertEquals("inequality", ReferenceGraph.parseRow("x < 2").kind)
         assertEquals("explicit", ReferenceGraph.parseRow("sqrt(x) {x >= 0}").kind)
         assertEquals("x >= 0", ReferenceGraph.parseRow("sqrt(x) {x >= 0}").condition)
         assertThrows(ReferenceGraph.GraphException::class.java) { ReferenceGraph.parseRow("a = b") }
@@ -162,13 +167,13 @@ class ReferenceGraphTest {
     }
 
     @Test
-    fun `unsupported and invalid rows stay visible with an honest error`() {
+    fun `invalid rows stay visible with an honest error`() {
         val built = ReferenceGraph.buildGraph(
             listOf("x^2 + y^2 = 9", "sin(", "sqrt(-1)"),
             ReferenceGraph.DEFAULT_VIEW,
             41,
         )
-        assertTrue(built.rows[0].error.contains("batch 4b"))
+        assertTrue(built.rows[0].segments.isNotEmpty())
         assertTrue(built.rows[1].error.isNotEmpty())
         assertEquals("That expression has no real values in this window.", built.rows[2].error)
         assertTrue(built.rows.all { row -> row.points.isEmpty() || row.points.all { it.y == null } })

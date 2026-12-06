@@ -1,5 +1,6 @@
 package com.mcq_tracker.ui.screens
 
+import android.graphics.Bitmap
 import android.graphics.Paint
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -21,6 +23,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -33,8 +36,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -47,8 +52,12 @@ import androidx.compose.ui.unit.dp
 import com.mcq_tracker.domain.ReferenceGraph
 import com.mcq_tracker.domain.ReferenceGraph.Built
 import com.mcq_tracker.domain.ReferenceGraph.GraphView
+import com.mcq_tracker.domain.ReferenceGraphTable
+import com.mcq_tracker.domain.ReferenceGraphComplex
 import com.mcq_tracker.ui.tokens.McqSpacing
+import kotlin.math.abs
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 private val GRAPH_COLORS = listOf(
@@ -58,6 +67,12 @@ private val GRAPH_COLORS = listOf(
 
 private const val GRAPH_HEIGHT_DP = 320
 
+private data class SliderBounds(
+    val min: Double = -10.0,
+    val max: Double = 10.0,
+    val step: Double = 0.1,
+)
+
 @Composable
 internal fun GraphSection() {
     var rows by remember { mutableStateOf(listOf("sin(x)", "x^2")) }
@@ -66,10 +81,32 @@ internal fun GraphSection() {
     var showLabels by remember { mutableStateOf(true) }
     var piTicks by remember { mutableStateOf(false) }
     var degrees by remember { mutableStateOf(false) }
+    var complexMode by remember { mutableStateOf(false) }
+    var parameters by remember { mutableStateOf<Map<String, Double>>(emptyMap()) }
+    var sliderBounds by remember { mutableStateOf<Map<String, SliderBounds>>(emptyMap()) }
+    var columns by remember {
+        mutableStateOf(ReferenceGraphTable.normalizeColumns(listOf(ReferenceGraphTable.Column("x"))))
+    }
+    var tableRows by remember { mutableStateOf(emptyList<ReferenceGraphTable.Row>()) }
+    var regressionX by remember { mutableStateOf<String?>(null) }
+    var regressionY by remember { mutableStateOf<String?>(null) }
+
+    val tableState = remember(columns, tableRows) { ReferenceGraphTable.resolveTable(columns, tableRows) }
+    val normalizedColumns = tableState.columns
+    val pair = remember(columns, tableRows, regressionX, regressionY) {
+        ReferenceGraphTable.regressionPair(columns, tableRows, regressionX, regressionY)
+    }
+    val chosenPair = remember(normalizedColumns, regressionX, regressionY) {
+        ReferenceGraphTable.normalizeRegressionPair(
+            ReferenceGraphTable.RegressionSelection(regressionX, regressionY),
+            normalizedColumns,
+        )
+    }
 
     Text(
-        "A local Cartesian grapher. Explicit rows, function definitions, parameters and restrictions use the " +
-            "plugin's expression grammar. Drag to pan, pinch to zoom, or use the buttons; every sample stays on this device.",
+        "A local grapher for explicit, implicit, polar, parametric, inequality, point, slider, complex and " +
+            "regression rows. The expression grammar, sampling limits and regression solver are the plugin's; " +
+            "every sample stays on this device.",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.outline,
     )
@@ -88,7 +125,15 @@ internal fun GraphSection() {
                 value = text,
                 onValueChange = { next -> rows = rows.toMutableList().also { it[index] = next } },
                 label = { Text("Expression ${index + 1}") },
-                placeholder = { Text(if (index == 0) "e.g. sin(x)" else "e.g. x^2") },
+                placeholder = {
+                    Text(
+                        when (index) {
+                            0 -> "e.g. sin(x), x^2 + y^2 = 9"
+                            1 -> "e.g. r = 1 + cos(theta)"
+                            else -> "e.g. y ~ m x + b"
+                        }
+                    )
+                },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
                 modifier = Modifier.weight(1f),
@@ -105,6 +150,8 @@ internal fun GraphSection() {
         Modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8),
     ) {
+        FilterChip(selected = !complexMode, onClick = { complexMode = false }, label = { Text("Graph") })
+        FilterChip(selected = complexMode, onClick = { complexMode = true }, label = { Text("Complex plane") })
         FilterChip(selected = showMinorGrid, onClick = { showMinorGrid = !showMinorGrid }, label = { Text("Minor grid") })
         FilterChip(selected = showLabels, onClick = { showLabels = !showLabels }, label = { Text("Tick labels") })
         FilterChip(selected = piTicks, onClick = { piTicks = !piTicks }, label = { Text("π ticks") })
@@ -114,60 +161,378 @@ internal fun GraphSection() {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val density = LocalDensity.current
         val widthPx = with(density) { maxWidth.toPx() }
-        val built = remember(rows, view, widthPx) {
-            val samples = max(3, (widthPx * 1.5f).roundToInt())
-            ReferenceGraph.buildGraph(rows, view, samples)
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-            GraphCanvas(
-                built = built,
-                view = view,
-                showMinorGrid = showMinorGrid,
-                showLabels = showLabels,
-                piTicks = piTicks,
-                degrees = degrees,
-                onViewChange = { view = ReferenceGraph.clampView(it) },
-            )
-            Row(
-                Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8),
-            ) {
-                Button(onClick = {
-                    val center = ((view.xMin + view.xMax) / 2) to ((view.yMin + view.yMax) / 2)
-                    view = ReferenceGraph.clampView(ReferenceGraph.zoomView(view, 0.8, center))
-                }) { Text("+") }
-                Button(onClick = {
-                    val center = ((view.xMin + view.xMax) / 2) to ((view.yMin + view.yMax) / 2)
-                    view = ReferenceGraph.clampView(ReferenceGraph.zoomView(view, 1.25, center))
-                }) { Text("−") }
-                Button(onClick = { view = ReferenceGraph.fitView(built) }) { Text("Fit") }
-                Button(onClick = { view = ReferenceGraph.DEFAULT_VIEW }) { Text("Reset") }
+        val logicalWidth = maxWidth.value
+        val sampleCount = max(3, (logicalWidth * 1.5f).roundToInt())
+        val built = remember(rows, view, sampleCount, pair.points, parameters, logicalWidth) {
+            try {
+                ReferenceGraph.buildGraph(
+                    rows = rows,
+                    view = view,
+                    samples = sampleCount,
+                    data = pair.points,
+                    parameters = parameters,
+                    resolutionX = max(8, (logicalWidth / 3f).roundToInt()),
+                    resolutionY = (GRAPH_HEIGHT_DP / 3f).roundToInt(),
+                    regionX = max(8, (logicalWidth / 7f).roundToInt()),
+                    regionY = (GRAPH_HEIGHT_DP / 10f).roundToInt(),
+                )
+            } catch (e: Exception) {
+                Built(emptyList(), view.xMin, view.xMax, view.yMin, view.yMax, pair.points, e.message ?: "")
             }
-            built.rows.filter { it.error.isNotEmpty() }.forEach { row ->
+        }
+
+        if (complexMode) {
+            ComplexSection(expression = rows.firstOrNull { it.isNotBlank() } ?: "", view = view, widthDp = logicalWidth)
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
+                GraphCanvas(
+                    built = built,
+                    view = view,
+                    showMinorGrid = showMinorGrid,
+                    showLabels = showLabels,
+                    piTicks = piTicks,
+                    degrees = degrees,
+                    onViewChange = { view = ReferenceGraph.clampView(it) },
+                )
+                Row(
+                    Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8),
+                ) {
+                    Button(onClick = {
+                        val center = ((view.xMin + view.xMax) / 2) to ((view.yMin + view.yMax) / 2)
+                        view = ReferenceGraph.clampView(ReferenceGraph.zoomView(view, 0.8, center))
+                    }) { Text("+") }
+                    Button(onClick = {
+                        val center = ((view.xMin + view.xMax) / 2) to ((view.yMin + view.yMax) / 2)
+                        view = ReferenceGraph.clampView(ReferenceGraph.zoomView(view, 1.25, center))
+                    }) { Text("−") }
+                    Button(onClick = { view = ReferenceGraph.fitView(built) }) { Text("Fit") }
+                    Button(onClick = { view = ReferenceGraph.DEFAULT_VIEW }) { Text("Reset") }
+                }
+
+                built.rows.filter { it.kind == "parameter" && it.name != null }.forEach { row ->
+                    val name = row.name ?: return@forEach
+                    val bounds = sliderBounds[name] ?: SliderBounds()
+                    val value = row.value ?: return@forEach
+                    val low = min(bounds.min, bounds.max)
+                    val high = max(bounds.min, bounds.max)
+                    val step = if (bounds.step > 0) bounds.step else 0.1
+                    Column(Modifier.fillMaxWidth()) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("$name = ${ReferenceGraph.formatGraphFit(value)}", style = MaterialTheme.typography.labelMedium)
+                            if (high > low) {
+                                Slider(
+                                    value = value.coerceIn(low, high).toFloat(),
+                                    onValueChange = { next ->
+                                        val snapped = low + ((next - low) / step).roundToInt() * step
+                                        parameters = parameters + (name to snapped.coerceIn(low, high))
+                                    },
+                                    valueRange = low.toFloat()..high.toFloat(),
+                                    steps = if (step > 0) {
+                                        (((high - low) / step).roundToInt() - 1).coerceIn(0, 1000)
+                                    } else 0,
+                                    modifier = Modifier.weight(1f),
+                                )
+                            } else {
+                                Text("Set min below max to use the slider.", style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
+                            SliderBoundField("min", bounds.min) { next ->
+                                sliderBounds = sliderBounds + (name to bounds.copy(min = next))
+                            }
+                            SliderBoundField("max", bounds.max) { next ->
+                                sliderBounds = sliderBounds + (name to bounds.copy(max = next))
+                            }
+                            SliderBoundField("step", bounds.step) { next ->
+                                sliderBounds = sliderBounds + (name to bounds.copy(step = next))
+                            }
+                        }
+                    }
+                }
+
+                built.rows.filter { it.error.isNotEmpty() }.forEach { row ->
+                    Text(
+                        "${row.label}: ${row.error}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                built.rows.filter { it.kind == "regression" && it.parameters.isNotEmpty() }.forEach { row ->
+                    val parts = row.parameters.map { "${it.name} = ${ReferenceGraph.formatGraphFit(it.value)}" }.toMutableList()
+                    parts += if (row.r2 == null) "R² —" else "R² = ${ReferenceGraph.formatGraphFit(row.r2)}"
+                    Text(parts.joinToString(" · "), style = MaterialTheme.typography.labelSmall)
+                }
+                val drawn = built.rows.count { row ->
+                    (row.points.any { point -> point.y != null } || row.segments.isNotEmpty() ||
+                        row.markers.isNotEmpty() || row.region != null || row.polygon.isNotEmpty())
+                }
                 Text(
-                    "${row.label}: ${row.error}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
+                    if (drawn == 0) "No curve is visible in this window." else
+                        "$drawn row${if (drawn == 1) "" else "s"} in view. " +
+                            "Window x ${ReferenceGraph.formatTickValue(view.xMin)} to " +
+                            "${ReferenceGraph.formatTickValue(view.xMax)}, y ${ReferenceGraph.formatTickValue(view.yMin)} to " +
+                            "${ReferenceGraph.formatTickValue(view.yMax)}.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline,
                 )
             }
-            val drawn = built.rows.count { it.kind == "explicit" && it.points.any { point -> point.y != null } }
+        }
+    }
+
+    if (!complexMode) {
+        Text(
+            "Data table for regression rows",
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.padding(top = McqSpacing.s12),
+        )
+        Text(
+            "A column with an expression is computed from the other columns by name. " +
+                "The regression reads the chosen x and y columns; blank or non-numeric pairs are skipped.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.outline,
+        )
+        Row(
+            Modifier.horizontalScroll(rememberScrollState()).padding(vertical = McqSpacing.s8),
+            horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8),
+        ) {
+            normalizedColumns.forEachIndexed { index, column ->
+                Column(Modifier.width(190.dp)) {
+                    OutlinedTextField(
+                        value = column.name,
+                        onValueChange = { next ->
+                            val old = columns.getOrNull(index)?.name ?: column.name
+                            val nextColumns = ReferenceGraphTable.normalizeColumns(
+                                columns.mapIndexed { i, entry ->
+                                    if (i == index) entry.copy(name = next) else entry
+                                },
+                            )
+                            val newName = nextColumns.getOrNull(index)?.name ?: old
+                            if (newName != old) {
+                                tableRows = ReferenceGraphTable.normalizeRows(
+                                    tableRows.map { row ->
+                                        ReferenceGraphTable.Row(
+                                            row.cells + (newName to (row.cells[old] ?: "")) - old
+                                        )
+                                    },
+                                    nextColumns,
+                                )
+                                if (regressionX == old) regressionX = newName
+                                if (regressionY == old) regressionY = newName
+                            }
+                            columns = nextColumns
+                        },
+                        label = { Text("Column ${index + 1}") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = column.expression,
+                        onValueChange = { next ->
+                            columns = columns.toMutableList().also { it[index] = it[index].copy(expression = next) }
+                        },
+                        label = { Text("Expression (optional)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    TextButton(
+                        onClick = {
+                            if (columns.size <= ReferenceGraphTable.MIN_COLUMNS) return@TextButton
+                            val next = ReferenceGraphTable.normalizeColumns(
+                                columns.filterIndexed { i, _ -> i != index }
+                            )
+                            tableRows = ReferenceGraphTable.normalizeRows(tableRows, next)
+                            columns = next
+                            val chosen = ReferenceGraphTable.normalizeRegressionPair(
+                                ReferenceGraphTable.RegressionSelection(regressionX, regressionY), next
+                            )
+                            regressionX = chosen.x
+                            regressionY = chosen.y
+                        },
+                        enabled = columns.size > ReferenceGraphTable.MIN_COLUMNS,
+                    ) { Text("Remove column") }
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
+            TextButton(onClick = {
+                if (columns.size >= ReferenceGraphTable.MAX_COLUMNS) return@TextButton
+                val next = ReferenceGraphTable.normalizeColumns(
+                    columns + ReferenceGraphTable.Column("column${columns.size + 1}")
+                )
+                tableRows = ReferenceGraphTable.normalizeRows(tableRows, next)
+                columns = next
+            }, enabled = columns.size < ReferenceGraphTable.MAX_COLUMNS) { Text("Add column") }
+            TextButton(onClick = {
+                if (tableRows.size >= ReferenceGraphTable.MAX_ROWS) return@TextButton
+                tableRows = ReferenceGraphTable.normalizeRows(
+                    tableRows + ReferenceGraphTable.Row(emptyMap()),
+                    columns,
+                )
+            }, enabled = tableRows.size < ReferenceGraphTable.MAX_ROWS) { Text("Add data point") }
+        }
+
+        Row(
+            Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("regression x", style = MaterialTheme.typography.labelSmall)
+            normalizedColumns.forEach { column ->
+                FilterChip(
+                    selected = chosenPair.x == column.name,
+                    onClick = { regressionX = column.name },
+                    label = { Text(column.name) },
+                )
+            }
+            Text("regression y", style = MaterialTheme.typography.labelSmall)
+            normalizedColumns.forEach { column ->
+                FilterChip(
+                    selected = chosenPair.y == column.name,
+                    onClick = { regressionY = column.name },
+                    label = { Text(column.name) },
+                )
+            }
+        }
+
+        if (tableState.rows.isEmpty()) {
+            Text("No data points yet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+        }
+        tableState.rows.forEachIndexed { index, row ->
+            Row(
+                Modifier.horizontalScroll(rememberScrollState()).padding(bottom = McqSpacing.s4),
+                horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                normalizedColumns.forEach { column ->
+                    if (column.expression.isNotEmpty()) {
+                        Text(
+                            ReferenceGraphTable.computedDisplay(tableState.byName[column.name]?.values?.getOrNull(index)),
+                            modifier = Modifier.width(92.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    } else {
+                        OutlinedTextField(
+                            value = row.cells[column.name] ?: "",
+                            onValueChange = { next ->
+                                tableRows = tableRows.toMutableList().also { list ->
+                                    list[index] = ReferenceGraphTable.Row(
+                                        list[index].cells + (column.name to next)
+                                    )
+                                }
+                            },
+                            placeholder = { Text(column.name) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.width(100.dp),
+                        )
+                    }
+                }
+                TextButton(onClick = {
+                    tableRows = tableRows.filterIndexed { i, _ -> i != index }
+                }) { Text("Remove point") }
+            }
+        }
+        if (tableState.errors.isNotEmpty()) {
             Text(
-                if (drawn == 0) "No explicit curve is visible in this window." else
-                    "$drawn curve${if (drawn == 1) "" else "s"} in view. " +
-                        "Window x ${ReferenceGraph.formatTickValue(view.xMin)} to " +
-                        "${ReferenceGraph.formatTickValue(view.xMax)}, y ${ReferenceGraph.formatTickValue(view.yMin)} to " +
-                        "${ReferenceGraph.formatTickValue(view.yMax)}.",
-                style = MaterialTheme.typography.labelSmall,
+                tableState.errors.joinToString(" ") { it.message },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+        if (!pair.ok) {
+            Text(pair.message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        } else if (pair.skipped > 0) {
+            Text(
+                "${pair.skipped} row${if (pair.skipped == 1) "" else "s"} skipped because x or y is blank or not a number.",
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.outline,
             )
         }
     }
 
     Text(
-        "Supported: + − × ÷, powers, parentheses, implicit multiplication, comparisons, piecewise braces, " +
-            "and the plugin's trig, hyperbolic, root, log, rounding and multi-argument functions. Implicit equations, " +
-            "inequalities, polar, complex, parametric and regression rows are reported as deferred to graph batch 4b.",
+        "Supported rows: explicit y = f(x), implicit equations, inequalities, polar r(theta), parametric " +
+            "pairs with optional t ranges and fill, points and point lists with open/closed labels, slider " +
+            "parameters, function definitions, restrictions, complex domain coloring, and y ~ model " +
+            "regressions over the data table. Images, folders, history and PNG/CSV/print export remain for batch 4c.",
         style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.outline,
+        modifier = Modifier.padding(top = McqSpacing.s8),
+    )
+}
+
+@Composable
+private fun SliderBoundField(label: String, value: Double, onChange: (Double) -> Unit) {
+    var text by remember(value) { mutableStateOf(ReferenceGraph.formatGraphFit(value)) }
+    OutlinedTextField(
+        value = text,
+        onValueChange = { next ->
+            text = next
+            next.trim().toDoubleOrNull()?.takeIf { it.isFinite() }?.let(onChange)
+        },
+        label = { Text(label) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        modifier = Modifier.width(88.dp),
+    )
+}
+
+@Composable
+private fun ComplexSection(expression: String, view: GraphView, widthDp: Float) {
+    val height = GRAPH_HEIGHT_DP.coerceAtMost(400)
+    val maxWidthByPixels = (ReferenceGraphComplex.MAX_PIXELS / height).coerceAtMost(640)
+    val width = widthDp.roundToInt().coerceIn(16, maxWidthByPixels)
+    val rendered = remember(expression, view, width, height) {
+        runCatching {
+            ReferenceGraphComplex.renderDomain(
+                expression = expression,
+                xMin = view.xMin,
+                xMax = view.xMax,
+                yMin = view.yMin,
+                yMax = view.yMax,
+                width = width,
+                height = height,
+            )
+        }
+    }
+    rendered.exceptionOrNull()?.let { error ->
+        Text(error.message ?: "That complex expression is not valid.", color = MaterialTheme.colorScheme.error)
+        return
+    }
+    val image = rendered.getOrNull() ?: return
+    val bitmap = remember(image) {
+        val colors = IntArray(image.width * image.height)
+        var offset = 0
+        for (i in colors.indices) {
+            val r = image.pixels[offset].toInt() and 0xFF
+            val g = image.pixels[offset + 1].toInt() and 0xFF
+            val b = image.pixels[offset + 2].toInt() and 0xFF
+            val a = image.pixels[offset + 3].toInt() and 0xFF
+            colors[i] = (a shl 24) or (r shl 16) or (g shl 8) or b
+            offset += 4
+        }
+        Bitmap.createBitmap(image.width, image.height, Bitmap.Config.ARGB_8888).apply {
+            setPixels(colors, 0, image.width, 0, 0, image.width, image.height)
+        }
+    }
+    Canvas(Modifier.fillMaxWidth().height(GRAPH_HEIGHT_DP.dp)) {
+        val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+        drawContext.canvas.nativeCanvas.drawBitmap(
+            bitmap,
+            null,
+            android.graphics.Rect(0, 0, size.width.toInt(), size.height.toInt()),
+            paint,
+        )
+    }
+    Text(
+        "Domain coloring of ${image.expression}: ${image.width} × ${image.height} samples, " +
+            "${image.finite} finite pixels. Hue is argument and lightness is magnitude.",
+        style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.outline,
     )
 }
@@ -242,7 +607,7 @@ private fun GraphCanvas(
                 textSize = 11.dp.toPx()
             }
             for (x in xAxis.ticks) {
-                if (kotlin.math.abs(x) < xAxis.step / 1000) continue
+                if (abs(x) < xAxis.step / 1000) continue
                 paint.textAlign = Paint.Align.CENTER
                 drawContext.canvas.nativeCanvas.drawText(
                     ReferenceGraph.formatAxisTick(x, "x", if (degrees) "degrees" else "radians", piTicks),
@@ -250,7 +615,7 @@ private fun GraphCanvas(
                 )
             }
             for (y in yAxis.ticks) {
-                if (kotlin.math.abs(y) < yAxis.step / 1000) continue
+                if (abs(y) < yAxis.step / 1000) continue
                 paint.textAlign = Paint.Align.RIGHT
                 drawContext.canvas.nativeCanvas.drawText(
                     ReferenceGraph.formatAxisTick(y, "y"),
@@ -264,34 +629,110 @@ private fun GraphCanvas(
         }
 
         built.rows.forEach { row ->
-            if (row.points.isEmpty()) return@forEach
             val color = GRAPH_COLORS[row.index % GRAPH_COLORS.size]
-            val path = Path()
-            var drawing = false
-            var lastX: Float? = null
-            var lastY: Float? = null
-            for (point in row.points) {
-                val y = point.y
-                if (y == null) {
-                    drawing = false
-                    lastX = null
-                    lastY = null
-                    continue
+            row.region?.let { region ->
+                val fill = color.copy(alpha = 0.16f)
+                for (j in 0 until region.rows) {
+                    for (i in 0 until region.cols) {
+                        if (region.cells.getOrNull(j * region.cols + i) != 1) continue
+                        val x0 = px(region.x0 + region.dx * i)
+                        val x1 = px(region.x0 + region.dx * (i + 1))
+                        val y0 = py(region.y0 + region.dy * (j + 1))
+                        val y1 = py(region.y0 + region.dy * j)
+                        drawRect(fill, topLeft = Offset(x0, y0), size = Size(x1 - x0, y1 - y0))
+                    }
                 }
-                val xPx = px(point.x)
-                val yPx = py(y)
-                if (!drawing || (lastX != null && kotlin.math.abs(xPx - lastX!!) > width * 0.8f) ||
-                    (lastY != null && kotlin.math.abs(yPx - lastY!!) > height * 0.8f)
-                ) {
-                    path.moveTo(xPx, yPx)
-                    drawing = true
-                } else {
-                    path.lineTo(xPx, yPx)
-                }
-                lastX = xPx
-                lastY = yPx
             }
-            drawPath(path, color, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+            if (row.polygon.size >= 3) {
+                val polygon = Path()
+                row.polygon.forEachIndexed { index, point ->
+                    val y = point.y ?: return@forEachIndexed
+                    if (index == 0) polygon.moveTo(px(point.x), py(y)) else polygon.lineTo(px(point.x), py(y))
+                }
+                polygon.close()
+                drawPath(polygon, color.copy(alpha = 0.16f))
+                drawPath(polygon, color, style = Stroke(width = 1.5.dp.toPx()))
+            }
+        }
+
+        built.rows.forEach { row ->
+            val color = GRAPH_COLORS[row.index % GRAPH_COLORS.size]
+            if (row.points.isNotEmpty()) {
+                val path = Path()
+                var drawing = false
+                var lastX: Float? = null
+                var lastY: Float? = null
+                for (point in row.points) {
+                    val y = point.y
+                    if (y == null || !point.x.isFinite()) {
+                        drawing = false
+                        lastX = null
+                        lastY = null
+                        continue
+                    }
+                    val xPx = px(point.x)
+                    val yPx = py(y)
+                    if (!drawing || (lastX != null && abs(xPx - lastX!!) > width * 0.8f) ||
+                        (lastY != null && abs(yPx - lastY!!) > height * 0.8f)
+                    ) {
+                        path.moveTo(xPx, yPx)
+                        drawing = true
+                    } else {
+                        path.lineTo(xPx, yPx)
+                    }
+                    lastX = xPx
+                    lastY = yPx
+                }
+                drawPath(path, color, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+            }
+            if (row.segments.isNotEmpty()) {
+                val effect = if (row.strict) PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())) else null
+                row.segments.forEach { segment ->
+                    drawLine(
+                        color = color,
+                        start = Offset(px(segment.x1), py(segment.y1)),
+                        end = Offset(px(segment.x2), py(segment.y2)),
+                        strokeWidth = 2.dp.toPx(),
+                        pathEffect = effect,
+                    )
+                }
+            }
+        }
+
+        built.rows.forEach { row ->
+            if (row.markers.isEmpty()) return@forEach
+            val color = GRAPH_COLORS[row.index % GRAPH_COLORS.size]
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                this.color = color.toArgb()
+                textSize = 11.dp.toPx()
+            }
+            for (marker in row.markers) {
+                val x = px(marker.x)
+                val y = py(marker.y)
+                val radius = 4.5.dp.toPx()
+                if (row.style == "open") {
+                    drawCircle(surfaceColor, radius, Offset(x, y))
+                    drawCircle(color, radius, Offset(x, y), style = Stroke(width = 1.5.dp.toPx()))
+                } else {
+                    drawCircle(color, radius, Offset(x, y))
+                }
+                if (marker.label.isEmpty() || !showLabels) continue
+                val estimate = marker.label.length * 6.6f
+                var labelX = x + 8.dp.toPx()
+                var align = Paint.Align.LEFT
+                if (labelX + estimate > width - 2) {
+                    labelX = x - 8.dp.toPx()
+                    align = Paint.Align.RIGHT
+                }
+                if (labelX < 4) {
+                    labelX = 4f
+                    align = Paint.Align.LEFT
+                }
+                var labelY = y - 8.dp.toPx()
+                if (labelY < 14.dp.toPx()) labelY = y + 16.dp.toPx()
+                paint.textAlign = align
+                drawContext.canvas.nativeCanvas.drawText(marker.label, labelX, labelY, paint)
+            }
         }
     }
 }

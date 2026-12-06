@@ -12,6 +12,17 @@ object WhatsNew {
 
     val RELEASES = listOf(
         Release(
+            version = "0.20.0",
+            date = "December 6, 2026",
+            title = "Reference: a fuller grapher",
+            bullets = listOf(
+                "Plot polar, parametric, implicit and inequality rows, plus points, point lists and sliders.",
+                "Switch to complex domain coloring for the first expression in z, x and y.",
+                "Edit a data table with computed columns and fit y ~ models with coefficients and R².",
+                "Graph images, folders, history and PNG/CSV/print export remain for the next batch."
+            )
+        ),
+        Release(
             version = "0.19.0",
             date = "December 6, 2026",
             title = "Reference: a Cartesian grapher",

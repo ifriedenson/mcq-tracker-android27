@@ -4,7 +4,7 @@ A local-first Android port of the [mcq-tracker Obsidian plugin](https://github.c
 Questions are Markdown notes in the plugin's format; the app reads them, practises them with the
 plugin's grading and spaced-review rules, and keeps every attempt in a local database.
 
-**Version:** 0.19.0 (versionCode 19).
+**Version:** 0.20.0 (versionCode 20).
 
 **Parity status:** see [`docs/parity-gaps.md`](parity-gaps.md). The core loop (parse → grade →
 schedule → import) and the practice settings are equivalent and tested; the plugin's larger modules
@@ -39,16 +39,16 @@ are inventoried there surface by surface, worst-first.
   AND across fields), several OR'd sets, folder chains that include subfolders, per-value counts,
   the `N match · N due · N new · N in this mode` line, and named presets with Save/Update/Delete.
   Starting a filtered session leaves hidden, known and suspended questions out.
-- **Reference graph**: explicit Cartesian rows, function definitions, parameters and restrictions
-  with the plugin's expression grammar; drag to pan, pinch or use buttons to zoom, toggle the
-  minor grid, tick labels, pi ticks and degrees, and fit or reset the view. The plugin's bounded
-  sampling is kept; polar/complex/parametric, implicit/inequality, data/regression and graph
-  history/export remain for 4b/4c.
+- **Reference graph**: explicit, implicit, inequality, polar, parametric, point, point-list, slider
+  and complex rows with the plugin's expression grammar and bounded sampling; drag to pan, pinch or
+  use buttons to zoom, toggle the minor grid, tick labels, pi ticks and degrees, and fit or reset the
+  view. The editable data table has named and computed columns plus `y ~ model` regressions with the
+  plugin's coefficients and R². Graph images, folders, history and PNG/CSV/print export remain for 4c.
 - **Stats** with accuracy, attempts, due, readiness, skill weak spots and a twelve-week heatmap.
 - The plugin's ladder scheduling (1-3-7-21-60; guess 2 days; miss tomorrow), select-all set
   grading, numeric tolerances/units, `stimulus_id` borrowing and the note answer-key formats.
 
-Not built yet: the rest of Reference (graph 4b/4c, geometry, 3D, vector fields, AP score/resources
+Not built yet: the rest of Reference (graph 4c, geometry, 3D, vector fields, AP score/resources
 and the practice mini-reference), Flashcards, the study workspace, Insights' remaining tabs, the AI
 agent, the web browser and the plugin's remaining settings pages.
 They are listed in the parity doc with the plugin source evidence for each.
@@ -103,9 +103,9 @@ mirrors, preview tokens).
 
 ## Verified on this VM (2026-12-06)
 
-- `gradle :app:testDebugUnitTest` → 265 tests, 0 failures.
+- `gradle :app:testDebugUnitTest` → 295 tests, 0 failures.
 - `gradle :app:assembleDebug` → BUILD SUCCESSFUL, `app/build/outputs/apk/debug/app-debug.apk`
-  (version 0.19.0, 17 MB).
+  (version 0.20.0, 17.0 MB).
 - `python3 tools/verify.py` → ALL PASS.
 - **Not verified:** no emulator was started here, so the APK has not been launched and the Compose
   screens have not been inspected on a device.
@@ -160,11 +160,13 @@ Build memory: 4 GB VM, no swap. `gradle.properties` caps Gradle at 1280 MB, the 
 - Reference additions: `ReferenceUnits.kt` (10 categories, 60 units, offset temperature conversion),
   `ReferenceCalculator.kt` (the plugin's restricted real-expression parser plus the optional complex
   mode), `ReferenceSmiles.kt` (the SMILES subset, layout and Canvas geometry) and
-  `ReferenceMatrix.kt` (matrix arithmetic) and `ReferenceGraph.kt` (the plugin's restricted graph
-  parser, summation/product notation, viewport, ticks and bounded explicit-row sampling).
-  `ReferenceTools.kt`, `ReferenceStructuresSection.kt`, `ReferenceMatrixSection.kt` and
-  `ReferenceGraphSection.kt` hold their UI. The converter, calculator, structures, matrix and graph
-  core are on the Reference tab; graph 4b/4c and the later batches remain in `docs/parity-gaps.md`.
+  `ReferenceMatrix.kt` (matrix arithmetic), `ReferenceGraph.kt` (the plugin's restricted graph
+  parser, summation/product notation, viewport, ticks and bounded row builders),
+  `ReferenceGraphTable.kt` (named/computed data columns and the regression pair) and
+  `ReferenceGraphComplex.kt` (complex parser and domain coloring). `ReferenceTools.kt`,
+  `ReferenceStructuresSection.kt`, `ReferenceMatrixSection.kt` and `ReferenceGraphSection.kt` hold
+  their UI. The converter, calculator, structures, matrix and graph through batch 4b are on the
+  Reference tab; graph 4c and the later batches remain in `docs/parity-gaps.md`.
 - `domain/Analytics.kt` — concept mastery by source note, confidence calibration and the 8-week
   retention trend, with the plugin's bands, empty states and trimmed-history credit rule.
 - `importer/QuickAdd.kt` and `StarterPacks.kt` — the plugin's plain-text parser and its two shipped
