@@ -25,10 +25,12 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.mcq_tracker.data.AppContainer
 import com.mcq_tracker.domain.SessionMode
+import com.mcq_tracker.ui.FilterViewModel
 import com.mcq_tracker.ui.SessionViewModel
 import com.mcq_tracker.ui.TrackerViewModel
 import com.mcq_tracker.ui.screens.DashboardScreen
 import com.mcq_tracker.ui.screens.ExportScreen
+import com.mcq_tracker.ui.screens.FilterScreen
 import com.mcq_tracker.ui.screens.HiddenItemsScreen
 import com.mcq_tracker.ui.screens.ImportScreen
 import com.mcq_tracker.ui.screens.PracticeScreen
@@ -42,6 +44,7 @@ class MainActivity : ComponentActivity() {
         val repo = AppContainer.repository(applicationContext)
         val settingsStore = AppContainer.settings(applicationContext)
         val sessionStore = AppContainer.session(applicationContext)
+        val filterStore = AppContainer.filters(applicationContext)
         setContent {
             McqTrackerTheme {
                 val trackerFactory = viewModelFactory {
@@ -50,11 +53,16 @@ class MainActivity : ComponentActivity() {
                 val sessionFactory = viewModelFactory {
                     initializer { SessionViewModel(repo, settingsStore, sessionStore) }
                 }
+                val filterFactory = viewModelFactory {
+                    initializer { FilterViewModel(repo, filterStore) }
+                }
                 val tracker: TrackerViewModel = viewModel(factory = trackerFactory)
                 val session: SessionViewModel = viewModel(factory = sessionFactory)
+                val filterPicker: FilterViewModel = viewModel(factory = filterFactory)
                 val trackerState by tracker.state.collectAsState()
                 val imports by tracker.imports.collectAsState()
                 val sessionState by session.state.collectAsState()
+                val filterState by filterPicker.state.collectAsState()
                 val settings by settingsStore.settings.collectAsState()
 
                 val nav = rememberNavController()
@@ -96,7 +104,8 @@ class MainActivity : ComponentActivity() {
                                 onQuickStart = startQuick,
                                 onImport = { nav.navigate("import") { launchSingleTop = true } },
                                 onSettings = { nav.navigate("settings") { launchSingleTop = true } },
-                                onHidden = { nav.navigate("hidden") { launchSingleTop = true } }
+                                onHidden = { nav.navigate("hidden") { launchSingleTop = true } },
+                                onFilters = { nav.navigate("filters") { launchSingleTop = true } }
                             )
                         }
                         composable("practice") {
@@ -113,7 +122,8 @@ class MainActivity : ComponentActivity() {
                                 onFlag = session::toggleFlag,
                                 onPause = session::togglePause,
                                 onExit = session::exit,
-                                onImport = { nav.navigate("import") { launchSingleTop = true } }
+                                onImport = { nav.navigate("import") { launchSingleTop = true } },
+                                onFilters = { nav.navigate("filters") { launchSingleTop = true } }
                             )
                         }
                         composable("dashboard") {
@@ -133,6 +143,26 @@ class MainActivity : ComponentActivity() {
                                 onDocuments = tracker::importDocuments,
                                 onSamples = tracker::importSamples,
                                 onText = tracker::importText
+                            )
+                        }
+                        composable("filters") {
+                            FilterScreen(
+                                state = trackerState,
+                                filter = filterState,
+                                onToggle = filterPicker::toggle,
+                                onClearField = filterPicker::clearField,
+                                onAddSet = filterPicker::addSet,
+                                onRemoveSet = filterPicker::removeSet,
+                                onMode = filterPicker::setMode,
+                                onApplyPreset = filterPicker::applyPreset,
+                                onSavePreset = filterPicker::savePreset,
+                                onUpdatePreset = filterPicker::updatePreset,
+                                onDeletePreset = filterPicker::deletePreset,
+                                onStart = { mode, sets ->
+                                    session.startFiltered(mode, 20, null, sets)
+                                    nav.navigate("practice") { launchSingleTop = true }
+                                },
+                                onBack = { nav.popBackStack() }
                             )
                         }
                         composable("export") {

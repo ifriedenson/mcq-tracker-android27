@@ -7,6 +7,8 @@ import com.mcq_tracker.data.QuestionEntity
 import com.mcq_tracker.data.SessionStore
 import com.mcq_tracker.data.SettingsStore
 import com.mcq_tracker.domain.AppSettings
+import com.mcq_tracker.domain.FilterSet
+import com.mcq_tracker.domain.Filters
 import com.mcq_tracker.domain.GradedAnswer
 import com.mcq_tracker.domain.Matching
 import com.mcq_tracker.domain.NumericGrading
@@ -103,6 +105,34 @@ class SessionViewModel(
                 return@launch
             }
             begin(queue, pool.mode, pool.label, wanted, minutes, null, settings)
+        }
+    }
+
+    /**
+     * The picker's session: studyable notes matching any active filter set,
+     * then the chosen pick mode (`plugin.js:11460-11472` + `filters.js:101-113`).
+     */
+    fun startFiltered(mode: SessionMode, limit: Int, minutes: Int? = null, sets: List<FilterSet>) {
+        ticker?.cancel()
+        viewModelScope.launch {
+            val settings = settingsStore.settings.value
+            _state.value = SessionState(loading = true, mode = mode, label = FILTERED, settings = settings)
+            val today = LocalDate.now().toString()
+            val filtered = repo.all().filter {
+                QuestionQueue.isStudyable(it, today) && Filters.matchesAny(it, sets)
+            }
+            val queue = QuestionQueue.build(filtered, mode, today, limit, null, settings.dailyCap)
+            if (queue.isEmpty()) {
+                _state.value = SessionState(
+                    mode = mode,
+                    label = FILTERED,
+                    empty = true,
+                    finished = true,
+                    settings = settings
+                )
+                return@launch
+            }
+            begin(queue, mode, FILTERED, limit, minutes, null, settings)
         }
     }
 
@@ -387,6 +417,10 @@ class SessionViewModel(
     private fun nextReviewFor(q: QuestionEntity, correct: Boolean, confidence: Int): String {
         val outcome = Scheduler.days(q.streak, correct, confidence, settingsStore.settings.value.ladder)
         return LocalDate.now().plusDays(outcome.nextInDays.toLong()).toString()
+    }
+
+    private companion object {
+        const val FILTERED = "Filtered practice"
     }
 
     private fun labelFor(mode: SessionMode): String = when (mode) {

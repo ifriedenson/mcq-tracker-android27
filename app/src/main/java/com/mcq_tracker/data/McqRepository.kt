@@ -32,6 +32,14 @@ class McqRepository(private val dao: QuestionDao) {
 
     suspend fun byId(id: String): QuestionEntity? = dao.byId(id)
 
+    fun observePresets(): Flow<List<FilterPresetEntity>> = dao.observePresets()
+
+    suspend fun presets(): List<FilterPresetEntity> = dao.presets()
+
+    suspend fun upsertPreset(preset: FilterPresetEntity) = dao.upsertPreset(preset)
+
+    suspend fun deletePreset(id: String) = dao.deletePreset(id)
+
     suspend fun importNotes(entries: List<NoteImporter.Entry>): ImportSummary {
         val parsed = NoteImporter.import(entries)
         var imported = 0

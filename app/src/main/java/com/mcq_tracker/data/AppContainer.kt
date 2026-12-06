@@ -14,6 +14,9 @@ object AppContainer {
     @Volatile
     private var session: SessionStore? = null
 
+    @Volatile
+    private var filters: FilterStore? = null
+
     fun repository(context: Context): McqRepository {
         return repository ?: synchronized(this) {
             repository ?: McqRepository(
@@ -25,7 +28,8 @@ object AppContainer {
                     .addMigrations(
                         McqDatabase.MIGRATION_1_2,
                         McqDatabase.MIGRATION_2_3,
-                        McqDatabase.MIGRATION_3_4
+                        McqDatabase.MIGRATION_3_4,
+                        McqDatabase.MIGRATION_4_5
                     )
                     .build()
                     .questionDao()
@@ -42,6 +46,12 @@ object AppContainer {
     fun session(context: Context): SessionStore {
         return session ?: synchronized(this) {
             session ?: SessionStore(context).also { session = it }
+        }
+    }
+
+    fun filters(context: Context): FilterStore {
+        return filters ?: synchronized(this) {
+            filters ?: FilterStore(context).also { filters = it }
         }
     }
 }

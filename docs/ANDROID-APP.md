@@ -4,7 +4,7 @@ A local-first Android port of the [mcq-tracker Obsidian plugin](https://github.c
 Questions are Markdown notes in the plugin's format; the app reads them, practises them with the
 plugin's grading and spaced-review rules, and keeps every attempt in a local database.
 
-**Version:** 0.4.0 (versionCode 4).
+**Version:** 0.5.0 (versionCode 5).
 
 **Parity status:** see [`docs/parity-gaps.md`](parity-gaps.md). The core loop (parse → grade →
 schedule → import) and the practice settings are equivalent and tested; the plugin's larger modules
@@ -28,6 +28,10 @@ are inventoried there surface by surface, worst-first.
 - **Export** from Stats: results CSV (28 columns), attempt-history CSV (12 columns), an answer-free
   practice sheet and a due-only review sheet, with the plugin's filenames and CSV escaping. Files
   are written through the system file picker and can be shared from the app.
+- **Practice filters** from Today or the Practice setup: typed values per field (OR inside a field,
+  AND across fields), several OR'd sets, folder chains that include subfolders, per-value counts,
+  the `N match · N due · N new · N in this mode` line, and named presets with Save/Update/Delete.
+  Starting a filtered session leaves hidden, known and suspended questions out.
 - **Stats** with accuracy, attempts, due, readiness, skill weak spots and a twelve-week heatmap.
 - The plugin's ladder scheduling (1-3-7-21-60; guess 2 days; miss tomorrow), select-all set
   grading, numeric tolerances/units, `stimulus_id` borrowing and the note answer-key formats.
@@ -86,9 +90,9 @@ mirrors, preview tokens).
 
 ## Verified on this VM (2026-12-06)
 
-- `gradle :app:testDebugUnitTest` → 95 tests, 0 failures.
+- `gradle :app:testDebugUnitTest` → 109 tests, 0 failures.
 - `gradle :app:assembleDebug` → BUILD SUCCESSFUL, `app/build/outputs/apk/debug/app-debug.apk`
-  (version 0.4.0, 16 MB).
+  (version 0.5.0, 16 MB).
 - `python3 tools/verify.py` → ALL PASS.
 - **Not verified:** no emulator was started here, so the APK has not been launched and the Compose
   screens have not been inspected on a device.
@@ -102,9 +106,12 @@ Build memory: 4 GB VM, no swap. `gradle.properties` caps Gradle at 1280 MB, the 
   readers and mode inference (pure Kotlin).
 - `domain/` — grading (`NumericGrading`, `AnswerTypes`, `Matching`), `Scheduler`, `QuestionQueue`,
   `StudyStatus`, `MissReasons`, `Stats`, history encoding. Pure and unit-tested.
-- `data/` — Room `questions` + `attempts` (schema v4, with 1→2, 2→3 and 3→4 migrations), `McqRepository`
+- `data/` — Room `questions`, `attempts` and `filter_presets` (schema v5, with 1→2, 2→3, 3→4 and
+  4→5 migrations), `McqRepository`, `SettingsStore`, `FilterStore`
   (import preserves tracking; submit writes the attempt and the new schedule; skip logs without
   counting an attempt), `SettingsStore`/`SessionStore`, `AppContainer`.
+- `domain/Filters.kt` — filter sets, folder chains, option counts, the pool summary and the preset
+  encoding. Pure and unit-tested.
 - `domain/ResultsExport.kt` and `SourceRef.kt` — the plugin's CSV columns, CSV escaping, printable
   sheets and provenance links. Pure and unit-tested.
 - `importer/` — note → question rules, plus Android folder/file/asset readers.

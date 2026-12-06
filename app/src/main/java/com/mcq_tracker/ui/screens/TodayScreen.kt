@@ -43,7 +43,8 @@ fun TodayScreen(
     onQuickStart: (Int?, Int?) -> Unit,
     onImport: () -> Unit,
     onSettings: () -> Unit,
-    onHidden: () -> Unit
+    onHidden: () -> Unit,
+    onFilters: () -> Unit
 ) {
     val overall = state.overall
     Column(
@@ -149,6 +150,9 @@ fun TodayScreen(
                     onClick = { onStart(SessionMode.DUE, 50, null, null) },
                     modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
                 ) { Text("Review due only (${overall.due})") }
+            }
+            TextButton(onClick = onFilters, modifier = Modifier.fillMaxWidth()) {
+                Text("Filters and presets")
             }
         }
 

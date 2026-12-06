@@ -82,10 +82,11 @@ fun PracticeScreen(
     onFlag: () -> Unit,
     onPause: () -> Unit,
     onExit: () -> Unit,
-    onImport: () -> Unit
+    onImport: () -> Unit,
+    onFilters: () -> Unit
 ) {
     when {
-        state.mode == null && !state.finished -> StartPanel(state, onStart, onQuickStart, onImport)
+        state.mode == null && !state.finished -> StartPanel(state, onStart, onQuickStart, onImport, onFilters)
         state.empty -> EmptyPanel(onStart, onImport, onExit)
         state.finished -> SummaryPanel(state, onStart, onExit)
         else -> ActivePanel(
@@ -108,7 +109,8 @@ private fun StartPanel(
     state: SessionState,
     onStart: (SessionMode, Int, Int?, String?) -> Unit,
     onQuickStart: (Int?, Int?) -> Unit,
-    onImport: () -> Unit
+    onImport: () -> Unit,
+    onFilters: () -> Unit
 ) {
     var byTime by remember { mutableStateOf(true) }
     var minutes by remember { mutableStateOf(5) }
@@ -161,6 +163,11 @@ private fun StartPanel(
                 modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
             ) { Text("Start Quick Practice") }
         }
+
+        OutlinedButton(
+            onClick = onFilters,
+            modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+        ) { Text("Filters and presets") }
 
         Text("Or a fixed set", style = MaterialTheme.typography.labelLarge)
         OutlinedButton(

@@ -40,4 +40,16 @@ interface QuestionDao {
 
     @Query("SELECT COUNT(*) FROM questions")
     suspend fun count(): Int
+
+    @Query("SELECT * FROM filter_presets ORDER BY createdAt")
+    fun observePresets(): Flow<List<FilterPresetEntity>>
+
+    @Query("SELECT * FROM filter_presets ORDER BY createdAt")
+    suspend fun presets(): List<FilterPresetEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertPreset(preset: FilterPresetEntity)
+
+    @Query("DELETE FROM filter_presets WHERE id = :id")
+    suspend fun deletePreset(id: String)
 }

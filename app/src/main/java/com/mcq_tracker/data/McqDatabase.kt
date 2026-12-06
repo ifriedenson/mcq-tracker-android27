@@ -6,8 +6,8 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [QuestionEntity::class, AttemptEntity::class],
-    version = 4,
+    entities = [QuestionEntity::class, AttemptEntity::class, FilterPresetEntity::class],
+    version = 5,
     exportSchema = false
 )
 abstract class McqDatabase : RoomDatabase() {
@@ -39,6 +39,20 @@ abstract class McqDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE questions ADD COLUMN path TEXT NOT NULL DEFAULT ''")
                 db.execSQL("ALTER TABLE questions ADD COLUMN sourceLabel TEXT NOT NULL DEFAULT ''")
                 db.execSQL("ALTER TABLE questions ADD COLUMN sourceLink TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
+        /** Saved practice-filter presets, preserving all questions and tracking. */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `filter_presets` (" +
+                        "`id` TEXT NOT NULL PRIMARY KEY, " +
+                        "`name` TEXT NOT NULL, " +
+                        "`sets` TEXT NOT NULL, " +
+                        "`mode` TEXT NOT NULL, " +
+                        "`createdAt` INTEGER NOT NULL)"
+                )
             }
         }
     }
