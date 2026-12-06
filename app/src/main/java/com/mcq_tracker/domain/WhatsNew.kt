@@ -12,6 +12,20 @@ object WhatsNew {
 
     val RELEASES = listOf(
         Release(
+            version = "0.40.0",
+            date = "December 6, 2026",
+            title = "Insights: the local dashboard and knowledge record",
+            bullets = listOf(
+                "Insights now opens on the plugin's Overview: practice and gradebook grades, course health, FSRS memory, the next seven days of review load, study activity, a 12-week heatmap and the nearest exam's readiness.",
+                "Every figure is read from local questions, cards, assignments, Study Workspace rows and study sessions. The practice grade uses the plugin's 90/80/70/60 letter scale and is kept separate from the weighted assignment gradebook.",
+                "Courses to watch uses the existing course-health thresholds: a 75% attendance target, a 14-day exam window and three logged sessions before attendance is judged.",
+                "The knowledge record now indexes the bodies of service-export notes stored in Room: headings, definitions, bold terms, formulas and cloze markers. Linked question evidence, coverage, due concepts and error-tag misconceptions stay local.",
+                "Vault source notes are not retained, so the knowledge record can only index imported note bodies and cannot open a source note. The panel states this instead of pretending a vault exists.",
+                "`mcq-dashboard` embeds inside Markdown notes still need a note editor and embed renderer; Android has neither, so that row stays Missing.",
+                "No new table is stored, so the Room schema stays at v25 with no migration."
+            )
+        ),
+        Release(
             version = "0.39.0",
             date = "December 6, 2026",
             title = "Data: study bundles, local notes and write-back copies",

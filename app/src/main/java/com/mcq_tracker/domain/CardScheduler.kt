@@ -279,6 +279,15 @@ object CardScheduler {
         )
     }
 
+    /** Current FSRS recall estimate, or null for a card without a reviewed stability. */
+    fun memoryNow(encoded: String, at: LocalDateTime): Double? {
+        val state = decodeFsrs(encoded) ?: return null
+        val last = state.last ?: return null
+        if (state.stability <= 0) return null
+        val elapsed = java.time.Duration.between(last, at).toMinutes().coerceAtLeast(0) / 1440.0
+        return forgettingCurve(elapsed, state.stability).coerceIn(0.0, 1.0)
+    }
+
     data class FsrsEncoded(val interval: Int, val encoded: String)
 
     fun fsrsResult(encoded: String, rating: Int, now: LocalDateTime, retention: Double): FsrsEncoded {

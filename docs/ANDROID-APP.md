@@ -4,7 +4,7 @@ A local-first Android port of the [mcq-tracker Obsidian plugin](https://github.c
 Questions are Markdown notes in the plugin's format; the app reads them, practises them with the
 plugin's grading and spaced-review rules, and keeps every attempt in a local database.
 
-**Version:** 0.39.0 (versionCode 39).
+**Version:** 0.40.0 (versionCode 40).
 
 **Parity status:** see [`docs/parity-gaps.md`](parity-gaps.md). The core loop (parse → grade →
 schedule → import) and the practice settings are equivalent and tested; the plugin's larger modules
@@ -195,8 +195,8 @@ are inventoried there surface by surface, worst-first.
 - The plugin's ladder scheduling (1-3-7-21-60; guess 2 days; miss tomorrow), select-all set
   grading, numeric tolerances/units, `stimulus_id` borrowing and the note answer-key formats.
 
-Not built yet: the study workspace's vault and card-only readings, Insights' remaining tabs, the
-AI agent, the web browser and the plugin's remaining settings pages.
+Not built yet: the study workspace's vault and card-only readings, Insights' `mcq-dashboard` note
+embeds, the AI agent, the web browser and the plugin's remaining settings pages.
 They are listed in the parity doc with the plugin source evidence for each.
 
 ## Note format
@@ -249,9 +249,9 @@ mirrors, preview tokens).
 
 ## Verified on this VM (2026-12-06)
 
-- `gradle :app:testDebugUnitTest` → 580 tests, 0 failures (63 classes).
+- `gradle :app:testDebugUnitTest` → 591 tests, 0 failures (65 classes).
 - `gradle :app:assembleDebug` → BUILD SUCCESSFUL, `app/build/outputs/apk/debug/app-debug.apk`
-  (version 0.39.0, 18,990,395 bytes / 19.0 MB).
+  (version 0.40.0, 20,387,355 bytes / 20.4 MB).
 - `python3 tools/verify.py` → ALL PASS.
 - **Not verified:** no emulator was started here, so the APK has not been launched and the Compose
   screens have not been inspected on a device. Notification permission, channel delivery, Doze and
@@ -300,14 +300,14 @@ Build memory: 4 GB VM, no swap. `gradle.properties` caps Gradle at 1280 MB, the 
   `welcome_state`, `pomodoro_state`, `whats_new_state`, `daily_quiz_state`, `study_sessions`,
   `focus_session`, `reference_graph_state`, `reference_studio_state`, `study_workspace_state`,
   `assignments`, `assignment_settings`, `flashcards`, `flashcard_settings`, `agent_sessions`,
-  `agent_state`, `imported_notes` and `reading_plans` (schema v25, with migrations through 24→25; 0.39.0 adds no table, so the schema stays v25; 0.32.0 adds grades, lectures, time blocks and task
+  `agent_state`, `imported_notes` and `reading_plans` (schema v25, with migrations through 24→25; 0.39.0 and 0.40.0 add no table, so the schema stays v25; 0.32.0 adds grades, lectures, time blocks and task
   time/repeat inside the existing JSON row and needs no new migration, just as 0.31.0 added Study
   Flow and Annotations; 0.33.0 adds goals, Cornell notes and the extra lecture fields to the same
   JSON row, so it also needs no Room migration; 0.34.0 adds the `assignments` and
   `assignment_settings` tables in the real 20→21 migration, 0.35.0 adds `flashcards` and
   `flashcard_settings` in the real 21→22 migration, and 0.36.0 adds `agent_sessions` and
   `agent_state` in the real 22→23 migration, 0.37.0 adds `imported_notes` in the real
-  23→24 migration, and 0.38.0 adds `reading_plans` in the real 24→25 migration; 0.39.0 stores no new row and needs no migration;
+  23→24 migration, and 0.38.0 adds `reading_plans` in the real 24→25 migration; 0.39.0 and 0.40.0 store no new row and need no migration;
   8→9 indexes
   the note due date, 9→10 adds the first-run state, 10→11 adds date attempted, 11→12 adds the saved
   Pomodoro clock, 12→13 adds the seen release version, 13→14 keeps the raw source note path, 14→15
@@ -373,14 +373,25 @@ Build memory: 4 GB VM, no swap. `gradle.properties` caps Gradle at 1280 MB, the 
   add/replace target, grouping, and the Grade/Postpone/Remove row actions. Pure and unit-tested.
 - `ui/screens/ReviewScreen.kt` — the review schedule reached from Today: workload and target, order
   and filter chips, upcoming window, grouped notes, and the per-row grade/postpone/remove expander.
+  The new Insights Overview, its 12-week heatmap and the knowledge-record list were not rendered on a
+  device; their aggregation and extraction are unit-tested, but scrolling, long course lists,
+  TalkBack and the four-tab layout were not inspected.
 - `domain/ReviewCalendar.kt` and `ui/screens/ReviewCalendarScreen.kt` — the read-only due-date
   forecast, padded month grid, day panel and month navigation reached from the review schedule.
 - `domain/Welcome.kt` and `ui/screens/WelcomeScreen.kt` — the first-run quick start, the example
   MCQ opened alone in practice, and the come-back-tomorrow page. Its state lives in Room, so it
   shows once per install and never when questions already exist.
 - `domain/Insights.kt` and `ui/screens/InsightsScreen.kt` — the Insights progress tab (weekly
-  momentum, mastery bands, windows, scope, trend, per-band practice) and the error log (misses
-  grouped by reason, newest first, with show-all and a fixed practice pool).
+  momentum, mastery bands, windows, scope, trend, per-band practice), the error log (misses
+  grouped by reason, newest first, with show-all and a fixed practice pool), and the local Overview
+  (practice/gradebook grades, course health, FSRS memory, seven-day due load, activity, heatmap,
+  study time by course, calibration, retention and the nearest exam's readiness).
+- `domain/InsightsOverview.kt` — the Overview aggregation over local questions, cards, assignments,
+  Study Workspace rows and study sessions; practice letters use 90/80/70/60 and stay separate from
+  the weighted gradebook.
+- `domain/KnowledgeRecord.kt` — the local knowledge record over service-export note bodies in
+  `imported_notes`: headings, definitions, bold terms, formulas, cloze markers, coverage, due
+  concepts and error-tag misconceptions. Vault source notes and note opening remain boundaries.
 - `domain/DailyQuiz.kt` — the opt-in daily set, its date seed, cached ids and its separate streak and
   freeze ledger; Settings toggles it and the completed last question records the day.
 - `domain/StudyLog.kt` — the focus clock (timestamp-derived, capped at 4 hours), the session log,

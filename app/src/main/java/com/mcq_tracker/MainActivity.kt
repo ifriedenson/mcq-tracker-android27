@@ -106,7 +106,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             McqTrackerTheme {
                 val trackerFactory = viewModelFactory {
-                    initializer { TrackerViewModel(applicationContext, repo, settingsStore, assignmentsStore, flashcardsStore, studyWorkspaceStore, readingPlanStore) }
+                    initializer { TrackerViewModel(applicationContext, repo, settingsStore, assignmentsStore, flashcardsStore, studyWorkspaceStore, readingPlanStore, AppContainer.importedNotes(applicationContext)) }
                 }
                 val sessionFactory = viewModelFactory {
                     initializer { SessionViewModel(repo, settingsStore, sessionStore) }
@@ -524,8 +524,7 @@ class MainActivity : ComponentActivity() {
                         }
                         composable("insights") {
                             InsightsScreen(
-                                questions = trackerState.questions,
-                                today = trackerState.today,
+                                state = trackerState,
                                 onPracticeIds = { ids, label ->
                                     session.startIds(ids, label)
                                     nav.navigate("practice") { launchSingleTop = true }

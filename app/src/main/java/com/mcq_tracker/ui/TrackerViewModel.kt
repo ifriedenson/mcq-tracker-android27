@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.mcq_tracker.data.AssignmentsStore
 import com.mcq_tracker.data.FlashcardsStore
 import com.mcq_tracker.data.ImportSummary
+import com.mcq_tracker.data.ImportedNoteStore
 import com.mcq_tracker.data.McqRepository
 import com.mcq_tracker.data.QuestionEntity
 import com.mcq_tracker.data.ReadingPlanStore
@@ -68,6 +69,7 @@ data class TrackerState(
     val daily: DailyQuiz.Model = DailyQuiz.Model(),
     val dailyStatus: DailyQuiz.Status = DailyQuiz.status(DailyQuiz.Model(), LocalDate.now().toString()),
     val study: StudyLog.Summary = StudyLog.summary(emptyList(), LocalDate.now().toString(), StudyLog.DEFAULT_GOAL_MINUTES),
+    val studySessions: List<StudyLog.Session> = emptyList(),
     val focus: FocusTimer.State? = null,
     val lastCourse: String = "",
     val reminder: Reminder.Model = Reminder.Model(),
@@ -78,7 +80,8 @@ data class TrackerState(
     val assignments: List<Assignments.Assignment> = emptyList(),
     val assignmentSettings: Assignments.Settings = Assignments.Settings(),
     val workspace: StudyWorkspace.State = StudyWorkspace.State(),
-    val readingPlans: List<ReadingPlan.Row> = emptyList()
+    val readingPlans: List<ReadingPlan.Row> = emptyList(),
+    val importedNotes: List<ImportedNoteStore.Note> = emptyList()
 ) {
     val hiddenCount: Int get() = hidden.size
     val allHidden: Boolean get() = questions.isNotEmpty() && hidden.size == questions.size
@@ -101,7 +104,8 @@ class TrackerViewModel(
     private val assignmentsStore: AssignmentsStore,
     private val flashcardsStore: FlashcardsStore,
     private val workspaceStore: StudyWorkspaceStore,
-    private val readingPlanStore: ReadingPlanStore
+    private val readingPlanStore: ReadingPlanStore,
+    private val importedNoteStore: ImportedNoteStore
 ) : ViewModel() {
     private val importState = MutableStateFlow(ImportUi())
     val imports: StateFlow<ImportUi> = importState.asStateFlow()
@@ -149,6 +153,7 @@ class TrackerViewModel(
                 daily = daily,
                 dailyStatus = dailyStatus,
                 study = StudyLog.summary(sessions, todayText, settings.dailyGoalMinutes),
+                studySessions = sessions,
                 focus = focus,
                 lastCourse = settings.lastCourse,
                 reminder = settings.reminder,
@@ -163,22 +168,25 @@ class TrackerViewModel(
         val cards: List<Flashcards.Card>,
         val cardSettings: Flashcards.Settings,
         val workspace: StudyWorkspace.State,
-        val readings: List<ReadingPlan.Row>
+        val readings: List<ReadingPlan.Row>,
+        val importedNotes: List<ImportedNoteStore.Note>
     )
 
     private val extrasState = combine(
         combine(assignmentsStore.observeAssignments(), assignmentsStore.observeSettings()) { rows, settings -> rows to settings },
         combine(flashcardsStore.observeCards(), flashcardsStore.observeSettings()) { rows, settings -> rows to settings },
         workspaceStore.observe(),
-        readingPlanStore.observe()
-    ) { assignmentPair, cardPair, workspace, readings ->
+        readingPlanStore.observe(),
+        importedNoteStore.observeNotes()
+    ) { assignmentPair, cardPair, workspace, readings, importedNotes ->
         Extras(
             assignments = assignmentPair.first,
             assignmentSettings = assignmentPair.second,
             cards = cardPair.first,
             cardSettings = cardPair.second,
             workspace = workspace,
-            readings = readings
+            readings = readings,
+            importedNotes = importedNotes
         )
     }
 
@@ -189,7 +197,8 @@ class TrackerViewModel(
             cards = extras.cards,
             cardSettings = extras.cardSettings,
             workspace = extras.workspace,
-            readingPlans = extras.readings
+            readingPlans = extras.readings,
+            importedNotes = extras.importedNotes
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TrackerState())
 
