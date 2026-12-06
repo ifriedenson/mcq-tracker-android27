@@ -34,10 +34,10 @@ scheduling, queue, import) was checked line by line against `src/notes.js`,
 **Totals.** 96 rows were audited across the 16 surfaces. One (the original #2, "undo the last
 attempt") was an inventory error and is withdrawn — see the note under the closed table. That leaves
 The audit started from 96 gaps; the four Reference summary rows were replaced by one closed core row and eleven section rows, seven of which have since shipped as C42–C48, and the old concepts row was split into mastery and knowledge record.
-**56 closed** (12 in the first batch, 8 in the second, 3 in the third, 1 in the
+**59 closed C rows** (12 in the first batch, 8 in the second, 3 in the third, 1 in the
 fourth, 1 in the fifth, 2 in the sixth, 1 in the seventh, 1 in the eighth, 1 in the ninth, 1 in the
 tenth, 2 in the eleventh, 1 in the twelfth, 2 in the thirteenth, 2 in the fourteenth,
-1 in the fifteenth, 1 in the sixteenth, 1 in the seventeenth, 4 in the eighteenth, 1 in the nineteenth, 1 in the twentieth, 1 in the twenty-first, 3 in the twenty-second, 2 in the twenty-third, 1 in the twenty-fourth, 2 in the twenty-fifth) and **50 open** — all marked *later*, none *next*. The graph row was split: C46 closes batch 4a, C47 closes batch 4b, C48 closes batch 4c, C49–C51 close geometry, 3D and vector fields, C52–C53 close AP score and AP resources, C54 closes the Practice mini-reference, C55 closes fullscreen and C56 closes the physical keyboard map. Of the 50 open rows, **43 are P1 and 7 are P2**. #4 stays Partial: its drawer and most tools are in place, but text-selection highlights and the break/open-note extras remain open. #25–#31 are no longer open gaps.
+1 in the fifteenth, 1 in the sixteenth, 1 in the seventeenth, 4 in the eighteenth, 1 in the nineteenth, 1 in the twentieth, 1 in the twenty-first, 3 in the twenty-second, 2 in the twenty-third, 1 in the twenty-fourth, 2 in the twenty-fifth, 3 in the twenty-sixth) and **48 open gaps** — all marked *later*, none *next*. The graph row was split: C46 closes batch 4a, C47 closes batch 4b, C48 closes batch 4c, C49–C51 close geometry, 3D and vector fields, C52–C53 close AP score and AP resources, C54 closes the Practice mini-reference, C55 closes fullscreen, C56 closes the physical keyboard map, C57 closes the preflight half of import trust, C58 closes local multi-note Quick add and C59 closes the broken-note scan. C57 does not close #55, which stays Partial for the missing-source-file audit, so **58 gaps are fully closed**. Of the 48 open rows, **41 are P1 and 7 are P2**. #4 stays Partial: its drawer and most tools are in place, but text-selection highlights and the break/open-note extras remain open. #25–#31 are no longer open gaps.
 
 At the start of the first batch the app was a visual scaffold: `TodayScreen`, `PracticeScreen` and
 `DashboardScreen` rendered hardcoded strings, the Room schema was never instantiated, and there was
@@ -108,6 +108,9 @@ screen polish.
 | C54 | Reference batch 7: the Practice mini-reference. The plugin's reference tool is the fixed standard SAT math sheet in `practice-tools.js`: seven groups (Area and circumference, Volume, Right triangles, Angles, Quadratics, Exponents and growth, Statistics) and 28 name/formula pairs, with the plugin's exact symbols and wording. **The sheet is not keyed to a question or skill.** The plugin's `runTool` refuses unless the Practice state is a question, then renders the same sheet for every question; there is no per-question reference entry to look up, so this port does not invent one. The Android hook reads the live `SessionState.current` from Practice: the book button exists only in the active-question panel, and `PracticeMiniReference.forQuestion(null)` returns null, matching the guard. A question with blank course or skill still gets the full sheet, as the plugin does. The sheet is shown in a scrollable local dialog; no network, account or copied College Board material is involved | `domain/PracticeMiniReference.kt`, `ui/screens/PracticeScreen.kt` | `practice-tools.js:409-473`, `practice-view.js:2376-2417,2589-2605`, `reference/audit/practice-test-sidebar.md:225-232` | `ReferenceBatch7Test` (4) |
 | C55 | Practice fullscreen. The plugin adds `mcq-practice-mode` only while a question or result is active, removes it on idle/close/unload/leaf change, and defaults the setting on for mobile. Android derives the same predicate from the live `SessionState` (`current != null && !finished`) on the Practice route, so the bottom `NavigationBar` is absent for a question and its verdict and returns on the start panel, the summary, End/exit or back. No new saved flag exists: rotation and process death restore the session through `QuickPractice`/`SessionStore`, then recompute the same chrome state, so a stale fullscreen flag cannot hide the bar on another screen. **Boundary:** this hides the app's own bottom navigation, the Android equivalent of Obsidian's mobile navbar; it does not take over the OS status or system-navigation bars. **Not verified here:** actual system-bar appearance and a rotation/process-death run need a device/emulator | `domain/PracticeTools.kt`, `ui/screens/PracticeScreen.kt`, `MainActivity.kt` | `practice-fullscreen.js`, `practice-view.js` fullscreen lifecycle | `PracticeToolsBatch8Test.fullscreenIsDerivedFromRestoredSessionStateOnly` |
 | C56 | Practice physical keyboard. Both plugin maps are ported: `practice-keys.js` binds Space/Enter to Submit when ready and Next on a result, and Escape to End; it ignores every modifier, text entry, controls and repeated/non-question states. The Android root reads key events after focused fields/buttons have had their chance, tracks answer-field focus so typing keeps Space/Enter/Escape, and performs the same actions. `practice-tools.js` `TOOL_SHORTCUTS` is ported exactly: F1 help; Ctrl/⌘+Alt+C/R/G/T/V/O; Ctrl/⌘+Alt+Shift+D help; Ctrl/⌘+H highlights; Ctrl/⌘+L line reader; Ctrl/⌘+Plus/Minus/0 zoom. Plain Space, Enter and Escape are deliberately not tool shortcuts. The drawer's Directions & help panel prints all thirteen shortcut rows, so they are discoverable in-app rather than silent. **Boundary:** Android has Ctrl and Meta; both satisfy the plugin's `Ctrl/⌘`. **Not verified here:** a physical keyboard and its key repeat behaviour need a device/emulator | `domain/PracticeTools.kt`, `ui/screens/PracticeScreen.kt`, `ui/screens/PracticeToolsSheet.kt` | `practice-keys.js:1-61`, `practice-tools.js:105-157`, `practice-view.js:573-608,2223-2231` | `PracticeToolsBatch8Test` (practice keys and shortcut map) |
+| C57 | Import preflight before any write. Every supported source (folder, files, one pasted note, samples, a starter pack or a Quick add paste) is read and checked before the repository is called. The report uses the plugin's `cacheIssues` wording (`No question ID`, `No answer`, `No answer choices`), reports duplicate ids, a declared `choices` count that does not match the bullets, an empty/non-question source, malformed JSON and JSON-as-a-source. A failed source returns no entries to write; a clean source waits for the Import button. **Boundary:** this is the note-source preflight, not the plugin's PDF/document readability gate, which belongs to the unported document import (#52); there is no OCR or page/character check here. | `importer/ImportPreflight.kt`, `ui/TrackerViewModel.kt`, `ui/screens/ImportScreen.kt` | `importer.js:cacheIssues`, `import-preflight.js`, `quick-add.js` | `ImportPreflightTest` (9) |
+| C58 | Local multi-note Quick add. A paste of several `Q:` blocks is parsed by the existing plugin port, with its exact messages for too few choices, an unknown key and a missing answer. Each block becomes its own ordinary question note named from the question text, and a repeated title is numbered (` 2`, ` 3`) instead of producing a duplicate id. Any block with an error blocks the whole paste, so the batch is all-or-nothing. AI-generated questions, split-marker conversion from AI replies and deduplication against generated drafts are not part of this local path. | `importer/QuickAdd.kt` `parse`/`entries`, `importer/ImportPreflight.kt`, `ui/screens/ImportScreen.kt` | `quick-add.js:1-286`, `plugin.js:7911-7970` | `ImportPreflightTest.multi-block`, `ImportPreflightTest.quick add reports…`, `QuickAddTest` (8) |
+| C59 | Broken-note scan over the app's stored question rows, the Android equivalent of scanning the question folder. It groups rows that look like questions into passing and broken, and reports `No question ID`, `No answer` and `No answer choices`; matching questions use their Pairs section and are not marked unanswered. Paths and problems are listed, with a count and the plugin's empty wording. The scan only reads; there is no repair, rewrite or delete action. **Boundary:** the app stores parsed rows, not source note text, so figure/image checks and an empty Answer section are not visible; the scan checks the same property-level defects as the plugin's `cacheIssues`. | `domain/ImportHealth.kt`, `ui/TrackerViewModel.kt` `scanBrokenNotes`, `ui/screens/ImportScreen.kt` | `empty-state.js:scanQuestionNotes`, `importer.js:cacheIssues` | `ImportHealthTest` (5) |
 
 Export writes question rows only: the app has no card model yet, so there are no `card` rows and
 the `deck` column is always empty. Source label and link are parsed at import from
@@ -155,7 +158,7 @@ answer (`polynomial.js`). That is **not** ported; it is open gap **#3**.
 | Surface | Equivalent | Partial | Missing |
 | --- | --- | --- | --- |
 | Today | counts, readiness, weakest skill, quick start from the due pool or smart mix, the opt-in daily quiz with its separate streak/freezes, the focus timer and study log with today/goal, 7-day total and streak, settings and hidden-items entries, all-hidden state | merged due queue covers questions only; the study plan and task/workload cards are absent; study minutes are not repeated in Insights | cards (plan, cards, tasks, readings/FRQ, attendance, reminder, next class) |
-| Onboarding | first-run quick start with three setup steps, example question opened in practice, come-back-tomorrow page, skip, once-per-install state, suppressed when questions exist, both starter packs through the ported quick-add parser, and a one-release What's New page gated by the saved seen version | no Start-here note or AI page (no vault, no AI module) | module presets and toggles; broken-note scan (no vault) |
+| Onboarding | first-run quick start with three setup steps, example question opened in practice, come-back-tomorrow page, skip, once-per-install state, suppressed when questions exist, both starter packs through the ported quick-add parser, a one-release What's New page gated by the saved seen version, and a read-only scan of imported question rows | no Start-here note or AI page (no vault, no AI module); the scan cannot inspect source note text or figures | module presets and toggles |
 | Settings | ladder, three confidence labels, due cap, default time target and the daily study goal — persisted and read by the engine | validation mirrors the plugin; most plugin pages absent | module toggles, folders, FSRS, AI, backup, the other 40+ pages |
 | Practice | six types, grading, gate, verdict with per-choice tags and time vs target, miss-reason chips, Known/Bury/Suspend/Exclude, flag, pause, skip, cross-out undo, session resume, seeded matching shuffle, quick lengths, filter sets/presets/folder chains/pool counts, the plugin's twelve-tool Testing tools drawer, automatic fullscreen while a question is active, and both physical-keyboard maps with an in-app shortcut table | cram UI, adaptive pick modes, highlights & notes (needs a live text selection), unscheduled break and open-note (vault) extras | whole-note skins |
 | Timed test | setup, sections and range, blueprints, pass mark, section clock and navigation, flags, answers and confidence, resume, answered-only recording, score review with filters and details | — | CBT, report |
@@ -169,7 +172,7 @@ answer (`polynomial.js`). That is **not** ported; it is open gap **#3**.
 | Flashcards / Cards | — | — | browse, review, 4 schedulers, import/export, sync, occlusion |
 | Agent | — | — | chat, retrieval, tools, edits, providers |
 | Web browser | — | — | tabs, bookmarks, history, search engines |
-| Import | folder/files/paste/samples, both starter packs, issues and duplicates reported | PDF/OCR/AI/service imports | preflight report, AI extraction, all other formats |
+| Import | folder/files/paste/samples, both starter packs, preflight report before a write with no partial writes, local multi-block Quick add, post-import broken-row scan, issues and duplicates reported | PDF/OCR/AI/service imports | vault missing-source audit, AI extraction, all other formats |
 
 ---
 
@@ -187,7 +190,7 @@ the screens that block daily use, then the large optional modules, then polish.
 | 5 | P1 | Practice | Fullscreen / distraction-free practice | Closed by C55 | `practice-fullscreen.js` | done |
 | 6 | P1 | Practice | Physical-keyboard shortcuts (Space, Enter, Esc, F1, the tool map) | Closed by C56 | `practice-keys.js`, `practice-tools.js` | done |
 | 7 | P1 | Timed test | CBT exam mode | Missing | `cbt-exam.js` | later |
-| 8 | P1 | Onboarding | Broken-note scan and import readiness diagnostics | Partial — import reports per-note issues before writing, but there is no stored vault of source notes to scan afterwards | `empty-state.js`, `importer.js:noteIssues` | later |
+| 8 | P1 | Onboarding | Broken-note scan and import readiness diagnostics | Closed by C59 — scans stored question rows and lists each path's problems without repairing or deleting. There is no retained vault source text or figure check | `empty-state.js`, `importer.js:noteIssues` | done |
 | 9 | P1 | Onboarding | Module presets and module toggles | Missing — no module registry; the presets switch cards, calendar, assignments, AI, Reference and adaptive sizing | `welcome.js:16-77`, `settings-global.js` | later |
 | 10 | P1 | Insights | Knowledge record index over source notes (headings and terms) | Missing — needs a vault of notes to index; the concept-mastery rows are now in the Concepts tab | `knowledge-record.js`, `insights-view.js:803-948` | later |
 | 11 | P1 | Insights | Grade snapshot, courses to watch, course health, next exam | Partial — no courses/exams model | `analytics.js:buildDashboard`, `course-health.js` | later |
@@ -222,8 +225,8 @@ the screens that block daily use, then the large optional modules, then polish.
 | 51 | P1 | Web browser | Tabs, bookmarks, history, zoom, search engines, private tab | Missing | `web-browser-view.js`, `web-browser.js` | later |
 | 52 | P1 | Import | PDF / PowerPoint / Word import with AI extraction | Missing | `pdf.js`, `importer.js`, `ai-import-modal.js` | later |
 | 53 | P1 | Import | OCR and paper scanner | Missing | `ocr.js`, `paper-scanner.js` | later |
-| 54 | P1 | Import | Quick add: paste many notes, split markers, AI-generated questions | Missing — one pasted note per import | `quick-add.js`, `importer.js:splitNotes` | later |
-| 55 | P1 | Import | Preflight and import-health report | Partial — issues listed after import | `import-preflight.js`, `import-health.js` | later |
+| 54 | P1 | Import | Quick add: paste many notes, split markers, AI-generated questions | Closed by C58 for the local paste path; AI generation and AI split markers remain out | `quick-add.js`, `importer.js:splitNotes` | done |
+| 55 | P1 | Import | Preflight and import-health report | Partial — C57 checks the note source before any write, and the scan reports unstamped notes, but the plugin's missing-source-file audit still needs a retained vault | `import-preflight.js`, `import-health.js` | later |
 | 56 | P1 | Import | Service exports (Notion, Evernote, Keep, Bear, Roam, Airtable) | Missing | `service-import.js` | later |
 | 57 | P2 | Data | Attempt write-back into the Markdown note (round-trip) | Missing — SQLite copy only | `notes.js` frontmatter writes | later |
 | 58 | P2 | Data | Vault/note browser and "open note" | Missing | `file-explorer.js`, `recent-files.js` | later |
@@ -316,13 +319,15 @@ plugin's rendering; only its chrome needs parity.
 
 ## Verification
 
-- `gradle :app:testDebugUnitTest` — **343 tests, 0 failures** across thirty-nine classes: parser,
+- `gradle :app:testDebugUnitTest` — **357 tests, 0 failures** across forty-one classes: parser,
   grading (including the seeded shuffle against the plugin's own JS output), scheduler (including
   skip), queue/stats (including the daily cap and history-based heatmap), import, settings rules,
   quick-practice sessions, result detail, study statuses, miss reasons, export, filters, the timed
   test and its results, the review sidebar model and actions, the review calendar forecast and grid,
   the first-run guide's visibility, state and example, the Insights progress and error-log model, the
-  Pomodoro clock, the quick-add parser with both starter packs, What's New, the Reference catalog,
+  Pomodoro clock, the quick-add parser and multi-block notes with both starter packs, the import
+  preflight gate (including the no-write failure test, duplicate ids, choice counts and JSON), the
+  broken-note scan, What's New, the Reference catalog,
   the Reference units, calculator (real and complex), matrix and SMILES ports, and the graph
   parser, summation notation, viewport, ticks, sampling, advanced row builders, data table and
   complex domain coloring, graph folders, bounded history, image calibration and the export/print
@@ -332,15 +337,15 @@ plugin's rendering; only its chrome needs parity.
   the Practice SAT sheet's groups, exact formulas and no-question guard, and the Practice tools
   catalogue, shortcut map, zoom/timer rules, fullscreen predicate and Space/Enter/Escape map.
 - `gradle :app:assembleDebug` — **BUILD SUCCESSFUL**, `app/build/outputs/apk/debug/app-debug.apk`
-  (version 0.25.0, 18.5 MB).
-  The Room schema stays at v18: batch 8 adds no tables, columns or stored data, so there is **no new
-  migration** in 0.25.0. Migration 17→18 still creates `reference_studio_state`; migrations 1→2
+  (version 0.26.0, 18.3 MB).
+  The Room schema stays at v18: batch 9 adds no tables, columns or stored data, so there is **no new
+  migration** in 0.26.0. Migration 17→18 still creates `reference_studio_state`; migrations 1→2
   through 16→17 are unchanged.
 - `python3 tools/verify.py` — **ALL PASS** (file set, Kotlin brace/package sanity, Obsidian
   frontmatter/answer/stimulus mirror, SRS mirror, preview tokens, preview HTTP 200).
 - Not verified: no emulator was started in this VM, so the APK has not been launched; the drawer's
-  bottom-sheet layout, header icon fit, zoom/contrast surfaces, the line-reader drag overlay and
-  TalkBack were not inspected on a device. Fullscreen hiding the app's bottom bar is derived and
+  bottom-sheet layout, the import preflight/paste/scan cards, the two paste dialogs, header icon fit,
+  zoom/contrast surfaces, the line-reader drag overlay and TalkBack were not inspected on a device. Fullscreen hiding the app's bottom bar is derived and
   unit-tested, but system-bar appearance, rotation and process-death restoration were not run live;
   no physical keyboard was attached, so Space/Enter/Escape, F1, key repeat and the Ctrl/⌘ map are
   compile- and unit-tested only. Opening an AP link through the system browser and the AP screens
@@ -348,11 +353,12 @@ plugin's rendering; only its chrome needs parity.
 
 ## Recommended order after Reference
 
-Reference is complete. Batch 8 closes fullscreen (#5) and the physical keyboard (#6); #4 remains
-Partial, so **43 P1 rows are open**: #4 and 42 scheduled below. Size means engineering size, not user
+Reference is complete. Batch 8 closes fullscreen (#5) and the physical keyboard (#6); batch 9 closes
+local multi-note Quick add (#54) and the broken-note scan (#8). #4 and #55 remain Partial, so **41 P1
+rows are open**: #4, #55 and 39 scheduled below. Size means engineering size, not user
 value.
 
-**Cheap, roughly one focused pass:** #17, #55, #54's local half, #8, #1, #2, #18, #9,
+**Cheap, roughly one focused pass:** #17, #55's missing-source half, #1, #2, #18, #9,
 #14 and #44. **Largest surfaces:** #32, #34, #33, #35/#36, the eight card rows, the Agent rows,
 #51, #52/#53, #56, #3, #7 and the course/exam cards (#11, #13, #15, #16).
 
@@ -364,9 +370,9 @@ There is no attempt to start any of these in this batch.
 | 1 | #4 Finish Practice testing tools | M | The drawer and eleven tools are in place. Remaining: a real text-selection highlight model, the unscheduled break and the vault-only open-note boundary; these are not guessed without a selection surface. |
 | 2 | #5 Fullscreen practice | — | Closed in C55. |
 | 3 | #6 Physical-keyboard shortcuts | — | Closed in C56. |
-| 4 | #55 Import preflight report | S | The importer already records per-note issues; this turns them into the plugin's readiness report. |
-| 5 | #54 Multi-note quick add | M | The local split-marker and multi-note part reuses the quick-add parser; AI generation stays out of this step. |
-| 6 | #8 Broken-note and readiness scan | M | It builds on #55 and stops bad notes before they reach practice. |
+| 4 | #55 Import-health source audit | S | Preflight before a write is closed (C57). What remains is the plugin's missing-source-file check, which needs a retained vault path; Android deliberately does not keep the picked folder. |
+| 5 | #54 Multi-note quick add | — | Closed in C58 for local paste blocks; AI generation stays out. |
+| 6 | #8 Broken-note and readiness scan | — | Closed in C59 over stored question rows. |
 | 7 | #1 Algebraic expression equivalence | M | One isolated grading rule with a small blast radius and direct plugin tests. |
 | 8 | #2 Random, unseen, missed and adaptive pick modes | S | Adds modes to the existing queue selector without new storage. |
 | 9 | #17 Attendance prompt | S | A read-only Today card, small and independent. |

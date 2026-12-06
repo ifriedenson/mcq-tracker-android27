@@ -4,7 +4,7 @@ A local-first Android port of the [mcq-tracker Obsidian plugin](https://github.c
 Questions are Markdown notes in the plugin's format; the app reads them, practises them with the
 plugin's grading and spaced-review rules, and keeps every attempt in a local database.
 
-**Version:** 0.25.0 (versionCode 25).
+**Version:** 0.26.0 (versionCode 26).
 
 **Parity status:** see [`docs/parity-gaps.md`](parity-gaps.md). The core loop (parse → grade →
 schedule → import) and the practice settings are equivalent and tested; the plugin's larger modules
@@ -12,7 +12,12 @@ are inventoried there surface by surface, worst-first.
 
 ## What works today
 
-- **Import** a folder, picked `.md` files, a pasted note, or the two bundled samples.
+- **Import** a folder, picked `.md` files, a pasted note, the two bundled samples or the starter
+  packs. Every source is preflighted before a write: note counts, missing answers or choices,
+  duplicate ids, choice-count mismatches and JSON sources are reported, and a failed preflight
+  writes nothing. A clean source waits for the Import button. **Paste questions** accepts many
+  `Q:` blocks, writes one note per block and numbers repeated titles. A read-only scan reports
+  imported notes with broken properties; it never repairs or deletes one.
 - **Today** with live due/new/total counts, readiness, accuracy and the weakest skill.
 - **Practice** with all six question types (MCQ, select-all, True/False, written/numeric, matching,
   self-graded), the answer-and-confidence gate, skip, cross-out with undo, the per-choice result
@@ -130,9 +135,9 @@ mirrors, preview tokens).
 
 ## Verified on this VM (2026-12-06)
 
-- `gradle :app:testDebugUnitTest` → 343 tests, 0 failures (39 classes).
+- `gradle :app:testDebugUnitTest` → 357 tests, 0 failures (41 classes).
 - `gradle :app:assembleDebug` → BUILD SUCCESSFUL, `app/build/outputs/apk/debug/app-debug.apk`
-  (version 0.25.0, 18.5 MB).
+  (version 0.26.0, 18.3 MB).
 - `python3 tools/verify.py` → ALL PASS.
 - **Not verified:** no emulator was started here, so the APK has not been launched and the Compose
   screens have not been inspected on a device.
@@ -153,11 +158,17 @@ Build memory: 4 GB VM, no swap. `gradle.properties` caps Gradle at 1280 MB, the 
   Pomodoro clock, 12→13 adds the seen release version, 13→14 keeps the raw source note path, 14→15
   adds the daily quiz ledger, 15→16 adds the study log and the one active focus session, 16→17
   adds the one Reference graph's folders, image calibration and bounded history, and 17→18 adds the
-  geometry, 3D and vector-field workspaces; 0.23.0, 0.24.0 and 0.25.0 add no schema change or migration), `McqRepository`,
+  geometry, 3D and vector-field workspaces; 0.23.0 through 0.26.0 add no schema change or migration), `McqRepository`,
   `SettingsStore`, `FilterStore`, `ExamStore`, `ReviewStore`, `CalendarStore`, `PomodoroStore`,
   `ReferenceGraphStore`, `ReferenceStudioStore`
   (import preserves tracking; submit writes the attempt and the new schedule; skip logs without
   counting an attempt), `SettingsStore`/`SessionStore`, `AppContainer`.
+- `domain/ImportHealth.kt` — the read-only broken-row scan: the plugin's `No question ID`,
+  `No answer` and `No answer choices` checks, matching-pair handling, and a count of notes with no
+  stamped source. It never edits or deletes a row.
+- `importer/ImportPreflight.kt` — the write gate. It validates every entry, reports the plugin's
+  wording, and exposes `writeIfClean`/`writeIfCleanSuspending` so a failed report cannot reach the
+  repository. `QuickAdd.entries` turns each parsed block into its own note.
 - `domain/Exam.kt` and `ExamReview.kt` — timed-test sections, range slicing, answered-item rules,
   the packed in-progress test and the result summary. Pure and unit-tested.
 - `domain/Filters.kt` — filter sets, folder chains, option counts, the pool summary and the preset

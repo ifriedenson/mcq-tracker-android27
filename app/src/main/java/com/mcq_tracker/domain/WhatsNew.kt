@@ -12,6 +12,17 @@ object WhatsNew {
 
     val RELEASES = listOf(
         Release(
+            version = "0.26.0",
+            date = "December 6, 2026",
+            title = "Import trust: preflight, multi-paste and broken-note scan",
+            bullets = listOf(
+                "Check a folder, files, samples or pasted note before importing: note counts, missing answers, missing choices, duplicate ids and choice-count mismatches are reported first.",
+                "Nothing is written when the preflight fails. A clean source waits for your Import button instead of writing on picker close.",
+                "Paste many Quick add blocks at once; each Q: block becomes its own note, numbered when titles repeat, with the plugin's parser messages.",
+                "Scan imported notes for broken ones. The scan only reports paths and problems; it never repairs or deletes a note."
+            )
+        ),
+        Release(
             version = "0.25.0",
             date = "December 6, 2026",
             title = "Practice: tools, fullscreen and keyboard shortcuts",

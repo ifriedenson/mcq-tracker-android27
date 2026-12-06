@@ -278,6 +278,10 @@ class MainActivity : ComponentActivity() {
                                 onDocuments = tracker::importDocuments,
                                 onSamples = tracker::importSamples,
                                 onText = tracker::importText,
+                                onQuickAdd = tracker::importQuickAdd,
+                                onConfirm = tracker::confirmImport,
+                                onCancel = tracker::cancelImport,
+                                onScan = tracker::scanBrokenNotes,
                                 onStarterPack = tracker::importStarterPack
                             )
                         }
