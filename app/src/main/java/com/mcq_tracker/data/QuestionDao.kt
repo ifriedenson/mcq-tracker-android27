@@ -77,6 +77,12 @@ interface QuestionDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertPomodoroState(state: PomodoroStateEntity)
 
+    @Query("SELECT * FROM whats_new_state WHERE id = 1 LIMIT 1")
+    suspend fun whatsNewState(): WhatsNewStateEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertWhatsNewState(state: WhatsNewStateEntity)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertWelcomeState(state: WelcomeStateEntity)
 

@@ -13,9 +13,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         TestBlueprintEntity::class,
         NoteReviewEntity::class,
         WelcomeStateEntity::class,
-        PomodoroStateEntity::class
+        PomodoroStateEntity::class,
+        WhatsNewStateEntity::class
     ],
-    version = 12,
+    version = 13,
     exportSchema = false
 )
 abstract class McqDatabase : RoomDatabase() {
@@ -83,6 +84,23 @@ abstract class McqDatabase : RoomDatabase() {
         val MIGRATION_6_7 = object : Migration(6, 7) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE test_blueprints ADD COLUMN passScore INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        /** Adds the seen release version; existing installs start from 0.12.0 so this update shows once. */
+        val MIGRATION_12_13 = object : Migration(12, 13) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `whats_new_state` (" +
+                        "`id` INTEGER NOT NULL PRIMARY KEY, " +
+                        "`seenVersion` TEXT NOT NULL, " +
+                        "`seenAt` TEXT NOT NULL)"
+                )
+                db.execSQL(
+                    "INSERT OR IGNORE INTO `whats_new_state` (`id`, `seenVersion`, `seenAt`) " +
+                        "SELECT 1, '0.12.0', '' WHERE EXISTS (" +
+                        "SELECT 1 FROM `welcome_state` WHERE `id` = 1 AND `seenVersion` <> '')"
+                )
             }
         }
 

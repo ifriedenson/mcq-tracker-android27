@@ -41,7 +41,8 @@ fun ImportScreen(
     onTree: (Uri) -> Unit,
     onDocuments: (List<Uri>) -> Unit,
     onSamples: () -> Unit,
-    onText: (String) -> Unit
+    onText: (String) -> Unit,
+    onStarterPack: (String) -> Unit
 ) {
     var showPaste by remember { mutableStateOf(false) }
     var pasted by remember { mutableStateOf("") }
@@ -91,6 +92,24 @@ fun ImportScreen(
                 enabled = !imports.running,
                 modifier = Modifier.fillMaxWidth()
             ) { Text(if (questionCount == 0) "Load sample questions" else "Reload sample questions") }
+        }
+
+        SectionCard("Starter packs") {
+            Text(
+                "The plugin's two original packs, imported as ordinary questions you can edit or delete.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.outline
+            )
+            OutlinedButton(
+                onClick = { onStarterPack("ap-world") },
+                enabled = !imports.running,
+                modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+            ) { Text("Add AP World History pack (12 questions)") }
+            OutlinedButton(
+                onClick = { onStarterPack("sat-math") },
+                enabled = !imports.running,
+                modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+            ) { Text("Add SAT Math pack (10 questions)") }
         }
 
         if (imports.running) {

@@ -15,6 +15,7 @@ import com.mcq_tracker.domain.Stats
 import com.mcq_tracker.domain.StudyStatus
 import com.mcq_tracker.importer.AndroidNotes
 import com.mcq_tracker.importer.NoteImporter
+import com.mcq_tracker.importer.StarterPacks
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -109,6 +110,10 @@ class TrackerViewModel(
     fun importDocuments(uris: List<Uri>) = importWith { AndroidNotes.fromDocuments(context, uris) }
 
     fun importSamples() = importWith { AndroidNotes.samples(context) }
+
+    fun importStarterPack(id: String) = importWith {
+        StarterPacks.pack(id)?.let { StarterPacks.entries(context, it) }.orEmpty()
+    }
 
     fun importText(text: String) = importWith {
         if (text.isBlank()) emptyList() else listOf(NoteImporter.Entry("pasted-note.md", text))

@@ -16,6 +16,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -31,6 +34,7 @@ import com.mcq_tracker.ui.PomodoroViewModel
 import com.mcq_tracker.ui.ReviewCalendarViewModel
 import com.mcq_tracker.ui.ReviewViewModel
 import com.mcq_tracker.ui.WelcomeViewModel
+import com.mcq_tracker.ui.WhatsNewViewModel
 import com.mcq_tracker.ui.FilterViewModel
 import com.mcq_tracker.ui.SessionViewModel
 import com.mcq_tracker.ui.TrackerViewModel
@@ -41,6 +45,7 @@ import com.mcq_tracker.ui.screens.PomodoroScreen
 import com.mcq_tracker.ui.screens.ReviewCalendarScreen
 import com.mcq_tracker.ui.screens.ReviewScreen
 import com.mcq_tracker.ui.screens.WelcomeScreen
+import com.mcq_tracker.ui.screens.WhatsNewScreen
 import com.mcq_tracker.ui.screens.ExportScreen
 import com.mcq_tracker.ui.screens.FilterScreen
 import com.mcq_tracker.ui.screens.HiddenItemsScreen
@@ -87,6 +92,10 @@ class MainActivity : ComponentActivity() {
                 val pomodoroFactory = viewModelFactory {
                     initializer { PomodoroViewModel(repo, pomodoroStore) }
                 }
+                val appVersion = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
+                val whatsNewFactory = viewModelFactory {
+                    initializer { WhatsNewViewModel(repo, appVersion) }
+                }
                 val tracker: TrackerViewModel = viewModel(factory = trackerFactory)
                 val session: SessionViewModel = viewModel(factory = sessionFactory)
                 val filterPicker: FilterViewModel = viewModel(factory = filterFactory)
@@ -95,6 +104,7 @@ class MainActivity : ComponentActivity() {
                 val calendar: ReviewCalendarViewModel = viewModel(factory = calendarFactory)
                 val welcome: WelcomeViewModel = viewModel(factory = welcomeFactory)
                 val pomodoro: PomodoroViewModel = viewModel(factory = pomodoroFactory)
+                val whatsNew: WhatsNewViewModel = viewModel(factory = whatsNewFactory)
                 val trackerState by tracker.state.collectAsState()
                 val imports by tracker.imports.collectAsState()
                 val sessionState by session.state.collectAsState()
@@ -104,6 +114,7 @@ class MainActivity : ComponentActivity() {
                 val calendarState by calendar.state.collectAsState()
                 val welcomeState by welcome.state.collectAsState()
                 val pomodoroState by pomodoro.state.collectAsState()
+                val whatsNewState by whatsNew.state.collectAsState()
                 val settings by settingsStore.settings.collectAsState()
 
                 val nav = rememberNavController()
@@ -114,6 +125,13 @@ class MainActivity : ComponentActivity() {
                 val startQuick: (Int?, Int?) -> Unit = { minutes, count ->
                     session.startQuick(minutes, count)
                     nav.navigate("practice") { launchSingleTop = true }
+                }
+                var whatsNewHandled by rememberSaveable { mutableStateOf(false) }
+                LaunchedEffect(whatsNewState.show, welcomeState.show) {
+                    if (whatsNewState.show && !welcomeState.show && !whatsNewHandled) {
+                        whatsNewHandled = true
+                        nav.navigate("whatsnew") { launchSingleTop = true }
+                    }
                 }
 
                 LaunchedEffect(welcomeState.loading, welcomeState.state.seen, welcomeState.hasQuestions) {
@@ -187,7 +205,8 @@ class MainActivity : ComponentActivity() {
                                 onFilters = { nav.navigate("filters") { launchSingleTop = true } },
                                 onTimedTest = { nav.navigate("test") { launchSingleTop = true } },
                                 onReview = { nav.navigate("review") { launchSingleTop = true } },
-                                onPomodoro = { nav.navigate("pomodoro") { launchSingleTop = true } }
+                                onPomodoro = { nav.navigate("pomodoro") { launchSingleTop = true } },
+                                onWhatsNew = { nav.navigate("whatsnew") { launchSingleTop = true } }
                             )
                         }
                         composable("practice") {
@@ -226,7 +245,8 @@ class MainActivity : ComponentActivity() {
                                 onTree = tracker::importTree,
                                 onDocuments = tracker::importDocuments,
                                 onSamples = tracker::importSamples,
-                                onText = tracker::importText
+                                onText = tracker::importText,
+                                onStarterPack = tracker::importStarterPack
                             )
                         }
                         composable("filters") {
@@ -268,6 +288,13 @@ class MainActivity : ComponentActivity() {
                                 onCancelFinish = exam::cancelFinish,
                                 onTagMiss = exam::tagMiss,
                                 onNewTest = exam::newTest,
+                                onBack = { nav.popBackStack() }
+                            )
+                        }
+                        composable("whatsnew") {
+                            WhatsNewScreen(
+                                release = whatsNewState.release,
+                                onSeen = whatsNew::markSeen,
                                 onBack = { nav.popBackStack() }
                             )
                         }

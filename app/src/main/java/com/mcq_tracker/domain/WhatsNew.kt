@@ -1,0 +1,79 @@
+package com.mcq_tracker.domain
+
+/**
+ * Port of `src/whats-new.js`: bundled release notes and the per-install seen
+ * version. The plugin's mechanism is reused; the entries are Android releases,
+ * because this app has its own history.
+ */
+object WhatsNew {
+    data class Release(val version: String, val date: String, val title: String, val bullets: List<String>)
+
+    data class State(val seenVersion: String = "", val seenAt: String = "")
+
+    val RELEASES = listOf(
+        Release(
+            version = "0.13.0",
+            date = "December 6, 2026",
+            title = "Starter packs and a What's New page",
+            bullets = listOf(
+                "Load a 12-question AP World History pack or a 10-question SAT Math pack from Import.",
+                "Both packs are original questions, with a worked explanation for every key.",
+                "This page now lists what changed after an update."
+            )
+        ),
+        Release(
+            version = "0.12.0",
+            date = "December 6, 2026",
+            title = "A Pomodoro timer",
+            bullets = listOf(
+                "Run focus and break phases with Start, Pause, Reset and Skip.",
+                "Choose the lengths, the long-break cadence and whether breaks start themselves.",
+                "The saved clock resumes from the real time when you come back."
+            )
+        ),
+        Release(
+            version = "0.11.0",
+            date = "December 6, 2026",
+            title = "Progress and an error log",
+            bullets = listOf(
+                "See weekly momentum, mastery bands and the weakest skill.",
+                "Group misses by the reason you picked and practise one group at a time."
+            )
+        ),
+        Release(
+            version = "0.10.0",
+            date = "December 6, 2026",
+            title = "A first-run guide",
+            bullets = listOf(
+                "Try one ready-made question without importing anything.",
+                "Follow three short steps to your first review."
+            )
+        )
+    )
+
+    fun cleanVersion(value: String): String = value.trim().removePrefix("v").removePrefix("V")
+
+    fun latest(): Release? = RELEASES.firstOrNull()
+
+    fun releaseFor(version: String): Release? {
+        val wanted = cleanVersion(version)
+        return RELEASES.firstOrNull { it.version == wanted }
+    }
+
+    /**
+     * Only an update shows: a first install has no baseline, and a first-run
+     * guide would collide with it. This is the plugin's rule verbatim.
+     */
+    fun shouldShow(seenVersion: String, currentVersion: String, loading: Boolean): Boolean {
+        if (loading) return false
+        val current = cleanVersion(currentVersion)
+        if (releaseFor(current) == null) return false
+        val seen = cleanVersion(seenVersion)
+        return seen.isNotEmpty() && seen != current
+    }
+
+    fun markSeen(currentVersion: String, at: String): State {
+        val current = cleanVersion(currentVersion)
+        return if (current.isEmpty()) State() else State(current, at)
+    }
+}

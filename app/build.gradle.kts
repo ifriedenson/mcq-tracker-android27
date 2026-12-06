@@ -13,8 +13,8 @@ android {
         applicationId = "com.mcq_tracker"
         minSdk = 26
         targetSdk = 34
-        versionCode = 12
-        versionName = "0.12.0"
+        versionCode = 13
+        versionName = "0.13.0"
     }
     buildTypes {
         release {
@@ -27,6 +27,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+    // The shipped starter packs stay in assets; tests read the same files from the classpath.
+    sourceSets["test"].resources.srcDir("src/main/assets")
 }
 
 dependencies {

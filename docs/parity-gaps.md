@@ -33,9 +33,9 @@ scheduling, queue, import) was checked line by line against `src/notes.js`,
 
 **Totals.** 96 rows were audited across the 16 surfaces. One (the original #2, "undo the last
 attempt") was an inventory error and is withdrawn — see the note under the closed table. That leaves
-**95 real gaps**: **34 closed** (12 in the first batch, 8 in the second, 3 in the third, 1 in the
+**95 real gaps**: **36 closed** (12 in the first batch, 8 in the second, 3 in the third, 1 in the
 fourth, 1 in the fifth, 2 in the sixth, 1 in the seventh, 1 in the eighth, 1 in the ninth, 1 in the
-tenth, 2 in the eleventh, 1 in this one) and **61 open** — 1 marked *next*, 60 marked *later*.
+tenth, 2 in the eleventh, 1 in the twelfth, 2 in this one) and **59 open** — 1 marked *next*, 58 marked *later*.
 
 At the start of the first batch the app was a visual scaffold: `TodayScreen`, `PracticeScreen` and
 `DashboardScreen` rendered hardcoded strings, the Room schema was never instantiated, and there was
@@ -82,6 +82,8 @@ screen polish.
 | C32 | Progress tab: this-week momentum (accuracy, attempts and active days, with deltas against the previous week), mastery bands Not tried / Needs work / Developing / Strong / Mastered computed from all-time counters or dated history over All time / 7 / 30 days, a course scope filter, the mastered trend against the previous window with the plugin's wording, per-band practice of the studyable questions in that band, 4/8/12-week Monday-first activity, and Next up with due/new/hidden counts and the weakest skill. Study minutes, the daily goal, course study time and FRQ panels are not shown: the app has no focus log, course registry or FRQ model | `domain/Insights.kt`, `ui/screens/InsightsScreen.kt` | `progress.js:1-417`, `insights-view.js:456-691` | `InsightsTest` (11) |
 | C33 | Error log tab: questions whose latest attempt was a miss, grouped by `last_error_type`; typed groups first, then by all-time miss count and reason; headings say `N still missed · N in all`; up to 8 rows with official id (or note id), skill, difficulty and date attempted, newest first, with Show all; a group practices as a fixed pool; untyped misses fall under No reason picked. Date attempted is read at import and written on every attempt | `domain/Insights.kt`, `ui/screens/InsightsScreen.kt`, `data/QuestionEntity.kt` | `stats.js:129-152`, `insights-view.js:1042-1087` | `InsightsTest` (11) |
 | C34 | Pomodoro: the plugin's dependency-free clock — focus/short/long lengths (25/5/15, each clamped 1–180, long break every 2–12 sessions, default 4), Start/Pause/Resume, Reset, Skip phase, one-phase completion that counts a work session only for focus, a long break on every nth session, auto-start breaks/focus rules, `MM:SS`, `N completed · N work sessions · running/paused`, and the completion chime when sound is on. The saved clock (phase, remaining seconds, running, wall-clock start) lives in Room: a reopened app recomputes from the real start and advances one phase, exactly like the plugin, instead of inventing elapsed minutes. The timer is independent of notes — it records no attempt, time spent or streak, attaches to no note and has no session history; the plugin's study log is a separate focus flow the app has not ported, so nothing there is faked | `domain/Pomodoro.kt`, `data/PomodoroStateEntity.kt`, `data/PomodoroStore.kt`, `ui/PomodoroViewModel.kt`, `ui/screens/PomodoroScreen.kt` | `pomodoro.js:1-195`, `pomodoro-view.js:80-160` | `PomodoroTest` (12) |
+| C35 | Starter packs: the plugin's two original packs (`samples/starter-pack/ap-world-history.txt`, 12 questions, and `sat-math.txt`, 10) are bundled in assets and read through a port of the quick-add parser, so every block is checked (`Q:`, lettered choices, `Answer:`, `Why:`, course/skill/difficulty) before it becomes an ordinary note and goes through the normal importer. All 22 questions parse with no issues; the AP pack keeps 11 MCQ and 1 select-all, the SAT pack 6 MCQ and 4 short answers, with the same keys and courses as the plugin's own pack test. The two sample notes remain. No AI or vault is involved | `importer/QuickAdd.kt`, `importer/StarterPacks.kt`, `assets/starter-packs/*`, `ui/screens/ImportScreen.kt` | `quick-add.js:1-286`, `samples/starter-pack/*` | `QuickAddTest` (8) |
+| C36 | What's New: bundled Android release notes, a saved seen version in Room, and the plugin's rule that only an update shows (a blank baseline never does), with a manual Today link. The 12→13 migration seeds existing installs at 0.12.0 so this update is offered once; a first install seeds the current version silently. The mechanism is the plugin's; the entries are this app's own releases, since the plugin's list describes Obsidian releases | `domain/WhatsNew.kt`, `data/WhatsNewStateEntity.kt`, `ui/WhatsNewViewModel.kt`, `ui/screens/WhatsNewScreen.kt` | `whats-new.js:196-252` | `WhatsNewTest` (5) |
 
 Export writes question rows only: the app has no card model yet, so there are no `card` rows and
 the `deck` column is always empty. Source label and link are parsed at import from
@@ -128,7 +130,7 @@ answer (`polynomial.js`). That is **not** ported; it is open gap **#3**.
 | Surface | Equivalent | Partial | Missing |
 | --- | --- | --- | --- |
 | Today | counts, readiness, weakest skill, quick start from the due pool or smart mix, settings and hidden-items entries, all-hidden state | merged due queue covers questions only | 8 cards (daily quiz, plan, cards, tasks, focus, readings/FRQ, attendance, reminder, next class) |
-| Onboarding | first-run quick start with three setup steps, example question opened in practice, come-back-tomorrow page, skip, once-per-install state, suppressed when questions exist | no Start-here note or AI page (no vault, no AI module) | What's New, presets, starter pack, broken-note scan |
+| Onboarding | first-run quick start with three setup steps, example question opened in practice, come-back-tomorrow page, skip, once-per-install state, suppressed when questions exist, both starter packs through the ported quick-add parser, and a one-release What's New page gated by the saved seen version | no Start-here note or AI page (no vault, no AI module) | module presets and toggles; broken-note scan (no vault) |
 | Settings | ladder, three confidence labels, due cap, default time target — persisted and read by the engine | validation mirrors the plugin; most plugin pages absent | module toggles, folders, FSRS, AI, backup, the other 40+ pages |
 | Practice | six types, grading, gate, verdict with per-choice tags and time vs target, miss-reason chips, Known/Bury/Suspend/Exclude, flag, pause, skip, cross-out undo, session resume, seeded matching shuffle, quick lengths, filter sets/presets/folder chains/pool counts | cram UI, adaptive pick modes | tools menu, fullscreen, keyboard shortcuts, whole-note skins |
 | Timed test | setup, sections and range, blueprints, pass mark, section clock and navigation, flags, answers and confidence, resume, answered-only recording, score review with filters and details | — | CBT, report |
@@ -142,7 +144,7 @@ answer (`polynomial.js`). That is **not** ported; it is open gap **#3**.
 | Flashcards / Cards | — | — | browse, review, 4 schedulers, import/export, sync, occlusion |
 | Agent | — | — | chat, retrieval, tools, edits, providers |
 | Web browser | — | — | tabs, bookmarks, history, search engines |
-| Import | folder/files/paste/samples, issues and duplicates reported | PDF/OCR/AI/quick-add/service imports | preflight report, AI extraction, all other formats |
+| Import | folder/files/paste/samples, both starter packs, issues and duplicates reported | PDF/OCR/AI/service imports | preflight report, AI extraction, all other formats |
 
 ---
 
@@ -160,13 +162,11 @@ the screens that block daily use, then the large optional modules, then polish.
 | 5 | P1 | Practice | Fullscreen / distraction-free practice | Missing | `practice-fullscreen.js` | later |
 | 6 | P1 | Practice | Physical-keyboard shortcuts (1–5, Enter, F, P, N) | Missing (phone-first) | `practice-keys.js` | later |
 | 7 | P1 | Timed test | CBT exam mode | Missing | `cbt-exam.js` | later |
-| 8 | P1 | Onboarding | Broken-note scan and import readiness diagnostics | Partial — import reports issues, no scan | `empty-state.js`, `importer.js:noteIssues` | next |
-| 9 | P1 | Onboarding | Module presets and module toggles | Missing | `welcome.js` presets, `settings-global.js` | later |
-| 10 | P1 | Onboarding | Starter packs (AP World 12, SAT Math 10) | Missing — 2 sample notes only | `welcome.js` starter pack | later |
-| 11 | P1 | Onboarding | What's New after an update | Missing | `whats-new.js` | later |
-| 12 | P1 | Insights | Concepts tab and knowledge record | Missing | `insights-view.js:806-992` | later |
-| 13 | P1 | Insights | Calibration and retention trend | Missing | `analytics.js:buildCalibration`, `buildRetention` | later |
-| 14 | P1 | Insights | Grade snapshot, courses to watch, course health, next exam | Partial — no courses/exams model | `analytics.js:buildDashboard`, `course-health.js` | later |
+| 8 | P1 | Onboarding | Broken-note scan and import readiness diagnostics | Partial — import reports per-note issues before writing, but there is no stored vault of source notes to scan afterwards | `empty-state.js`, `importer.js:noteIssues` | later |
+| 9 | P1 | Onboarding | Module presets and module toggles | Missing — no module registry; the presets switch cards, calendar, assignments, AI, Reference and adaptive sizing | `welcome.js:16-77`, `settings-global.js` | later |
+| 10 | P1 | Insights | Concepts tab and knowledge record | Missing | `insights-view.js:806-992` | next |
+| 11 | P1 | Insights | Calibration and retention trend | Missing | `analytics.js:buildCalibration`, `buildRetention` | later |
+| 12 | P1 | Insights | Grade snapshot, courses to watch, course health, next exam | Partial — no courses/exams model | `analytics.js:buildDashboard`, `course-health.js` | later |
 | 16 | P1 | Insights | `mcq-dashboard` embeds inside notes | Missing | `analytics-embed.js` | later |
 | 17 | P1 | Today | Daily quiz card + streak/freeze engine | Missing | `daily-quiz.js` | later |
 | 18 | P1 | Today | Study plan card: exam countdown, readiness evidence, plan actions | Missing | `study-plan.js:183`, `today-view.js` | later |
@@ -254,6 +254,15 @@ hidden-items manager (search, course filter, grouped Restore) is reachable from 
 a vault whose every question is hidden gets the plugin's all-hidden card instead of a start button.
 The other plugin pages (module toggles, folders, FSRS, AI, backup) are still absent.
 
+Onboarding now also carries the plugin's two starter packs: a port of `quick-add.js` reads the
+shipped pack text, checks every block, and imports it as ordinary notes, so the packs arrive through
+the normal duplicate-and-issue path. What's New is the plugin's stored-seen-version mechanism with
+this app's release notes. Two onboarding rows stay open on purpose: the broken-note scan walks a
+vault of source notes, and the app has no vault (import reports defects before writing them, and
+does not keep rejected notes to re-scan); the presets switch module flags for cards, calendar,
+assignments, AI, Reference and adaptive sizing, and the app has no module registry to receive them.
+Shipping switches that toggle nothing would be a shell, so neither is claimed.
+
 ### Timed test and Review sidebar
 
 The timed test has its setup, taking and results; only CBT mode and the report remain. The review
@@ -285,16 +294,16 @@ plugin's rendering; only its chrome needs parity.
 
 ## Verification
 
-- `gradle :app:testDebugUnitTest` — **176 tests, 0 failures** across twenty classes: parser, grading
+- `gradle :app:testDebugUnitTest` — **189 tests, 0 failures** across twenty-two classes: parser, grading
   (including the seeded shuffle against the plugin's own JS output), scheduler (including skip),
   queue/stats (including the daily cap and history-based heatmap), import, settings rules,
   quick-practice sessions, result detail, study statuses, miss reasons, export, filters, the timed
   test and its results, the review sidebar model and actions, the review calendar forecast and grid, and
-  the first-run guide's visibility, state and example, the Insights progress and error-log model, and
-the Pomodoro clock.
+  the first-run guide's visibility, state and example, the Insights progress and error-log model, the
+Pomodoro clock, the quick-add parser with both starter packs, and the What's New rule.
 - `gradle :app:assembleDebug` — **BUILD SUCCESSFUL**, `app/build/outputs/apk/debug/app-debug.apk`
-  (version 0.12.0, 16 MB), with Room migrations 1→2, 2→3, 3→4, 4→5, 5→6, 6→7, 7→8, 8→9,
-  9→10, 10→11 and 11→12.
+  (version 0.13.0, 16 MB), with Room migrations 1→2, 2→3, 3→4, 4→5, 5→6, 6→7, 7→8, 8→9,
+  9→10, 10→11, 11→12 and 12→13.
 - `python3 tools/verify.py` — **ALL PASS** (file set, Kotlin brace/package sanity, Obsidian
   frontmatter/answer/stimulus mirror, SRS mirror, preview tokens, preview HTTP 200).
 - Not verified: no emulator was started in this VM, so the APK has not been launched; UI layout and
@@ -302,6 +311,6 @@ the Pomodoro clock.
 
 ## Next batch (proposed)
 
-1. Remaining onboarding: broken-note scan, presets, starter packs and What's New (#8–#11).
-2. Insights concepts tab and knowledge record (#12).
-3. Calibration and retention trend (#13).
+1. Insights concepts tab and knowledge record (#10).
+2. Calibration and retention trend (#11).
+3. Reference and Flashcards, the two largest self-contained modules (#12 onward).

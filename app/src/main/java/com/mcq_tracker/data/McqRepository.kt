@@ -2,6 +2,7 @@ package com.mcq_tracker.data
 
 import com.mcq_tracker.domain.MissReasons
 import com.mcq_tracker.domain.Pomodoro
+import com.mcq_tracker.domain.WhatsNew
 import com.mcq_tracker.domain.Scheduler
 import com.mcq_tracker.domain.StudyStatus
 import com.mcq_tracker.domain.Welcome
@@ -55,6 +56,14 @@ class McqRepository(private val dao: QuestionDao) {
             skipped = state.skipped,
             lastCompleted = state.lastCompleted
         )
+    )
+
+    suspend fun whatsNewState(): WhatsNew.State? = dao.whatsNewState()?.let { row ->
+        WhatsNew.State(row.seenVersion, row.seenAt)
+    }
+
+    suspend fun saveWhatsNew(state: WhatsNew.State) = dao.upsertWhatsNewState(
+        WhatsNewStateEntity(seenVersion = state.seenVersion, seenAt = state.seenAt)
     )
 
     fun observeWelcome(): Flow<Welcome.State> = dao.observeWelcomeState().map { row ->
