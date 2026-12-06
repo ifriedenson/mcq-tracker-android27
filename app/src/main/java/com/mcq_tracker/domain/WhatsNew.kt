@@ -12,6 +12,16 @@ object WhatsNew {
 
     val RELEASES = listOf(
         Release(
+            version = "0.15.0",
+            date = "December 6, 2026",
+            title = "A daily quiz with its own streak",
+            bullets = listOf(
+                "Turn on a small daily set in Settings and start it from Today.",
+                "The same day always gives the same questions, due ones first.",
+                "A separate streak tracks completed days; earned freezes can cover a missed one."
+            )
+        ),
+        Release(
             version = "0.14.0",
             date = "December 6, 2026",
             title = "Concept mastery, calibration and retention",

@@ -74,6 +74,7 @@ class SessionViewModel(
     private var minutes: Int? = null
     private var limit: Int = 0
     private var skill: String? = null
+    private var dailyDate: String? = null
 
     init {
         viewModelScope.launch {
@@ -137,8 +138,9 @@ class SessionViewModel(
     }
 
     /** A fixed pool, used by the mastery band and error-log practice buttons. */
-    fun startIds(ids: List<String>, label: String) {
+    fun startIds(ids: List<String>, label: String, dailyDate: String? = null) {
         ticker?.cancel()
+        this.dailyDate = dailyDate
         viewModelScope.launch {
             val settings = settingsStore.settings.value
             val byId = repo.all().associateBy { it.id }
@@ -156,6 +158,7 @@ class SessionViewModel(
     /** The welcome guide's example: one known question, opened in practice. */
     fun startQuestion(id: String) {
         ticker?.cancel()
+        dailyDate = null
         viewModelScope.launch {
             val settings = settingsStore.settings.value
             val question = repo.byId(id) ?: return@launch
@@ -165,6 +168,7 @@ class SessionViewModel(
 
     fun start(mode: SessionMode, limit: Int, minutes: Int? = null, skill: String? = null) {
         ticker?.cancel()
+        dailyDate = null
         viewModelScope.launch {
             val settings = settingsStore.settings.value
             _state.value = SessionState(
@@ -414,11 +418,15 @@ class SessionViewModel(
     fun finish(notice: String? = null) {
         ticker?.cancel()
         sessionStore.clear()
+        val daily = dailyDate
+        dailyDate = null
+        if (daily != null) viewModelScope.launch { repo.completeDaily(daily) }
         _state.value = _state.value.copy(finished = true, notice = notice ?: _state.value.notice)
     }
 
     fun exit() {
         ticker?.cancel()
+        dailyDate = null
         sessionStore.clear()
         val settings = settingsStore.settings.value
         _state.value = SessionState(settings = settings)

@@ -14,6 +14,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import com.mcq_tracker.domain.AppSettings
+import com.mcq_tracker.domain.DailyQuiz
 import com.mcq_tracker.domain.SettingsRules
 import com.mcq_tracker.ui.components.SectionCard
 import com.mcq_tracker.ui.tokens.McqSpacing
@@ -35,7 +37,11 @@ import com.mcq_tracker.ui.tokens.McqSpacing
 @Composable
 fun SettingsScreen(
     settings: AppSettings,
+    daily: DailyQuiz.Model,
     onSave: (AppSettings) -> Unit,
+    onDailyEnabled: (Boolean) -> Unit,
+    onDailyCount: (Int) -> Unit,
+    onDailyFreeze: (Boolean) -> Unit,
     onReset: () -> Unit,
     onBack: () -> Unit
 ) {
@@ -43,6 +49,7 @@ fun SettingsScreen(
     var labelsText by remember(settings) { mutableStateOf(settings.confidenceLabels.joinToString(", ")) }
     var capText by remember(settings) { mutableStateOf(settings.dailyCap.toString()) }
     var targetText by remember(settings) { mutableStateOf(settings.targetSeconds.toString()) }
+    var dailyCountText by remember(daily.count) { mutableStateOf(daily.count.toString()) }
     var showErrors by remember { mutableStateOf(false) }
     var saved by remember { mutableStateOf(false) }
 
@@ -119,6 +126,37 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
+        }
+
+        SectionCard("Daily quiz") {
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text("Daily quiz", style = MaterialTheme.typography.bodyMedium)
+                androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+                Switch(checked = daily.enabled, onCheckedChange = onDailyEnabled)
+            }
+            OutlinedTextField(
+                value = dailyCountText,
+                onValueChange = { dailyCountText = it },
+                label = { Text("Questions a day") },
+                supportingText = { Text("1 to 50. The same day gives the same set.") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text("Freeze missed days", style = MaterialTheme.typography.bodyMedium)
+                androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+                Switch(checked = daily.freezeEnabled, onCheckedChange = onDailyFreeze)
+            }
+            Text(
+                "A freeze protects a missed day once earned; one is earned every ${daily.freezeEvery} completions, up to 3.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.outline
+            )
+            OutlinedButton(
+                onClick = { dailyCountText.toIntOrNull()?.let { onDailyCount(it.coerceIn(1, 50)) } },
+                modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+            ) { Text("Save daily quiz") }
         }
 
         if (saved) {

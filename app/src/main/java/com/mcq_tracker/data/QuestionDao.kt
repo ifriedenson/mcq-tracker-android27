@@ -83,6 +83,15 @@ interface QuestionDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertWhatsNewState(state: WhatsNewStateEntity)
 
+    @Query("SELECT * FROM daily_quiz_state WHERE id = 1 LIMIT 1")
+    fun observeDailyQuizState(): Flow<DailyQuizStateEntity?>
+
+    @Query("SELECT * FROM daily_quiz_state WHERE id = 1 LIMIT 1")
+    suspend fun dailyQuizState(): DailyQuizStateEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertDailyQuizState(state: DailyQuizStateEntity)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertWelcomeState(state: WelcomeStateEntity)
 

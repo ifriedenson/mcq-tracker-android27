@@ -206,7 +206,15 @@ class MainActivity : ComponentActivity() {
                                 onTimedTest = { nav.navigate("test") { launchSingleTop = true } },
                                 onReview = { nav.navigate("review") { launchSingleTop = true } },
                                 onPomodoro = { nav.navigate("pomodoro") { launchSingleTop = true } },
-                                onWhatsNew = { nav.navigate("whatsnew") { launchSingleTop = true } }
+                                onWhatsNew = { nav.navigate("whatsnew") { launchSingleTop = true } },
+                                onStartDaily = {
+                                    tracker.startDailyQuiz { ids ->
+                                        if (ids.isNotEmpty()) {
+                                            session.startIds(ids, "Daily quiz", java.time.LocalDate.now().toString())
+                                            nav.navigate("practice") { launchSingleTop = true }
+                                        }
+                                    }
+                                }
                             )
                         }
                         composable("practice") {
@@ -367,7 +375,11 @@ class MainActivity : ComponentActivity() {
                         composable("settings") {
                             SettingsScreen(
                                 settings = settings,
+                                daily = trackerState.daily,
                                 onSave = settingsStore::save,
+                                onDailyEnabled = { tracker.updateDaily(enabled = it) },
+                                onDailyCount = { tracker.updateDaily(count = it) },
+                                onDailyFreeze = { tracker.updateDaily(freezeEnabled = it) },
                                 onReset = { settingsStore.reset() },
                                 onBack = { nav.popBackStack() }
                             )

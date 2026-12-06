@@ -14,9 +14,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         NoteReviewEntity::class,
         WelcomeStateEntity::class,
         PomodoroStateEntity::class,
-        WhatsNewStateEntity::class
+        WhatsNewStateEntity::class,
+        DailyQuizStateEntity::class
     ],
-    version = 14,
+    version = 15,
     exportSchema = false
 )
 abstract class McqDatabase : RoomDatabase() {
@@ -84,6 +85,27 @@ abstract class McqDatabase : RoomDatabase() {
         val MIGRATION_6_7 = object : Migration(6, 7) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE test_blueprints ADD COLUMN passScore INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        /** Adds the opt-in daily quiz's cached set, streak and freeze ledger. */
+        val MIGRATION_14_15 = object : Migration(14, 15) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `daily_quiz_state` (" +
+                        "`id` INTEGER NOT NULL PRIMARY KEY, " +
+                        "`enabled` INTEGER NOT NULL, " +
+                        "`count` INTEGER NOT NULL, " +
+                        "`freezeEnabled` INTEGER NOT NULL, " +
+                        "`freezeEvery` INTEGER NOT NULL, " +
+                        "`freezes` INTEGER NOT NULL, " +
+                        "`completions` INTEGER NOT NULL, " +
+                        "`lastDate` TEXT NOT NULL, " +
+                        "`ids` TEXT NOT NULL, " +
+                        "`streak` INTEGER NOT NULL, " +
+                        "`best` INTEGER NOT NULL, " +
+                        "`lastCompleted` TEXT NOT NULL)"
+                )
             }
         }
 

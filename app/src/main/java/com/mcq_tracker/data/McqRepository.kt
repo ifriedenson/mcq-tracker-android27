@@ -1,5 +1,6 @@
 package com.mcq_tracker.data
 
+import com.mcq_tracker.domain.DailyQuiz
 import com.mcq_tracker.domain.MissReasons
 import com.mcq_tracker.domain.Pomodoro
 import com.mcq_tracker.domain.WhatsNew
@@ -8,6 +9,7 @@ import com.mcq_tracker.domain.StudyStatus
 import com.mcq_tracker.domain.Welcome
 import com.mcq_tracker.importer.NoteImporter
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -57,6 +59,46 @@ class McqRepository(private val dao: QuestionDao) {
             lastCompleted = state.lastCompleted
         )
     )
+
+    fun observeDailyQuiz(): Flow<DailyQuiz.Model> = dao.observeDailyQuizState().map { row ->
+        if (row == null) DailyQuiz.Model() else DailyQuiz.Model(
+            enabled = row.enabled,
+            count = row.count,
+            freezeEnabled = row.freezeEnabled,
+            freezeEvery = row.freezeEvery,
+            freezes = row.freezes,
+            completions = row.completions,
+            lastDate = row.lastDate,
+            ids = row.ids.split(",").filter { it.isNotBlank() },
+            streak = row.streak,
+            best = row.best,
+            lastCompleted = row.lastCompleted
+        )
+    }
+
+    suspend fun dailyQuiz(): DailyQuiz.Model = observeDailyQuiz().first()
+
+    suspend fun saveDailyQuiz(model: DailyQuiz.Model) = dao.upsertDailyQuizState(
+        DailyQuizStateEntity(
+            enabled = model.enabled,
+            count = model.count,
+            freezeEnabled = model.freezeEnabled,
+            freezeEvery = model.freezeEvery,
+            freezes = model.freezes,
+            completions = model.completions,
+            lastDate = model.lastDate,
+            ids = model.ids.joinToString(","),
+            streak = model.streak,
+            best = model.best,
+            lastCompleted = model.lastCompleted
+        )
+    )
+
+    suspend fun completeDaily(date: String): DailyQuiz.Model {
+        val next = DailyQuiz.complete(dailyQuiz(), date)
+        saveDailyQuiz(next)
+        return next
+    }
 
     suspend fun whatsNewState(): WhatsNew.State? = dao.whatsNewState()?.let { row ->
         WhatsNew.State(row.seenVersion, row.seenAt)

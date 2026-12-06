@@ -48,7 +48,8 @@ fun TodayScreen(
     onTimedTest: () -> Unit,
     onReview: () -> Unit,
     onPomodoro: () -> Unit,
-    onWhatsNew: () -> Unit
+    onWhatsNew: () -> Unit,
+    onStartDaily: () -> Unit
 ) {
     val overall = state.overall
     Column(
@@ -74,6 +75,28 @@ fun TodayScreen(
         if (state.loading) {
             LinearProgressIndicator(progress = { 0f }, modifier = Modifier.fillMaxWidth())
             return@Column
+        }
+
+        if (state.dailyStatus.enabled) {
+            SectionCard("Daily quiz") {
+                val daily = state.dailyStatus
+                Text(
+                    if (daily.done) "Today is complete" else "${daily.count} question${if (daily.count == 1) "" else "s"} today",
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Text(
+                    "Streak ${daily.streak} day${if (daily.streak == 1) "" else "s"} · best ${daily.best}" +
+                        (if (daily.freezeEnabled) " · ${daily.freezes} freeze${if (daily.freezes == 1) "" else "s"}" else "") +
+                        (if (daily.done) " · finish once counts once" else ""),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
+                Button(
+                    onClick = onStartDaily,
+                    enabled = daily.count > 0,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+                ) { Text(if (daily.done) "Practice again" else "Start daily quiz") }
+            }
         }
 
         if (overall.total == 0) {

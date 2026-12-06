@@ -9,6 +9,7 @@ import com.mcq_tracker.data.McqRepository
 import com.mcq_tracker.data.QuestionEntity
 import com.mcq_tracker.data.SettingsStore
 import com.mcq_tracker.domain.Analytics
+import com.mcq_tracker.domain.DailyQuiz
 import com.mcq_tracker.domain.HeatWeek
 import com.mcq_tracker.domain.OverallStats
 import com.mcq_tracker.domain.SkillRow
@@ -48,6 +49,8 @@ data class TrackerState(
     val heatmap: List<HeatWeek> = emptyList(),
     val calibration: Analytics.Calibration = Analytics.calibration(emptyList(), emptyList()),
     val retention: Analytics.Retention = Analytics.retention(emptyList(), LocalDate.now().toString()),
+    val daily: DailyQuiz.Model = DailyQuiz.Model(),
+    val dailyStatus: DailyQuiz.Status = DailyQuiz.status(DailyQuiz.Model(), LocalDate.now().toString()),
     val hidden: List<HiddenItem> = emptyList()
 ) {
     val hiddenCount: Int get() = hidden.size
@@ -69,7 +72,7 @@ class TrackerViewModel(
     val imports: StateFlow<ImportUi> = importState.asStateFlow()
 
     val state: StateFlow<TrackerState> =
-        combine(repo.observeQuestions(), settingsStore.settings) { questions, settings ->
+        combine(repo.observeQuestions(), settingsStore.settings, repo.observeDailyQuiz()) { questions, settings, daily ->
             val today = LocalDate.now()
             val todayText = today.toString()
             val hidden = questions.mapNotNull { q ->
@@ -98,6 +101,8 @@ class TrackerViewModel(
                 heatmap = Stats.heatmap(questions, today),
                 calibration = Analytics.calibration(questions, settings.labels),
                 retention = Analytics.retention(questions, todayText),
+                daily = daily,
+                dailyStatus = DailyQuiz.status(daily, todayText),
                 hidden = hidden
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TrackerState())
@@ -113,6 +118,37 @@ class TrackerViewModel(
     fun importTree(uri: Uri) = importWith { AndroidNotes.fromTree(context, uri) }
 
     fun importDocuments(uris: List<Uri>) = importWith { AndroidNotes.fromDocuments(context, uris) }
+
+    fun updateDaily(enabled: Boolean? = null, count: Int? = null, freezeEnabled: Boolean? = null) {
+        viewModelScope.launch {
+            val current = repo.dailyQuiz()
+            repo.saveDailyQuiz(
+                DailyQuiz.normalize(
+                    enabled = enabled ?: current.enabled,
+                    count = count ?: current.count,
+                    freezeEnabled = freezeEnabled ?: current.freezeEnabled,
+                    freezeEvery = current.freezeEvery,
+                    freezes = current.freezes,
+                    completions = current.completions,
+                    lastDate = current.lastDate,
+                    ids = current.ids,
+                    streak = current.streak,
+                    best = current.best,
+                    lastCompleted = current.lastCompleted
+                )
+            )
+        }
+    }
+
+    /** Picks today's cached set, saves it, then hands the ids to the session. */
+    fun startDailyQuiz(onReady: (List<String>) -> Unit) {
+        viewModelScope.launch {
+            val current = repo.dailyQuiz()
+            val picked = DailyQuiz.pick(repo.all(), current, LocalDate.now().toString())
+            repo.saveDailyQuiz(picked.state)
+            onReady(picked.ids)
+        }
+    }
 
     fun importSamples() = importWith { AndroidNotes.samples(context) }
 
