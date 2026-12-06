@@ -9,26 +9,39 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.mcq_tracker.domain.FocusTimer
 import com.mcq_tracker.domain.SessionMode
+import com.mcq_tracker.domain.StudyLog
 import com.mcq_tracker.ui.TrackerState
 import com.mcq_tracker.ui.components.SectionCard
 import com.mcq_tracker.ui.components.StatTile
 import com.mcq_tracker.ui.tokens.McqSpacing
+import kotlinx.coroutines.delay
+import java.time.LocalDate
 import kotlin.math.roundToInt
 
 /**
@@ -49,9 +62,27 @@ fun TodayScreen(
     onReview: () -> Unit,
     onPomodoro: () -> Unit,
     onWhatsNew: () -> Unit,
-    onStartDaily: () -> Unit
+    onStartDaily: () -> Unit,
+    onStartFocus: (Int, String) -> Unit,
+    onPauseFocus: () -> Unit,
+    onResumeFocus: () -> Unit,
+    onFinishFocus: () -> Unit,
+    onDiscardFocus: () -> Unit,
+    onLogStudy: (String, Int, String, String) -> Unit
 ) {
     val overall = state.overall
+    var course by remember(state.lastCourse) { mutableStateOf(state.lastCourse) }
+    var showLog by remember { mutableStateOf(false) }
+    var clockNow by remember { mutableStateOf(System.currentTimeMillis()) }
+    val activeFocus = state.focus
+    LaunchedEffect(activeFocus?.sessionId) {
+        if (activeFocus != null) {
+            while (true) {
+                delay(1_000)
+                clockNow = System.currentTimeMillis()
+            }
+        }
+    }
     Column(
         Modifier.fillMaxSize()
             .verticalScroll(rememberScrollState())
@@ -96,6 +127,79 @@ fun TodayScreen(
                     enabled = daily.count > 0,
                     modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
                 ) { Text(if (daily.done) "Practice again" else "Start daily quiz") }
+            }
+        }
+
+        SectionCard("Focus") {
+            val focus = state.focus
+            if (focus != null) {
+                Text(
+                    if (focus.course.isNotBlank()) "Focus · ${focus.course}" else "Focus session",
+                    style = MaterialTheme.typography.titleMedium
+                )
+                val elapsed = FocusTimer.elapsedMs(focus, clockNow)
+                val left = FocusTimer.remainingMs(focus, clockNow)
+                val where = if (left > 0) "${FocusTimer.formatClock(left)} left" else "${FocusTimer.formatClock(elapsed)} elapsed"
+                Text(
+                    "${FocusTimer.formatClock(elapsed)} · $where",
+                    style = MaterialTheme.typography.headlineSmall
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
+                    Button(
+                        onClick = if (focus.runningSince != null) onPauseFocus else onResumeFocus,
+                        modifier = Modifier.weight(1f).heightIn(min = McqSpacing.touchMin)
+                    ) { Text(if (focus.runningSince != null) "Pause" else "Resume") }
+                    OutlinedButton(
+                        onClick = onFinishFocus,
+                        modifier = Modifier.weight(1f).heightIn(min = McqSpacing.touchMin)
+                    ) { Text("Finish & log") }
+                }
+                TextButton(onClick = onDiscardFocus) { Text("Discard") }
+            } else {
+                val summary = state.study
+                Text(
+                    "${summary.todayMinutes} / ${summary.goalMinutes} min today · ${summary.streak}-day streak",
+                    style = MaterialTheme.typography.titleMedium
+                )
+                OutlinedTextField(
+                    value = course,
+                    onValueChange = { course = it },
+                    label = { Text("Course (optional)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
+                    listOf(15, 25, 45).forEach { minutes ->
+                        val start = { onStartFocus(minutes, course) }
+                        val modifier = Modifier.weight(1f).heightIn(min = McqSpacing.touchMin)
+                        if (minutes == 25) {
+                            Button(onClick = start, modifier = modifier) { Text("Start 25") }
+                        } else {
+                            OutlinedButton(onClick = start, modifier = modifier) { Text("Start $minutes") }
+                        }
+                    }
+                }
+                TextButton(onClick = { showLog = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Log study time")
+                }
+                if (summary.weekMinutes > 0 || summary.todayMinutes > 0) {
+                    Text(
+                        "${summary.weekMinutes} min in the last 7 days · goal ${summary.goalPct}% today",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                }
+                val courses = summary.byCourse.entries
+                    .filter { it.key != "No course" }
+                    .sortedByDescending { it.value }
+                    .take(3)
+                if (courses.isNotEmpty()) {
+                    Text(
+                        courses.joinToString(" · ") { "${it.key}: ${it.value} min" },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                }
             }
         }
 
@@ -214,4 +318,85 @@ fun TodayScreen(
         }
         Spacer(Modifier.padding(bottom = McqSpacing.s8))
     }
+
+    if (showLog) {
+        LogStudyDialog(
+            today = state.today,
+            initialCourse = state.lastCourse,
+            onDismiss = { showLog = false },
+            onSave = onLogStudy
+        )
+    }
+}
+
+@Composable
+private fun LogStudyDialog(
+    today: String,
+    initialCourse: String,
+    onDismiss: () -> Unit,
+    onSave: (String, Int, String, String) -> Unit
+) {
+    var date by remember { mutableStateOf(today) }
+    var minutes by remember { mutableStateOf("30") }
+    var course by remember { mutableStateOf(initialCourse) }
+    var note by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Log study time") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
+                Text(
+                    "Add time you studied offline. The focus timer logs itself when you finish a session.",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                OutlinedTextField(
+                    value = date,
+                    onValueChange = { date = it; error = null },
+                    label = { Text("Date") },
+                    supportingText = { Text("YYYY-MM-DD") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = minutes,
+                    onValueChange = { minutes = it; error = null },
+                    label = { Text("Minutes") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = course,
+                    onValueChange = { course = it },
+                    label = { Text("Course (optional)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = note,
+                    onValueChange = { note = it },
+                    label = { Text("Note (optional)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall) }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val parsedDate = runCatching { LocalDate.parse(date.trim()) }.getOrNull()
+                val parsedMinutes = minutes.trim().toIntOrNull()
+                when {
+                    parsedDate == null -> error = "Enter a date like 2026-12-06."
+                    parsedMinutes == null || parsedMinutes <= 0 -> error = "Enter the number of minutes you studied."
+                    else -> {
+                        onSave(date.trim(), parsedMinutes.coerceIn(1, StudyLog.MAX_MINUTES), course, note)
+                        onDismiss()
+                    }
+                }
+            }) { Text("Save time") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
 }

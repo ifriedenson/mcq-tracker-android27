@@ -18,6 +18,8 @@ class SettingsStore(context: Context) {
             .putString(KEY_LABELS, next.confidenceLabels.joinToString(","))
             .putInt(KEY_CAP, next.dailyCap)
             .putInt(KEY_TARGET, next.targetSeconds)
+            .putInt(KEY_GOAL, next.dailyGoalMinutes)
+            .putString(KEY_COURSE, next.lastCourse)
             .apply()
         state.value = next
     }
@@ -33,7 +35,9 @@ class SettingsStore(context: Context) {
         intervals = prefs.getString(KEY_INTERVALS, null),
         labels = prefs.getString(KEY_LABELS, null),
         cap = prefs.getInt(KEY_CAP, 0),
-        target = prefs.getInt(KEY_TARGET, 0)
+        target = prefs.getInt(KEY_TARGET, 0),
+        goal = prefs.getInt(KEY_GOAL, com.mcq_tracker.domain.StudyLog.DEFAULT_GOAL_MINUTES),
+        lastCourse = prefs.getString(KEY_COURSE, null)
     )
 
     private companion object {
@@ -41,6 +45,8 @@ class SettingsStore(context: Context) {
         const val KEY_LABELS = "confidenceLabels"
         const val KEY_CAP = "dailyCap"
         const val KEY_TARGET = "targetSeconds"
+        const val KEY_GOAL = "dailyGoalMinutes"
+        const val KEY_COURSE = "lastCourse"
     }
 }
 

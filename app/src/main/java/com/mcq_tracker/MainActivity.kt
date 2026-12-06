@@ -1,6 +1,7 @@
 package com.mcq_tracker
 
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.padding
@@ -116,6 +117,13 @@ class MainActivity : ComponentActivity() {
                 val pomodoroState by pomodoro.state.collectAsState()
                 val whatsNewState by whatsNew.state.collectAsState()
                 val settings by settingsStore.settings.collectAsState()
+                val focusNotice by tracker.focusNotice.collectAsState()
+                LaunchedEffect(focusNotice) {
+                    focusNotice?.let {
+                        Toast.makeText(applicationContext, it, Toast.LENGTH_SHORT).show()
+                        tracker.clearFocusNotice()
+                    }
+                }
 
                 val nav = rememberNavController()
                 val startSession: (SessionMode, Int, Int?, String?) -> Unit = { mode, limit, minutes, skill ->
@@ -214,7 +222,13 @@ class MainActivity : ComponentActivity() {
                                             nav.navigate("practice") { launchSingleTop = true }
                                         }
                                     }
-                                }
+                                },
+                                onStartFocus = tracker::startFocus,
+                                onPauseFocus = tracker::pauseFocus,
+                                onResumeFocus = tracker::resumeFocus,
+                                onFinishFocus = tracker::finishFocus,
+                                onDiscardFocus = tracker::discardFocus,
+                                onLogStudy = tracker::logStudy
                             )
                         }
                         composable("practice") {

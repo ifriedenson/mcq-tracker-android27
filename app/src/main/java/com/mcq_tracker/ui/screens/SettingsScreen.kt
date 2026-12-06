@@ -49,6 +49,7 @@ fun SettingsScreen(
     var labelsText by remember(settings) { mutableStateOf(settings.confidenceLabels.joinToString(", ")) }
     var capText by remember(settings) { mutableStateOf(settings.dailyCap.toString()) }
     var targetText by remember(settings) { mutableStateOf(settings.targetSeconds.toString()) }
+    var goalText by remember(settings) { mutableStateOf(settings.dailyGoalMinutes.toString()) }
     var dailyCountText by remember(daily.count) { mutableStateOf(daily.count.toString()) }
     var showErrors by remember { mutableStateOf(false) }
     var saved by remember { mutableStateOf(false) }
@@ -128,6 +129,18 @@ fun SettingsScreen(
             )
         }
 
+        SectionCard("Study goal") {
+            OutlinedTextField(
+                value = goalText,
+                onValueChange = { goalText = it; saved = false },
+                label = { Text("Daily study goal (minutes)") },
+                supportingText = { Text("Focus and manually logged study count toward it. 5 to 480 minutes.") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
         SectionCard("Daily quiz") {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Text("Daily quiz", style = MaterialTheme.typography.bodyMedium)
@@ -172,7 +185,9 @@ fun SettingsScreen(
                             intervals = intervals,
                             confidenceLabels = labels,
                             dailyCap = SettingsRules.parseCap(capText),
-                            targetSeconds = SettingsRules.parseTarget(targetText)
+                            targetSeconds = SettingsRules.parseTarget(targetText),
+                            dailyGoalMinutes = SettingsRules.parseGoal(goalText),
+                            lastCourse = settings.lastCourse
                         )
                     )
                     saved = true

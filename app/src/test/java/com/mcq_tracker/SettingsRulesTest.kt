@@ -40,12 +40,22 @@ class SettingsRulesTest {
     }
 
     @Test
+    fun dailyStudyGoalIsClampedAndDefaultsToAnHour() {
+        assertEquals(5, SettingsRules.parseGoal("1"))
+        assertEquals(480, SettingsRules.parseGoal("999"))
+        assertEquals(60, SettingsRules.parseGoal(""))
+        assertEquals(90, SettingsRules.parseGoal("90"))
+    }
+
+    @Test
     fun storedValuesFallBackPerField() {
         val settings = AppSettings.fromStored("2,4", "A, B, C", 700, -5)
         assertEquals(listOf(2, 4), settings.intervals)
         assertEquals(listOf("A", "B", "C"), settings.confidenceLabels)
         assertEquals(500, settings.dailyCap)
         assertEquals(0, settings.targetSeconds)
+        assertEquals(60, settings.dailyGoalMinutes)
+        assertEquals("", settings.lastCourse)
 
         val broken = AppSettings.fromStored(null, "only one", 3, 30)
         assertEquals(AppSettings.DEFAULT_INTERVALS, broken.intervals)

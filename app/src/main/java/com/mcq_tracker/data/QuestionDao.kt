@@ -92,6 +92,27 @@ interface QuestionDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertDailyQuizState(state: DailyQuizStateEntity)
 
+    @Query("SELECT * FROM study_sessions ORDER BY rowid")
+    fun observeStudySessions(): Flow<List<StudySessionEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertStudySession(session: StudySessionEntity)
+
+    @Query("DELETE FROM study_sessions WHERE rowid NOT IN (SELECT rowid FROM study_sessions ORDER BY rowid DESC LIMIT 5000)")
+    suspend fun trimStudySessions()
+
+    @Query("SELECT * FROM focus_session WHERE id = 1 LIMIT 1")
+    fun observeFocusSession(): Flow<FocusSessionEntity?>
+
+    @Query("SELECT * FROM focus_session WHERE id = 1 LIMIT 1")
+    suspend fun focusSession(): FocusSessionEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertFocusSession(session: FocusSessionEntity)
+
+    @Query("DELETE FROM focus_session")
+    suspend fun clearFocusSession()
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertWelcomeState(state: WelcomeStateEntity)
 

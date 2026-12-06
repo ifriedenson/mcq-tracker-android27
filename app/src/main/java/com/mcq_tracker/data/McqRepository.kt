@@ -1,10 +1,12 @@
 package com.mcq_tracker.data
 
 import com.mcq_tracker.domain.DailyQuiz
+import com.mcq_tracker.domain.FocusTimer
 import com.mcq_tracker.domain.MissReasons
 import com.mcq_tracker.domain.Pomodoro
 import com.mcq_tracker.domain.WhatsNew
 import com.mcq_tracker.domain.Scheduler
+import com.mcq_tracker.domain.StudyLog
 import com.mcq_tracker.domain.StudyStatus
 import com.mcq_tracker.domain.Welcome
 import com.mcq_tracker.importer.NoteImporter
@@ -99,6 +101,67 @@ class McqRepository(private val dao: QuestionDao) {
         saveDailyQuiz(next)
         return next
     }
+
+    fun observeStudySessions(): Flow<List<StudyLog.Session>> = dao.observeStudySessions().map { rows ->
+        rows.map { it.toSession() }
+    }
+
+    suspend fun addStudySession(session: StudyLog.Session) {
+        dao.upsertStudySession(
+            StudySessionEntity(
+                id = session.id,
+                date = session.date,
+                minutes = session.minutes,
+                seconds = session.seconds,
+                course = session.course,
+                note = session.note,
+                source = session.source,
+                startedAt = session.startedAt,
+                endedAt = session.endedAt
+            )
+        )
+        dao.trimStudySessions()
+    }
+
+    fun observeFocus(): Flow<FocusTimer.State?> = dao.observeFocusSession().map { it?.toState() }
+
+    suspend fun focus(): FocusTimer.State? = dao.focusSession()?.toState()
+
+    suspend fun saveFocus(state: FocusTimer.State) = dao.upsertFocusSession(
+        FocusSessionEntity(
+            sessionId = state.sessionId,
+            course = state.course,
+            task = state.task,
+            targetMinutes = state.targetMinutes,
+            startedAt = state.startedAt,
+            runningSince = state.runningSince,
+            accumulatedMs = state.accumulatedMs
+        )
+    )
+
+    suspend fun clearFocus() = dao.clearFocusSession()
+
+    private fun StudySessionEntity.toSession() = StudyLog.Session(
+        id = id,
+        date = date,
+        minutes = minutes,
+        seconds = seconds,
+        course = course,
+        note = note,
+        source = source,
+        startedAt = startedAt,
+        endedAt = endedAt
+    )
+
+    private fun FocusSessionEntity.toState() = FocusTimer.State(
+        sessionId = sessionId,
+        course = course,
+        task = task,
+        targetMinutes = targetMinutes,
+        startedAt = startedAt,
+        runningSince = runningSince,
+        accumulatedMs = accumulatedMs
+    )
 
     suspend fun whatsNewState(): WhatsNew.State? = dao.whatsNewState()?.let { row ->
         WhatsNew.State(row.seenVersion, row.seenAt)

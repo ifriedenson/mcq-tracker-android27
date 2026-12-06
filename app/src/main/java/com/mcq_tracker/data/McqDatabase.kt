@@ -15,9 +15,11 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         WelcomeStateEntity::class,
         PomodoroStateEntity::class,
         WhatsNewStateEntity::class,
-        DailyQuizStateEntity::class
+        DailyQuizStateEntity::class,
+        StudySessionEntity::class,
+        FocusSessionEntity::class
     ],
-    version = 15,
+    version = 16,
     exportSchema = false
 )
 abstract class McqDatabase : RoomDatabase() {
@@ -85,6 +87,35 @@ abstract class McqDatabase : RoomDatabase() {
         val MIGRATION_6_7 = object : Migration(6, 7) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE test_blueprints ADD COLUMN passScore INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        /** Adds the logged study sessions and the one in-flight focus session. */
+        val MIGRATION_15_16 = object : Migration(15, 16) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `study_sessions` (" +
+                        "`id` TEXT NOT NULL PRIMARY KEY, " +
+                        "`date` TEXT NOT NULL, " +
+                        "`minutes` INTEGER NOT NULL, " +
+                        "`seconds` INTEGER NOT NULL, " +
+                        "`course` TEXT NOT NULL, " +
+                        "`note` TEXT NOT NULL, " +
+                        "`source` TEXT NOT NULL, " +
+                        "`startedAt` INTEGER NOT NULL, " +
+                        "`endedAt` INTEGER NOT NULL)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `focus_session` (" +
+                        "`id` INTEGER NOT NULL PRIMARY KEY, " +
+                        "`sessionId` TEXT NOT NULL, " +
+                        "`course` TEXT NOT NULL, " +
+                        "`task` TEXT NOT NULL, " +
+                        "`targetMinutes` INTEGER NOT NULL, " +
+                        "`startedAt` INTEGER NOT NULL, " +
+                        "`runningSince` INTEGER, " +
+                        "`accumulatedMs` INTEGER NOT NULL)"
+                )
             }
         }
 

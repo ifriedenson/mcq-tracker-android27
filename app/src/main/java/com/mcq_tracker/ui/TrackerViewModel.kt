@@ -10,10 +10,12 @@ import com.mcq_tracker.data.QuestionEntity
 import com.mcq_tracker.data.SettingsStore
 import com.mcq_tracker.domain.Analytics
 import com.mcq_tracker.domain.DailyQuiz
+import com.mcq_tracker.domain.FocusTimer
 import com.mcq_tracker.domain.HeatWeek
 import com.mcq_tracker.domain.OverallStats
 import com.mcq_tracker.domain.SkillRow
 import com.mcq_tracker.domain.Stats
+import com.mcq_tracker.domain.StudyLog
 import com.mcq_tracker.domain.StudyStatus
 import com.mcq_tracker.importer.AndroidNotes
 import com.mcq_tracker.importer.NoteImporter
@@ -51,6 +53,9 @@ data class TrackerState(
     val retention: Analytics.Retention = Analytics.retention(emptyList(), LocalDate.now().toString()),
     val daily: DailyQuiz.Model = DailyQuiz.Model(),
     val dailyStatus: DailyQuiz.Status = DailyQuiz.status(DailyQuiz.Model(), LocalDate.now().toString()),
+    val study: StudyLog.Summary = StudyLog.summary(emptyList(), LocalDate.now().toString(), StudyLog.DEFAULT_GOAL_MINUTES),
+    val focus: FocusTimer.State? = null,
+    val lastCourse: String = "",
     val hidden: List<HiddenItem> = emptyList()
 ) {
     val hiddenCount: Int get() = hidden.size
@@ -66,13 +71,22 @@ data class ImportUi(
 class TrackerViewModel(
     private val context: Context,
     private val repo: McqRepository,
-    settingsStore: SettingsStore
+    private val settingsStore: SettingsStore
 ) : ViewModel() {
     private val importState = MutableStateFlow(ImportUi())
     val imports: StateFlow<ImportUi> = importState.asStateFlow()
 
+    private val _focusNotice = MutableStateFlow<String?>(null)
+    val focusNotice: StateFlow<String?> = _focusNotice.asStateFlow()
+
     val state: StateFlow<TrackerState> =
-        combine(repo.observeQuestions(), settingsStore.settings, repo.observeDailyQuiz()) { questions, settings, daily ->
+        combine(
+            repo.observeQuestions(),
+            settingsStore.settings,
+            repo.observeDailyQuiz(),
+            repo.observeStudySessions(),
+            repo.observeFocus()
+        ) { questions, settings, daily, sessions, focus ->
             val today = LocalDate.now()
             val todayText = today.toString()
             val hidden = questions.mapNotNull { q ->
@@ -103,6 +117,9 @@ class TrackerViewModel(
                 retention = Analytics.retention(questions, todayText),
                 daily = daily,
                 dailyStatus = DailyQuiz.status(daily, todayText),
+                study = StudyLog.summary(sessions, todayText, settings.dailyGoalMinutes),
+                focus = focus,
+                lastCourse = settings.lastCourse,
                 hidden = hidden
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TrackerState())
@@ -138,6 +155,64 @@ class TrackerViewModel(
                 )
             )
         }
+    }
+
+    fun startFocus(minutes: Int, course: String) {
+        viewModelScope.launch {
+            if (repo.focus() != null) {
+                _focusNotice.value = "Finish or discard the current focus session first."
+                return@launch
+            }
+            repo.saveFocus(FocusTimer.start(minutes, course, now = System.currentTimeMillis()))
+        }
+    }
+
+    fun pauseFocus() {
+        viewModelScope.launch {
+            repo.focus()?.let { repo.saveFocus(FocusTimer.pause(it, System.currentTimeMillis())) }
+        }
+    }
+
+    fun resumeFocus() {
+        viewModelScope.launch {
+            repo.focus()?.let { repo.saveFocus(FocusTimer.resume(it, System.currentTimeMillis())) }
+        }
+    }
+
+    /** Logs the session and clears it; under a second stays open with the plugin's notice. */
+    fun finishFocus() {
+        viewModelScope.launch {
+            val current = repo.focus() ?: return@launch
+            val session = FocusTimer.finish(current, System.currentTimeMillis())
+            if (session == null) {
+                _focusNotice.value = "That session was too short to log."
+                return@launch
+            }
+            repo.addStudySession(session)
+            repo.clearFocus()
+            rememberCourse(session.course)
+        }
+    }
+
+    fun discardFocus() {
+        viewModelScope.launch { repo.clearFocus() }
+    }
+
+    fun logStudy(date: String, minutes: Int, course: String, note: String) {
+        viewModelScope.launch {
+            val session = StudyLog.manual(date, minutes, course, note)
+            repo.addStudySession(session)
+            rememberCourse(session.course)
+        }
+    }
+
+    private fun rememberCourse(course: String) {
+        if (course.isBlank()) return
+        settingsStore.save(settingsStore.settings.value.copy(lastCourse = course.trim()))
+    }
+
+    fun clearFocusNotice() {
+        _focusNotice.value = null
     }
 
     /** Picks today's cached set, saves it, then hands the ids to the session. */

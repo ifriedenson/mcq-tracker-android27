@@ -51,7 +51,8 @@ object AppContainer {
                         McqDatabase.MIGRATION_11_12,
                         McqDatabase.MIGRATION_12_13,
                         McqDatabase.MIGRATION_13_14,
-                        McqDatabase.MIGRATION_14_15
+                        McqDatabase.MIGRATION_14_15,
+                        McqDatabase.MIGRATION_15_16
                     )
                     .build()
                     .questionDao()

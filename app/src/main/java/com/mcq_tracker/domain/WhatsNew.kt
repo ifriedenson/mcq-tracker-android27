@@ -12,6 +12,16 @@ object WhatsNew {
 
     val RELEASES = listOf(
         Release(
+            version = "0.16.0",
+            date = "December 6, 2026",
+            title = "A focus timer and a study log",
+            bullets = listOf(
+                "Start 15, 25 or 45 minutes from Today; the clock survives a restart.",
+                "Finishing logs the minutes and optional course, and you can add offline time by hand.",
+                "Today shows today's minutes, the daily goal, the last seven days and the streak."
+            )
+        ),
+        Release(
             version = "0.15.0",
             date = "December 6, 2026",
             title = "A daily quiz with its own streak",

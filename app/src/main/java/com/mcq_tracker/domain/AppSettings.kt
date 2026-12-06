@@ -13,7 +13,9 @@ data class AppSettings(
     val intervals: List<Int> = DEFAULT_INTERVALS,
     val confidenceLabels: List<String> = DEFAULT_LABELS,
     val dailyCap: Int = 0,
-    val targetSeconds: Int = 0
+    val targetSeconds: Int = 0,
+    val dailyGoalMinutes: Int = StudyLog.DEFAULT_GOAL_MINUTES,
+    val lastCourse: String = ""
 ) {
     /** Exactly three labels are valid; anything else falls back to the defaults. */
     val labels: List<String> get() = if (confidenceLabels.size == 3) confidenceLabels else DEFAULT_LABELS
@@ -29,14 +31,23 @@ data class AppSettings(
          * Values as they come back from storage. A missing or unreadable value
          * keeps its default rather than resetting the others.
          */
-        fun fromStored(intervals: String?, labels: String?, cap: Int, target: Int): AppSettings {
+        fun fromStored(
+            intervals: String?,
+            labels: String?,
+            cap: Int,
+            target: Int,
+            goal: Int = StudyLog.DEFAULT_GOAL_MINUTES,
+            lastCourse: String? = null
+        ): AppSettings {
             val parsedIntervals = SettingsRules.parseIntervals(intervals.orEmpty()) ?: DEFAULT_INTERVALS
             val parsedLabels = SettingsRules.parseLabels(labels.orEmpty()) ?: DEFAULT_LABELS
             return AppSettings(
                 intervals = parsedIntervals,
                 confidenceLabels = parsedLabels,
                 dailyCap = SettingsRules.clampCap(cap),
-                targetSeconds = SettingsRules.clampTarget(target)
+                targetSeconds = SettingsRules.clampTarget(target),
+                dailyGoalMinutes = SettingsRules.clampGoal(goal),
+                lastCourse = lastCourse.orEmpty().trim()
             )
         }
     }
@@ -71,4 +82,9 @@ object SettingsRules {
     fun clampTarget(value: Int): Int = value.coerceIn(0, 3600)
 
     fun parseTarget(raw: String): Int = clampTarget(raw.trim().toIntOrNull() ?: 0)
+
+    /** Minutes of focus and manual study per day; the plugin clamps to 5..480. */
+    fun clampGoal(value: Int): Int = StudyLog.clampGoal(value)
+
+    fun parseGoal(raw: String): Int = clampGoal(raw.trim().toIntOrNull() ?: StudyLog.DEFAULT_GOAL_MINUTES)
 }
