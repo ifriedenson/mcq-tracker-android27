@@ -151,7 +151,7 @@ class SessionViewModel(
                 _state.value = SessionState(label = label, empty = true, finished = true, settings = settings)
                 return@launch
             }
-            begin(questions, SessionMode.SMART, label, questions.size, null, null, settings)
+            begin(questions, SessionMode.MIXED, label, questions.size, null, null, settings)
         }
     }
 
@@ -162,7 +162,7 @@ class SessionViewModel(
         viewModelScope.launch {
             val settings = settingsStore.settings.value
             val question = repo.byId(id) ?: return@launch
-            begin(listOf(question), SessionMode.SMART, "Example question", 1, null, null, settings)
+            begin(listOf(question), SessionMode.MIXED, "Example question", 1, null, null, settings)
         }
     }
 
@@ -394,24 +394,6 @@ class SessionViewModel(
         advance(current.questions)
     }
 
-    /** Jump from the question menu without counting, grading or reordering anything. */
-    fun jumpTo(index: Int) {
-        val current = _state.value
-        if (index !in current.questions.indices || index == current.index) return
-        _state.value = current.copy(
-            index = index,
-            current = current.questions[index],
-            verdict = null,
-            awaitingSelfGrade = false,
-            pendingChosen = "",
-            pendingConfidence = 0,
-            nextReview = null,
-            elapsedSec = 0,
-            paused = false
-        )
-        persist()
-    }
-
     private fun advance(questions: List<QuestionEntity>) {
         val current = _state.value
         val nextIndex = current.index + 1
@@ -477,7 +459,14 @@ class SessionViewModel(
         const val FILTERED = "Filtered practice"
     }
 
-    private fun labelFor(mode: SessionMode): String = mode.label
+    private fun labelFor(mode: SessionMode): String = when (mode) {
+        SessionMode.DUE -> "Due review"
+        SessionMode.MIXED -> "Mixed review"
+        SessionMode.NEW -> "New questions"
+        SessionMode.WEAK -> "Weakest skill"
+        SessionMode.FLAGGED -> "Flagged"
+        SessionMode.CRAM -> "Cram"
+    }
 
     /** Packs the live session so a process death does not lose the run. */
     private fun persist() {

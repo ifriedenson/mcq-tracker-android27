@@ -25,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import com.mcq_tracker.domain.AppSettings
 import com.mcq_tracker.domain.DailyQuiz
-import com.mcq_tracker.domain.Reminder
 import com.mcq_tracker.domain.SettingsRules
 import com.mcq_tracker.ui.components.SectionCard
 import com.mcq_tracker.ui.tokens.McqSpacing
@@ -39,17 +38,10 @@ import com.mcq_tracker.ui.tokens.McqSpacing
 fun SettingsScreen(
     settings: AppSettings,
     daily: DailyQuiz.Model,
-    reminder: Reminder.Model,
-    notificationStatus: String,
     onSave: (AppSettings) -> Unit,
     onDailyEnabled: (Boolean) -> Unit,
     onDailyCount: (Int) -> Unit,
     onDailyFreeze: (Boolean) -> Unit,
-    onReminderEnabled: (Boolean) -> Unit,
-    onReminderHour: (Int) -> Unit,
-    onReminderOs: (Boolean) -> Unit,
-    onReminderDismiss: () -> Unit,
-    onRequestNotificationPermission: () -> Unit,
     onReset: () -> Unit,
     onBack: () -> Unit
 ) {
@@ -59,7 +51,6 @@ fun SettingsScreen(
     var targetText by remember(settings) { mutableStateOf(settings.targetSeconds.toString()) }
     var goalText by remember(settings) { mutableStateOf(settings.dailyGoalMinutes.toString()) }
     var dailyCountText by remember(daily.count) { mutableStateOf(daily.count.toString()) }
-    var reminderHourText by remember(reminder.hour) { mutableStateOf(reminder.hour.toString()) }
     var showErrors by remember { mutableStateOf(false) }
     var saved by remember { mutableStateOf(false) }
 
@@ -181,65 +172,6 @@ fun SettingsScreen(
             ) { Text("Save daily quiz") }
         }
 
-        SectionCard("Reminders") {
-            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Daily study reminder", style = MaterialTheme.typography.bodyMedium)
-                    Text(
-                        "A quiet in-app nudge on Today, at most once a day. It sends nothing and is off by default.",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.outline
-                    )
-                }
-                Switch(checked = reminder.enabled, onCheckedChange = onReminderEnabled)
-            }
-            OutlinedTextField(
-                value = reminderHourText,
-                onValueChange = {
-                    reminderHourText = it
-                    it.trim().toIntOrNull()?.let { hour -> onReminderHour(hour) }
-                },
-                label = { Text("Reminder hour") },
-                supportingText = { Text("The local hour for the in-app nudge, from 0 to 23. Default 9.") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Text(
-                "Today's reminder",
-                style = MaterialTheme.typography.bodyMedium
-            )
-            Text(
-                "Hide today's nudge without changing the schedule.",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.outline
-            )
-            OutlinedButton(
-                onClick = onReminderDismiss,
-                modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-            ) { Text("Dismiss today") }
-            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Operating-system notifications", style = MaterialTheme.typography.bodyMedium)
-                    Text(
-                        "Show the daily reminder as a system notification, at most once a day. Off by default; nothing is sent over the network, and the permission prompt appears only when you turn this on or press the button.",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.outline
-                    )
-                }
-                Switch(checked = reminder.osNotifications, onCheckedChange = onReminderOs)
-            }
-            Text(
-                notificationStatus,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.outline
-            )
-            OutlinedButton(
-                onClick = onRequestNotificationPermission,
-                modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-            ) { Text("Request permission") }
-        }
-
         if (saved) {
             Text("Saved.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
         }
@@ -255,8 +187,7 @@ fun SettingsScreen(
                             dailyCap = SettingsRules.parseCap(capText),
                             targetSeconds = SettingsRules.parseTarget(targetText),
                             dailyGoalMinutes = SettingsRules.parseGoal(goalText),
-                            lastCourse = settings.lastCourse,
-                            reminder = settings.reminder
+                            lastCourse = settings.lastCourse
                         )
                     )
                     saved = true

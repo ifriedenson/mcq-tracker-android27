@@ -20,9 +20,6 @@ interface QuestionDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(q: QuestionEntity)
 
-    @Query("DELETE FROM questions WHERE id = :id")
-    suspend fun deleteById(id: String)
-
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(qs: List<QuestionEntity>)
 

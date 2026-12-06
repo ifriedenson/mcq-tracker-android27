@@ -36,19 +36,7 @@ import java.math.RoundingMode
  */
 object ReferenceGraph {
     data class GraphView(val xMin: Double, val xMax: Double, val yMin: Double, val yMax: Double)
-    data class GraphPoint(val x: Double, val y: Double?, val theta: Double? = null, val t: Double? = null)
-    data class Marker(val x: Double, val y: Double, val label: String)
-    data class Segment(val x1: Double, val y1: Double, val x2: Double, val y2: Double)
-    data class Region(
-        val x0: Double,
-        val y0: Double,
-        val dx: Double,
-        val dy: Double,
-        val cols: Int,
-        val rows: Int,
-        val cells: List<Int>,
-    )
-    data class FitParameter(val name: String, val value: Double)
+    data class GraphPoint(val x: Double, val y: Double?)
     data class GraphRow(
         val index: Int,
         val text: String,
@@ -56,19 +44,6 @@ object ReferenceGraph {
         val label: String,
         val error: String,
         val points: List<GraphPoint> = emptyList(),
-        val markers: List<Marker> = emptyList(),
-        val segments: List<Segment> = emptyList(),
-        val polygon: List<GraphPoint> = emptyList(),
-        val region: Region? = null,
-        val parameters: List<FitParameter> = emptyList(),
-        val r2: Double? = null,
-        val residual: Double? = null,
-        val bounds: Pair<Double, Double>? = null,
-        val fill: Boolean = false,
-        val strict: Boolean = false,
-        val value: Double? = null,
-        val name: String? = null,
-        val style: String = "closed",
     )
 
     data class Built(
@@ -77,9 +52,6 @@ object ReferenceGraph {
         val xMax: Double,
         val yMin: Double,
         val yMax: Double,
-        val data: List<ReferenceGraphTable.TablePoint> = emptyList(),
-        val dataError: String = "",
-        val definitions: List<String> = emptyList(),
     )
 
     sealed interface EnvValue {
@@ -97,16 +69,6 @@ object ReferenceGraph {
         val condition: String = "",
         val name: String = "",
         val params: List<String> = emptyList(),
-        val xBody: String = "",
-        val yBody: String = "",
-        val pairs: List<Pair<String, String>> = emptyList(),
-        val lhs: String = "",
-        val rhs: String = "",
-        val op: String = "",
-        val strict: Boolean = false,
-        val fill: Boolean = false,
-        val style: String = "closed",
-        val value: Double? = null,
     )
 
     val DEFAULT_VIEW = GraphView(-10.0, 10.0, -10.0, 10.0)
@@ -579,79 +541,24 @@ object ReferenceGraph {
         return { vals -> raw(vals) != 0.0 }
     }
 
-    /** Reads every row kind the plugin's graph accepts. */
+    /** Reads one row, accepting explicit Cartesian rows plus definitions/parameters. */
     fun parseRow(text: String): ParsedRow {
         val raw = text.trim()
         if (raw.isEmpty()) return ParsedRow("empty", raw)
         var body = raw.replace("θ", "theta")
         val restrictions = mutableListOf<String>()
-        var fill = false
-        var markerStyle = "closed"
-        var label = ""
         while (true) {
-            if (body.startsWith("(") || body.startsWith("[")) {
-                val style = Regex("(^|\\s)(open|closed)$", RegexOption.IGNORE_CASE).find(body)
-                if (style != null) {
-                    markerStyle = style.groupValues[2].lowercase()
-                    body = body.removeRange(style.range).trim()
-                    if (body.isEmpty()) throw GraphException("An \"open\" or \"closed\" row still needs a point, like (1, 2) open.")
-                    continue
-                }
-                val labelMatch = Regex("(^|\\s)\"([^\"]*)\"$").find(body)
-                if (labelMatch != null) {
-                    label = labelMatch.groupValues[2]
-                    body = body.removeRange(labelMatch.range).trim()
-                    if (body.isEmpty()) throw GraphException("A label still needs a point, like (1, 2) \"A\".")
-                    continue
-                }
-                if (!fill && Regex("(^|\\s)fill$", RegexOption.IGNORE_CASE).containsMatchIn(body)) {
-                    fill = true
-                    body = body.replace(Regex("(^|\\s)fill$", RegexOption.IGNORE_CASE), "").trim()
-                    if (body.isEmpty()) throw GraphException("A \"fill\" row still needs a curve, like (cos(t), sin(t)) fill.")
-                    continue
-                }
-            }
             val split = splitRestriction(body)
             if (split.condition.isEmpty()) break
             restrictions += split.condition
             body = split.body
         }
         val condition = restrictions.joinToString(" and ")
-        val pointList = splitPointList(body)
-        if (pointList != null) {
-            if (fill) throw GraphException("Fill needs a single closed curve, not a point list.")
-            return ParsedRow("points", raw, body, label, condition, pairs = pointList, style = markerStyle)
+        if (body.startsWith("[") || body.startsWith("(")) {
+            return ParsedRow("unsupported", raw, body, condition = condition)
         }
-        val parametric = splitParametric(body)
-        if (parametric != null) {
-            val freeParameter = listOf("t", "theta").any { name -> mentions(parametric.first, name) || mentions(parametric.second, name) }
-            if (!freeParameter) {
-                if (fill) throw GraphException("Fill needs a curve, like (cos(t), sin(t)) fill.")
-                return ParsedRow("point", raw, body, label, condition, xBody = parametric.first, yBody = parametric.second, style = markerStyle)
-            }
-            return ParsedRow("parametric", raw, body, raw, condition, xBody = parametric.first, yBody = parametric.second, fill = fill)
-        }
-        val comparison = splitComparison(body)
-        if (comparison != null) {
-            if (comparison.first.isEmpty() || comparison.third.isEmpty()) {
-                throw GraphException("Both sides of the comparison need an expression.")
-            }
-            val op = comparison.second
-            return ParsedRow(
-                "inequality", raw, body, raw, condition,
-                lhs = comparison.first, rhs = comparison.third, op = op,
-                strict = op == "<" || op == ">",
-            )
-        }
-        val tildeParts = splitTopLevel(body, "~")
-        if (tildeParts.size > 2) throw GraphException("Use a single \"~\" in each row.")
-        if (tildeParts.size == 2) {
-            val lhs = tildeParts[0].trim()
-            val rhs = tildeParts[1].trim()
-            if (lhs.isEmpty() || rhs.isEmpty()) throw GraphException("Both sides of \"~\" need an expression.")
-            if (splitTopLevel(rhs, "=").size > 1) throw GraphException("Use either \"=\" or \"~\" in one row, not both.")
-            if (lhs != "y" && lhs != "y_1") throw GraphException("A regression row starts with y ~ ..., like y ~ m x + b.")
-            return ParsedRow("regression", raw, body, raw, condition, lhs = lhs, rhs = normalizeRegressionText(rhs))
+        if (splitComparison(body) != null || splitTopLevel(body, "~").size > 1) {
+            return ParsedRow("unsupported", raw, body, condition = condition)
         }
         val parts = splitTopLevel(body, "=")
         if (parts.size > 2) throw GraphException("Use a single \"=\" in each row.")
@@ -667,59 +574,15 @@ object ReferenceGraph {
         if (definition != null) {
             return ParsedRow("definition", raw, rhs, "$lhs = $rhs", condition, definition.first, definition.second)
         }
-        if (lhs == "r") return ParsedRow("polar", raw, rhs, raw, condition)
+        if (lhs == "r") return ParsedRow("unsupported", raw, rhs, condition = condition)
         if (IDENT_NAME.matches(lhs) && lhs != "x" && lhs != "y") {
             if (isBuiltInName(lhs)) throw GraphException("\"$lhs\" is a built-in name. Pick another one, like a or k.")
-            val value = numericLiteral(rhs) ?: throw GraphException("A parameter value must be a number, like $lhs = 2.")
-            return ParsedRow("parameter", raw, rhs, raw, condition, lhs, value = value)
+            numericLiteral(rhs) ?: throw GraphException("A parameter value must be a number, like $lhs = 2.")
+            return ParsedRow("parameter", raw, rhs, raw, condition, lhs)
         }
         if (lhs == "y" && !mentions(rhs, "y")) return ParsedRow("explicit", raw, rhs, raw, condition)
         if (rhs == "y" && !mentions(lhs, "y")) return ParsedRow("explicit", raw, lhs, raw, condition)
-        return ParsedRow("implicit", raw, body, raw, condition, lhs = lhs, rhs = rhs)
-    }
-
-    private fun normalizeRegressionText(text: String): String =
-        text.replace(Regex("\\bx_1\\b"), "x")
-
-    /** Split `(cos(t), sin(t))`; a single parenthesised expression is null. */
-    fun splitParametric(text: String): Pair<String, String>? {
-        val trimmed = text.trim()
-        if (!trimmed.startsWith("(")) return null
-        var depth = 0
-        var closeAt = -1
-        for (i in trimmed.indices) {
-            when (trimmed[i]) {
-                '(' -> depth++
-                ')' -> {
-                    depth--
-                    if (depth == 0) {
-                        closeAt = i
-                        break
-                    }
-                }
-            }
-        }
-        if (closeAt != trimmed.length - 1) return null
-        val parts = splitTopLevel(trimmed.substring(1, trimmed.length - 1), ",")
-        if (parts.size == 1) return null
-        if (parts.size != 2) throw GraphException("A parametric row needs exactly two expressions, like (cos(t), sin(t)).")
-        val xBody = parts[0].trim()
-        val yBody = parts[1].trim()
-        if (xBody.isEmpty() || yBody.isEmpty()) {
-            throw GraphException("Both x and y in a parametric row need an expression, like (cos(t), sin(t)).")
-        }
-        return xBody to yBody
-    }
-
-    /** Split `[(1, 2), (3, 4)]` into pairs. */
-    fun splitPointList(text: String): List<Pair<String, String>>? {
-        val trimmed = text.trim()
-        if (!trimmed.startsWith("[") || !trimmed.endsWith("]")) return null
-        val inner = trimmed.substring(1, trimmed.length - 1).trim()
-        if (inner.isEmpty()) throw GraphException("A point list needs at least one point, like [(1, 2), (3, 4)].")
-        return splitTopLevel(inner, ",").map { part ->
-            splitParametric(part.trim()) ?: throw GraphException("Each point in a list needs a pair, like (1, 2).")
-        }
+        return ParsedRow("unsupported", raw, body, condition = condition)
     }
 
     private fun functionDefinition(lhs: String): Pair<String, List<String>>? {
@@ -939,336 +802,6 @@ object ReferenceGraph {
         return startValue.toInt() to endValue.toInt()
     }
 
-    /** Sample `r = f(theta)` over 0..2pi, preserving gaps. */
-    fun samplePolar(fn: (Map<String, Double>) -> Double, condition: Condition?, samples: Int = 900): List<GraphPoint> {
-        val count = max(240, min(4000, Math.round(samples.toDouble()).toInt()))
-        val points = mutableListOf<GraphPoint>()
-        for (i in 0 until count) {
-            val theta = (PI * 2 * i) / (count - 1)
-            val radius = try { fn(mapOf("theta" to theta)) } catch (e: Exception) { Double.NaN }
-            val allowed = radius.isFinite() && (condition == null || condition(mapOf("theta" to theta, "r" to radius)))
-            points += if (allowed) GraphPoint(radius * cos(theta), radius * sin(theta), theta = theta)
-            else GraphPoint(Double.NaN, null, theta = theta)
-        }
-        return points
-    }
-
-    /** Sample a parametric pair over a parameter interval, preserving gaps. */
-    fun sampleParametric(
-        xFn: (Map<String, Double>) -> Double,
-        yFn: (Map<String, Double>) -> Double,
-        condition: Condition?,
-        bounds: Pair<Double, Double>,
-        samples: Int = 600,
-    ): List<GraphPoint> {
-        val count = max(240, min(4000, Math.round(samples.toDouble()).toInt()))
-        val start = bounds.first
-        val end = bounds.second
-        val points = mutableListOf<GraphPoint>()
-        for (i in 0 until count) {
-            val t = start + ((end - start) * i) / (count - 1)
-            var x = Double.NaN
-            var y = Double.NaN
-            try {
-                val scope = mapOf("t" to t, "theta" to t)
-                x = xFn(scope)
-                y = yFn(scope)
-            } catch (e: Exception) {
-                x = Double.NaN
-                y = Double.NaN
-            }
-            val allowed = x.isFinite() && y.isFinite() &&
-                (condition == null || condition(mapOf("t" to t, "theta" to t, "x" to x, "y" to y)))
-            points += if (allowed) GraphPoint(x, y, t = t) else GraphPoint(Double.NaN, null, t = t)
-        }
-        return points
-    }
-
-    private fun parametricBound(text: String, definitions: Map<String, EnvValue>): Double {
-        val value = try {
-            compileScoped(text, emptyList(), definitions)(emptyMap())
-        } catch (e: Exception) {
-            throw GraphException("A parametric bound must be a number, like {0 < t < 2pi}: ${e.message}")
-        }
-        if (!value.isFinite()) throw GraphException("A parametric bound must be a finite number, like {0 < t < 2pi}.")
-        return value
-    }
-
-    /** Exactly `low < t < high` sets the sweep; any other condition filters 0..2pi. */
-    fun parametricRange(condition: String, definitions: Map<String, EnvValue>): Pair<Double, Double>? {
-        if (condition.isEmpty()) return null
-        val match = Regex("^\\s*(.+?)\\s*(?:<=|<)\\s*(?:t|theta)\\s*(?:<=|<)\\s*(.+?)\\s*$")
-            .find(condition) ?: return null
-        val start = parametricBound(match.groupValues[1], definitions)
-        val end = parametricBound(match.groupValues[2], definitions)
-        if (!(end > start)) throw GraphException("The end of a parametric range must be larger than its start.")
-        return start to end
-    }
-
-    fun parametricFillPolygon(points: List<GraphPoint>): Pair<List<GraphPoint>?, String?> {
-        val drawn = points.filter { it.y != null }
-        if (drawn.size < 3) return null to "Fill needs a closed curve with at least three points."
-        if (drawn.size != points.size) {
-            return null to "Fill needs a continuous curve; this one has gaps where a coordinate is not a number."
-        }
-        val first = drawn.first()
-        val last = drawn.last()
-        val xs = drawn.map { it.x }
-        val ys = drawn.map { it.y ?: Double.NaN }
-        val span = max(max(xs.maxOrNull()!! - xs.minOrNull()!!, ys.maxOrNull()!! - ys.minOrNull()!!), 1e-9)
-        if (kotlin.math.hypot(first.x - last.x, (first.y ?: 0.0) - (last.y ?: 0.0)) > span * 0.05) {
-            return null to "Fill needs a closed curve: make the parameter range end where it starts."
-        }
-        return drawn to null
-    }
-
-    /** Marching squares over a two-variable residual. */
-    fun traceImplicit(
-        fn: (Double, Double) -> Double,
-        view: GraphView,
-        resolutionX: Int = 220,
-        resolutionY: Int = 170,
-    ): List<Segment> {
-        val nx = max(8, min(400, if (resolutionX == 0) 220 else resolutionX))
-        val ny = max(8, min(400, if (resolutionY == 0) 170 else resolutionY))
-        val dx = (view.xMax - view.xMin) / nx
-        val dy = (view.yMax - view.yMin) / ny
-        val grid = Array(ny + 1) { DoubleArray(nx + 1) }
-        for (j in 0..ny) {
-            val y = view.yMin + dy * j
-            for (i in 0..nx) {
-                val x = view.xMin + dx * i
-                grid[j][i] = try { fn(x, y) } catch (e: Exception) { Double.NaN }
-            }
-        }
-        val segments = mutableListOf<Segment>()
-        fun edgePoint(ax: Double, ay: Double, va: Double, bx: Double, by: Double, vb: Double): Pair<Double, Double> {
-            val denom = va - vb
-            val t = if (denom == 0.0) 0.5 else va / denom
-            return (ax + (bx - ax) * t) to (ay + (by - ay) * t)
-        }
-        for (j in 0 until ny) {
-            if (segments.size >= 20000) break
-            for (i in 0 until nx) {
-                if (segments.size >= 20000) break
-                val x0 = view.xMin + dx * i
-                val x1 = x0 + dx
-                val y0 = view.yMin + dy * j
-                val y1 = y0 + dy
-                val v0 = grid[j][i]
-                val v1 = grid[j][i + 1]
-                val v2 = grid[j + 1][i + 1]
-                val v3 = grid[j + 1][i]
-                if (!v0.isFinite() || !v1.isFinite() || !v2.isFinite() || !v3.isFinite()) continue
-                val index = (if (v0 > 0) 1 else 0) or (if (v1 > 0) 2 else 0) or
-                    (if (v2 > 0) 4 else 0) or (if (v3 > 0) 8 else 0)
-                if (index == 0 || index == 15) continue
-                val b = edgePoint(x0, y0, v0, x1, y0, v1)
-                val r = edgePoint(x1, y0, v1, x1, y1, v2)
-                val t = edgePoint(x0, y1, v3, x1, y1, v2)
-                val l = edgePoint(x0, y0, v0, x0, y1, v3)
-                fun push(a: Pair<Double, Double>, c: Pair<Double, Double>) {
-                    segments += Segment(a.first, a.second, c.first, c.second)
-                }
-                when (index) {
-                    1 -> push(b, l)
-                    2 -> push(b, r)
-                    3 -> push(l, r)
-                    4 -> push(r, t)
-                    5 -> if ((v0 + v1 + v2 + v3) / 4 > 0) { push(b, r); push(l, t) } else { push(b, l); push(r, t) }
-                    6 -> push(b, t)
-                    7 -> push(l, t)
-                    8 -> push(l, t)
-                    9 -> push(b, t)
-                    10 -> if ((v0 + v1 + v2 + v3) / 4 > 0) { push(b, l); push(r, t) } else { push(b, r); push(l, t) }
-                    11 -> push(r, t)
-                    12 -> push(l, r)
-                    13 -> push(b, r)
-                    14 -> push(b, l)
-                }
-            }
-        }
-        return segments
-    }
-
-    /** Coarse inequality cell grid. */
-    fun sampleRegion(
-        inside: (Double, Double) -> Boolean,
-        view: GraphView,
-        colsInput: Int = 110,
-        rowsInput: Int = 70,
-    ): Region {
-        val cols = max(8, min(240, colsInput))
-        val rows = max(8, min(180, rowsInput))
-        val dx = (view.xMax - view.xMin) / cols
-        val dy = (view.yMax - view.yMin) / rows
-        val cells = mutableListOf<Int>()
-        for (j in 0 until rows) {
-            val y = view.yMin + dy * (j + 0.5)
-            for (i in 0 until cols) {
-                val x = view.xMin + dx * (i + 0.5)
-                val hit = try { inside(x, y) } catch (e: Exception) { false }
-                cells += if (hit) 1 else 0
-            }
-        }
-        return Region(view.xMin, view.yMin, dx, dy, cols, rows, cells)
-    }
-
-    /** Names on the right of `~` that are fitted parameters. */
-    fun regressionParameters(text: String, definitions: Map<String, EnvValue>): List<String> {
-        val tokens = tokenize(text, definitions.filterValues { it is EnvValue.Function || it is EnvValue.Compiled }.keys)
-        val names = mutableListOf<String>()
-        for (token in tokens) {
-            if (token.type != "ident") continue
-            val name = token.text
-            if (name == "x") continue
-            if (name == "y" || name == "y_1") throw GraphException("Use x on the right of \"~\" and y on the left, like y ~ m x + b.")
-            if (CONSTANTS.containsKey(name)) continue
-            if (isBuiltInName(name)) continue
-            if (definitions.containsKey(name)) continue
-            if (!names.contains(name)) names += name
-        }
-        val callPattern = Regex("([A-Za-z_][A-Za-z0-9_]*)\\s*\\(")
-        for (match in callPattern.findAll(text)) {
-            val name = match.groupValues[1]
-            if (isBuiltInName(name) || definitions.containsKey(name)) continue
-            throw GraphException("Unknown function \"$name\". Define it in an earlier row or use the listed functions.")
-        }
-        return names
-    }
-
-    private fun solveLinearSystem(matrix: List<DoubleArray>, vector: DoubleArray): DoubleArray? {
-        val n = vector.size
-        val rows = Array(n) { i -> DoubleArray(n + 1).also { row -> matrix[i].copyInto(row); row[n] = vector[i] } }
-        for (col in 0 until n) {
-            var pivot = col
-            for (row in col + 1 until n) if (abs(rows[row][col]) > abs(rows[pivot][col])) pivot = row
-            if (!rows[pivot][col].isFinite() || abs(rows[pivot][col]) < 1e-14) return null
-            val swap = rows[col]; rows[col] = rows[pivot]; rows[pivot] = swap
-            val lead = rows[col][col]
-            for (row in 0 until n) {
-                if (row == col) continue
-                val factor = rows[row][col] / lead
-                if (factor == 0.0) continue
-                for (k in col..n) rows[row][k] -= factor * rows[col][k]
-            }
-        }
-        return DoubleArray(n) { i -> rows[i][n] / rows[i][i] }.takeIf { out -> out.all { it.isFinite() } }
-    }
-
-    /** Levenberg-Marquardt least squares, deterministic from the supplied start. */
-    fun fitParameters(
-        model: (Double, List<Double>) -> Double,
-        xs: List<Double>,
-        ys: List<Double>,
-        start: List<Double>,
-        maxIterations: Int = 60,
-    ): Pair<List<Double>, Double> {
-        val params = start.toMutableList()
-        val count = params.size
-        val maxIter = max(1, min(120, maxIterations))
-        fun evaluate(values: List<Double>): DoubleArray? {
-            val residuals = DoubleArray(xs.size)
-            for (i in xs.indices) {
-                val predicted = try { model(xs[i], values) } catch (e: Exception) { return null }
-                if (!predicted.isFinite()) return null
-                residuals[i] = predicted - ys[i]
-            }
-            return residuals
-        }
-        fun cost(values: DoubleArray): Double = values.sumOf { it * it }
-        var residuals = evaluate(params) ?: throw GraphException("That model does not give a number at every data point.")
-        var current = cost(residuals)
-        var lambda = 1e-3
-        var iteration = 0
-        while (iteration < maxIter && current > 1e-24) {
-            val jacobian = Array(xs.size) { DoubleArray(count) }
-            for (j in 0 until count) {
-                val h = 1e-6 * max(1.0, abs(params[j]))
-                val plus = params.toMutableList().also { it[j] += h }
-                val minus = params.toMutableList().also { it[j] -= h }
-                val up = evaluate(plus) ?: throw GraphException("That model does not give a number at every data point.")
-                val down = evaluate(minus) ?: throw GraphException("That model does not give a number at every data point.")
-                for (i in xs.indices) jacobian[i][j] = (up[i] - down[i]) / (2 * h)
-            }
-            val normal = Array(count) { DoubleArray(count) }
-            val gradient = DoubleArray(count)
-            for (j in 0 until count) {
-                for (i in xs.indices) gradient[j] += jacobian[i][j] * residuals[i]
-                for (k in j until count) {
-                    var sum = 0.0
-                    for (i in xs.indices) sum += jacobian[i][j] * jacobian[i][k]
-                    normal[j][k] = sum
-                    normal[k][j] = sum
-                }
-            }
-            val damped = Array(count) { j ->
-                DoubleArray(count) { k ->
-                    if (j == k) normal[j][k] + lambda * (if (abs(normal[j][k]) > 1e-12) abs(normal[j][k]) else 1.0)
-                    else normal[j][k]
-                }
-            }
-            val step = solveLinearSystem(damped.toList(), DoubleArray(count) { -gradient[it] })
-                ?: throw GraphException("That model cannot be fitted to these points. Try a simpler form.")
-            val candidate = params.mapIndexed { j, value -> value + step[j] }
-            val candidateResiduals = evaluate(candidate)
-            if (candidateResiduals != null && cost(candidateResiduals) < current) {
-                params.clear(); params.addAll(candidate)
-                residuals = candidateResiduals
-                current = cost(candidateResiduals)
-                lambda = max(1e-9, lambda / 3)
-                val biggest = step.maxOfOrNull { abs(it) } ?: 0.0
-                if (biggest < 1e-10 * (1 + (params.maxOfOrNull { abs(it) } ?: 0.0))) break
-            } else {
-                lambda *= 4
-                if (lambda > 1e12) break
-            }
-            iteration++
-        }
-        return params.toList() to current
-    }
-
-    /** How JavaScript's String(number) writes a double, as the plugin relies on. */
-    fun jsNumberToString(value: Double): String {
-        if (!value.isFinite()) return "—"
-        if (value == 0.0) return "0"
-        val magnitude = abs(value)
-        val javaText = java.lang.Double.toString(value)
-        val negative = javaText.startsWith("-")
-        val unsigned = if (negative) javaText.substring(1) else javaText
-        if (magnitude >= 1e-6 && magnitude < 1e21) {
-            var text = unsigned
-            if (text.contains('E')) {
-                val exponent = text.substringAfter('E').toInt()
-                val digits = text.substringBefore('E').replace(".", "")
-                val point = 1 + exponent
-                text = when {
-                    point <= 0 -> "0." + "0".repeat(-point) + digits
-                    point >= digits.length -> digits + "0".repeat(point - digits.length)
-                    else -> digits.substring(0, point) + "." + digits.substring(point)
-                }
-            }
-            if (text.contains('.')) text = text.trimEnd('0').trimEnd('.')
-            return (if (negative) "-" else "") + text
-        }
-        val exponent = unsigned.substringAfter('E', "0").toInt()
-        var digits = unsigned.substringBefore('E')
-        if (digits.endsWith(".0")) digits = digits.removeSuffix(".0")
-        return (if (negative) "-" else "") + digits + "e" + (if (exponent >= 0) "+" else "-") + abs(exponent)
-    }
-
-    /** Fitted coefficients and R² in the plugin's short form. */
-    fun formatGraphFit(value: Double): String {
-        if (!value.isFinite()) return "—"
-        val magnitude = abs(value)
-        if (magnitude != 0.0 && (magnitude < 1e-4 || magnitude >= 1e6)) {
-            val rounded = String.format(java.util.Locale.US, "%.3e", value).toDoubleOrNull() ?: value
-            return jsNumberToString(rounded)
-        }
-        val rounded = BigDecimal(value).round(MathContext(5, RoundingMode.HALF_UP)).toDouble()
-        return jsNumberToString(rounded)
-    }
-
     fun sampleExplicit(fn: (Double) -> Double, view: GraphView, samples: Int): List<GraphPoint> {
         val count = samples.coerceIn(3, 2000)
         val out = mutableListOf<GraphPoint>()
@@ -1322,33 +855,16 @@ object ReferenceGraph {
         var maxX = Double.NEGATIVE_INFINITY
         var minY = Double.POSITIVE_INFINITY
         var maxY = Double.NEGATIVE_INFINITY
-        fun add(x: Double, y: Double) {
-            if (!x.isFinite() || !y.isFinite()) return
-            minX = min(minX, x)
-            maxX = max(maxX, x)
-            minY = min(minY, y)
-            maxY = max(maxY, y)
-        }
         for (row in built.rows) {
             for (point in row.points) {
                 val y = point.y ?: continue
-                add(point.x, y)
-            }
-            for (segment in row.segments) {
-                add(segment.x1, segment.y1)
-                add(segment.x2, segment.y2)
-            }
-            for (marker in row.markers) add(marker.x, marker.y)
-            for (point in row.polygon) {
-                val y = point.y ?: continue
-                add(point.x, y)
-            }
-            row.region?.let { region ->
-                add(region.x0, region.y0)
-                add(region.x0 + region.dx * region.cols, region.y0 + region.dy * region.rows)
+                if (!point.x.isFinite() || !y.isFinite()) continue
+                minX = min(minX, point.x)
+                maxX = max(maxX, point.x)
+                minY = min(minY, y)
+                maxY = max(maxY, y)
             }
         }
-        for (point in built.data) add(point.x, point.y)
         if (!(maxX > minX) && !(maxY > minY)) return DEFAULT_VIEW
         if (!(maxX > minX)) { minX -= 1; maxX += 1 }
         if (!(maxY > minY)) { minY -= 1; maxY += 1 }
@@ -1357,193 +873,56 @@ object ReferenceGraph {
         return clampView(GraphView(minX - padX, maxX + padX, minY - padY, maxY + padY))
     }
 
-    fun buildGraph(
-        rows: List<String>,
-        view: GraphView,
-        samples: Int,
-        data: List<ReferenceGraphTable.TablePoint> = emptyList(),
-        parameters: Map<String, Double> = emptyMap(),
-        guesses: Map<Int, Map<String, Double>> = emptyMap(),
-        resolutionX: Int = 220,
-        resolutionY: Int = 170,
-        regionX: Int = 110,
-        regionY: Int = 70,
-    ): Built {
+    fun buildGraph(rows: List<String>, view: GraphView, samples: Int): Built {
         if (!(view.xMax > view.xMin)) throw GraphException("The maximum x must be larger than the minimum x.")
         if (!(view.yMax > view.yMin)) throw GraphException("The maximum y must be larger than the minimum y.")
         val env = mutableMapOf<String, EnvValue>()
         val out = mutableListOf<GraphRow>()
         for ((index, text) in rows.withIndex()) {
             val raw = text.trim()
-            var row = GraphRow(index, raw, "empty", raw, "")
             var parsed: ParsedRow? = null
             try {
                 parsed = parseRow(raw)
-                row = row.copy(kind = parsed.kind, label = parsed.label.ifEmpty { raw })
-                if (parsed.condition.isNotEmpty() &&
-                    parsed.kind in listOf("definition", "parameter", "regression")
-                ) {
-                    throw GraphException("A restriction goes on an expression or equation, not on a definition, slider or regression.")
-                }
-                val condition = if (parsed.condition.isNotEmpty() && parsed.kind != "polar" && parsed.kind != "parametric") {
-                    compileCondition(parsed.condition, listOf("x", "y"), env)
-                } else null
+                val label = parsed.label.ifEmpty { raw }
                 when (parsed.kind) {
-                    "empty" -> Unit
+                    "empty" -> out += GraphRow(index, raw, "empty", label, "")
                     "definition" -> {
                         val params = parsed.params
                         val body = compileScoped(parsed.body, params, env)
                         env[parsed.name] = EnvValue.Function(params) { args ->
                             body(params.mapIndexed { i, name -> name to (args.getOrNull(i) ?: Double.NaN) }.toMap())
                         }
-                        row = row.copy(name = parsed.name)
+                        out += GraphRow(index, raw, "definition", label, "")
                     }
                     "parameter" -> {
-                        val override = parameters[parsed.name]
-                        val value = override ?: parsed.value ?: throw GraphException("A parameter value must be a number.")
+                        val value = numericLiteral(parsed.body) ?: throw GraphException("A parameter value must be a number.")
                         env[parsed.name] = EnvValue.Number(value)
-                        row = row.copy(name = parsed.name, value = value)
-                    }
-                    "polar" -> {
-                        val compiled = compileScoped(parsed.body, listOf("theta"), env)
-                        val polarCondition = if (parsed.condition.isNotEmpty()) {
-                            compileCondition(parsed.condition, listOf("theta", "r"), env)
-                        } else null
-                        val points = samplePolar(compiled, polarCondition, samples * 2)
-                        row = row.copy(points = points)
-                        if (points.none { it.y != null }) row = row.copy(error = "That polar curve has no values in this window.")
-                    }
-                    "point", "points" -> {
-                        val pairs = if (parsed.kind == "points") parsed.pairs else listOf(parsed.xBody to parsed.yBody)
-                        val markers = mutableListOf<Marker>()
-                        for (pair in pairs) {
-                            val x = compileScoped(pair.first, emptyList(), env)(emptyMap())
-                            val y = compileScoped(pair.second, emptyList(), env)(emptyMap())
-                            if (!x.isFinite() || !y.isFinite()) {
-                                throw GraphException("A point needs numeric coordinates, like (1, 2) or (a, b) with a slider.")
-                            }
-                            if (condition != null && !condition(mapOf("x" to x, "y" to y))) continue
-                            val pointLabel = if (parsed.kind == "point" && parsed.label.isNotEmpty()) parsed.label
-                            else formatPointLabel(x, y)
-                            markers += Marker(x, y, pointLabel)
-                        }
-                        row = row.copy(markers = markers, label = parsed.label, style = parsed.style)
-                        if (markers.isEmpty()) {
-                            row = row.copy(error = if (parsed.condition.isNotEmpty()) "No point matches that restriction." else "That point list is empty.")
-                        }
-                    }
-                    "parametric" -> {
-                        val xCompiled = compileScoped(parsed.xBody, listOf("t", "theta"), env)
-                        val yCompiled = compileScoped(parsed.yBody, listOf("t", "theta"), env)
-                        val range = parametricRange(parsed.condition, env)
-                        val filter = if (range != null || parsed.condition.isEmpty()) null
-                        else compileCondition(parsed.condition, listOf("t", "theta", "x", "y"), env)
-                        val bounds = range ?: (0.0 to PI * 2)
-                        val points = sampleParametric(xCompiled, yCompiled, filter, bounds, samples * 2)
-                        row = row.copy(points = points, bounds = bounds, fill = parsed.fill)
-                        if (points.none { it.y != null }) {
-                            row = row.copy(error = "That parametric curve has no values in this window.")
-                        } else if (parsed.fill) {
-                            val filled = parametricFillPolygon(points)
-                            if (filled.second != null) row = row.copy(error = filled.second!!)
-                            else row = row.copy(polygon = filled.first ?: emptyList())
-                        }
+                        out += GraphRow(index, raw, "parameter", label, "")
                     }
                     "explicit" -> {
                         val compiled = compileScoped(parsed.body, listOf("x"), env)
-                        val base: (Double) -> Double = { x -> compiled(mapOf("x" to x)) }
-                        val fn: (Double) -> Double = if (condition != null) {
-                            { x ->
-                                val y = base(x)
-                                if (y.isFinite() && condition(mapOf("x" to x, "y" to y))) y else Double.NaN
-                            }
-                        } else base
+                        val condition = if (parsed.condition.isNotEmpty()) compileCondition(parsed.condition, listOf("x", "y"), env) else null
+                        val fn: (Double) -> Double = { x ->
+                            val y = compiled(mapOf("x" to x))
+                            if (condition != null && !condition(mapOf("x" to x, "y" to y))) Double.NaN else y
+                        }
                         val points = sampleExplicit(fn, view, samples)
-                        row = row.copy(points = points)
-                        if (points.none { it.y != null }) row = row.copy(error = "That expression has no real values in this window.")
+                        val error = if (points.none { it.y != null }) "That expression has no real values in this window." else ""
+                        out += GraphRow(index, raw, "explicit", label, error, points)
                     }
-                    "regression" -> {
-                        val paramNames = regressionParameters(parsed.rhs, env)
-                        if (paramNames.isEmpty()) throw GraphException("Add a name to fit, like y ~ m x + b.")
-                        if (paramNames.size > 8) throw GraphException("A regression can fit at most 8 parameters.")
-                        if (data.isEmpty()) throw GraphException("Add data points (x, y) to fit this model.")
-                        if (data.size < paramNames.size) {
-                            throw GraphException("Add at least ${paramNames.size} data points to fit ${paramNames.size} parameters.")
-                        }
-                        val xs = data.map { it.x }
-                        val ys = data.map { it.y }
-                        val compiled = compileScoped(parsed.rhs, listOf("x") + paramNames, env)
-                        val model: (Double, List<Double>) -> Double = { x, values ->
-                            val scope = mutableMapOf("x" to x)
-                            paramNames.forEachIndexed { i, name -> scope[name] = values[i] }
-                            compiled(scope)
-                        }
-                        val starts = paramNames.map { name -> guesses[index]?.get(name)?.takeIf { it.isFinite() } ?: 1.0 }
-                        val fitted = fitParameters(model, xs, ys, starts)
-                        val values = fitted.first
-                        val mean = ys.sum() / ys.size
-                        val total = ys.sumOf { (it - mean) * (it - mean) }
-                        val r2 = if (total > 0) 1 - fitted.second / total else if (fitted.second < 1e-12) 1.0 else null
-                        val sample: (Double) -> Double = { x -> model(x, values) }
-                        val points = sampleExplicit(sample, view, samples)
-                        row = row.copy(
-                            points = points,
-                            parameters = paramNames.mapIndexed { i, name -> FitParameter(name, values[i]) },
-                            r2 = r2,
-                            residual = fitted.second,
+                    "unsupported" -> {
+                        out += GraphRow(
+                            index, raw, "unsupported", label,
+                            "This row kind is deferred to graph batch 4b; batch 4a draws explicit Cartesian functions.",
                         )
-                        if (points.none { it.y != null }) row = row.copy(error = "That fit has no real values in this window.")
                     }
-                    "implicit" -> {
-                        val left = compileScoped(parsed.lhs, listOf("x", "y"), env)
-                        val right = compileScoped(parsed.rhs, listOf("x", "y"), env)
-                        val relation: (Double, Double) -> Double = { x, y -> left(mapOf("x" to x, "y" to y)) - right(mapOf("x" to x, "y" to y)) }
-                        val fn: (Double, Double) -> Double = if (condition != null) {
-                            { x, y -> if (condition(mapOf("x" to x, "y" to y))) relation(x, y) else Double.NaN }
-                        } else relation
-                        val segments = traceImplicit(fn, view, resolutionX, resolutionY)
-                        row = row.copy(segments = segments)
-                        if (segments.isEmpty()) row = row.copy(error = "That equation has no points in this window.")
-                    }
-                    "inequality" -> {
-                        val left = compileScoped(parsed.lhs, listOf("x", "y"), env)
-                        val right = compileScoped(parsed.rhs, listOf("x", "y"), env)
-                        val difference: (Double, Double) -> Double = { x, y ->
-                            left(mapOf("x" to x, "y" to y)) - right(mapOf("x" to x, "y" to y))
-                        }
-                        val residual: (Double, Double) -> Double = if (condition != null) {
-                            { x, y -> if (condition(mapOf("x" to x, "y" to y))) difference(x, y) else Double.NaN }
-                        } else difference
-                        val below = parsed.op.startsWith("<") || parsed.op == "≤"
-                        val inside: (Double, Double) -> Boolean = { x, y ->
-                            val value = residual(x, y)
-                            value.isFinite() && if (below) value < 0 else value > 0
-                        }
-                        val region = sampleRegion(inside, view, regionX, regionY)
-                        val segments = traceImplicit(residual, view, resolutionX, resolutionY)
-                        row = row.copy(region = region, segments = segments, strict = parsed.strict)
-                        if (segments.isEmpty() && region.cells.none { it != 0 }) {
-                            row = row.copy(error = "That inequality has no region in this window.")
-                        }
-                    }
+                    else -> out += GraphRow(index, raw, parsed.kind, label, "")
                 }
             } catch (e: Exception) {
-                row = row.copy(
-                    kind = if (row.kind == "empty") "invalid" else row.kind,
-                    error = e.message ?: "That row is not valid.",
-                )
+                out += GraphRow(index, raw, parsed?.kind ?: "invalid", parsed?.label ?: raw, e.message ?: "That row is not valid.")
             }
-            out += row
         }
-        return Built(out, view.xMin, view.xMax, view.yMin, view.yMax, data, "", env.keys.toList())
-    }
-
-    fun formatPointLabel(x: Double, y: Double): String {
-        fun fmt(value: Double): String {
-            val rounded = Math.round(value * 1e6) / 1e6
-            return jsNumberToString(rounded)
-        }
-        return "(${fmt(x)}, ${fmt(y)})"
+        return Built(out, view.xMin, view.xMax, view.yMin, view.yMax)
     }
 
     fun tickStep(span: Double, divisions: Int): Double {

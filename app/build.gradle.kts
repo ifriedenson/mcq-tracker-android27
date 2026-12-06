@@ -13,8 +13,8 @@ android {
         applicationId = "com.mcq_tracker"
         minSdk = 26
         targetSdk = 34
-        versionCode = 36
-        versionName = "0.36.0"
+        versionCode = 19
+        versionName = "0.19.0"
     }
     buildTypes {
         release {
@@ -40,7 +40,6 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.navigation:navigation-compose:2.7.7")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.5")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.5")
     implementation("androidx.documentfile:documentfile:1.0.1")
     implementation("androidx.room:room-runtime:2.6.1")
     implementation("androidx.room:room-ktx:2.6.1")
@@ -48,6 +47,4 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.6.1")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.1")
-    // Android's org.json stub is not implemented in local unit tests; use the real parser for codec tests.
-    testImplementation("org.json:json:20240303")
 }

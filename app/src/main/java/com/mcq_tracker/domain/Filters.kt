@@ -106,9 +106,13 @@ object Filters {
         )
     }
 
-    /** The plugin's `MODE_PRED`: due, unseen, missed and flagged narrow the pool. */
-    fun inMode(question: QuestionEntity, mode: SessionMode, today: String): Boolean =
-        QuestionQueue.matchesMode(question, mode, today)
+    /** The plugin's `MODE_PRED`: due, unseen, missed, flagged narrow the pool. */
+    fun inMode(question: QuestionEntity, mode: SessionMode, today: String): Boolean = when (mode) {
+        SessionMode.DUE -> QuestionQueue.isDue(question, today)
+        SessionMode.NEW -> question.attempts == 0
+        SessionMode.FLAGGED -> question.flagged
+        else -> true
+    }
 
     /** A stable comparison for "has unsaved changes", ignoring value and set order. */
     fun signature(sets: List<FilterSet>, mode: SessionMode): String {

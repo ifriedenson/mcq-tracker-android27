@@ -13,9 +13,9 @@ import kotlin.math.pow
  * an optional unit, and compares it with the note's answer using an optional
  * absolute, relative or percentage tolerance.
  *
- * A text answer may also be written as a different polynomial expression; that
- * conservative comparison lives in [ExpressionEquivalence], a direct port of
- * `src/polynomial.js`.
+ * One deliberate difference, recorded in docs/parity-gaps.md: polynomial
+ * expression equivalence (`equivalentExpression`) is not ported yet, so a
+ * typed expression that is algebraically equal to a text answer is not accepted.
  */
 object NumericGrading {
     private val SUPERSCRIPT = mapOf(
@@ -605,18 +605,6 @@ object NumericGrading {
             it is Alternative.Text && Matching.normalizeTextAnswer(it.text) == Matching.normalizeTextAnswer(raw)
         }?.let {
             return GradedAnswer(true, "spr", "“$raw”", "Exact text match.", expectedLabel)
-        }
-
-        alternatives.firstOrNull {
-            it is Alternative.Text && ExpressionEquivalence.equivalent(it.text, raw)
-        }?.let {
-            val text = (it as Alternative.Text).text
-            return GradedAnswer(
-                true, "spr",
-                "Equivalent to $text: $raw",
-                "The expression expands to the same polynomial.",
-                expectedLabel
-            )
         }
 
         if (raw.isEmpty()) {

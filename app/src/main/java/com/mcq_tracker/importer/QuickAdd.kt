@@ -224,28 +224,6 @@ object QuickAdd {
         return clean.take(60).trim().ifEmpty { "Question" }
     }
 
-    /**
-     * One entry per parsed block, named from the question like the plugin's
-     * `createQuickAddQuestions`; a repeated title gets a numbered suffix so the
-     * paste never overwrites or duplicates an id inside the batch.
-     */
-    fun entries(items: List<Item>, folder: String = "Questions"): List<NoteImporter.Entry> {
-        val used = HashSet<String>()
-        return items.map { item ->
-            val base = title(item.question)
-            var name = base
-            var n = 2
-            while (!used.add(name.lowercase())) {
-                name = "$base $n"
-                n++
-            }
-            NoteImporter.Entry(
-                path = if (folder.isBlank()) "$name.md" else "$folder/$name.md",
-                text = toNote(item, name)
-            )
-        }
-    }
-
     /** The note text, in the same properties and headings every app note uses. */
     fun toNote(item: Item, qid: String): String {
         val choices = item.choices.take(8)

@@ -12,8 +12,8 @@ class ExamStore(context: Context) {
     fun setup(): ExamSetup {
         val saved = Exam.decodeSections(prefs.getString(KEY_SECTIONS, null))
         val mode = runCatching {
-            SessionMode.parseOr(prefs.getString(KEY_MODE, SessionMode.SMART.name).orEmpty())
-        }.getOrDefault(SessionMode.SMART)
+            SessionMode.valueOf(prefs.getString(KEY_MODE, SessionMode.MIXED.name).orEmpty())
+        }.getOrDefault(SessionMode.MIXED)
         return ExamSetup(
             sections = saved.ifEmpty { ExamSetup().sections },
             from = prefs.getInt(KEY_FROM, 1).coerceAtLeast(1),

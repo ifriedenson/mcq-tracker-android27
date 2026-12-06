@@ -33,7 +33,7 @@ data class ExamSetup(
     val sections: List<SectionSpec> = listOf(SectionSpec("Section 1", 10, 12)),
     val from: Int = 1,
     val to: Int = 0,
-    val mode: SessionMode = SessionMode.SMART,
+    val mode: SessionMode = SessionMode.MIXED,
     val passScore: Int = 0
 )
 
@@ -209,7 +209,7 @@ object Exam {
         val allowed = head[4].toIntOrNull() ?: return null
         val from = head[5].toIntOrNull() ?: return null
         val to = head[6].toIntOrNull() ?: return null
-        val mode = runCatching { SessionMode.parseOr(head[7]) }.getOrDefault(SessionMode.SMART)
+        val mode = runCatching { SessionMode.valueOf(head[7]) }.getOrDefault(SessionMode.MIXED)
         val specs = lines.filter { it.startsWith("s|") }.mapNotNull { line ->
             val parts = line.split("|")
             if (parts.size != 4) return@mapNotNull null

@@ -49,17 +49,10 @@ object NoteImporter {
         val key = ObsidianParser.findAnswerKey(note)
         val isMatching = Regex("match|pair", RegexOption.IGNORE_CASE)
             .containsMatchIn(note.text("question_type")) && note.sections.pairs.isNotEmpty()
-        if (key.isBlank() && !isMatching && modelAnswer(note).isEmpty()) out.add("No answer")
+        if (key.isBlank() && !isMatching) out.add("No answer key")
         if (Regex("^[A-Ha-h]$").matches(key.trim()) && note.sections.choices.isEmpty()) out.add("No answer choices")
         return out
     }
-
-    /** A free-response note has a model response, not a single key; the plugin treats that as answered. */
-    private fun modelAnswer(note: ParsedNote): String =
-        note.sections.answer
-            .replace(Regex("^\\s*>\\s?\\[!answer\\][^\\n]*", RegexOption.MULTILINE), "")
-            .replace(Regex("^\\s*>\\s?", RegexOption.MULTILINE), "")
-            .trim()
 
     fun import(entries: List<Entry>): Result {
         val questions = ArrayList<QuestionEntity>()

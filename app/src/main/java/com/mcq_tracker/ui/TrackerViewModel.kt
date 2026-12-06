@@ -12,19 +12,14 @@ import com.mcq_tracker.domain.Analytics
 import com.mcq_tracker.domain.DailyQuiz
 import com.mcq_tracker.domain.FocusTimer
 import com.mcq_tracker.domain.HeatWeek
-import com.mcq_tracker.domain.ImportHealth
 import com.mcq_tracker.domain.OverallStats
-import com.mcq_tracker.domain.Reminder
 import com.mcq_tracker.domain.SkillRow
 import com.mcq_tracker.domain.Stats
 import com.mcq_tracker.domain.StudyLog
 import com.mcq_tracker.domain.StudyStatus
 import com.mcq_tracker.importer.AndroidNotes
-import com.mcq_tracker.importer.ImportPreflight
 import com.mcq_tracker.importer.NoteImporter
-import com.mcq_tracker.importer.QuickAdd
 import com.mcq_tracker.importer.StarterPacks
-import com.mcq_tracker.reminder.ReminderNotifier
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -61,8 +56,6 @@ data class TrackerState(
     val study: StudyLog.Summary = StudyLog.summary(emptyList(), LocalDate.now().toString(), StudyLog.DEFAULT_GOAL_MINUTES),
     val focus: FocusTimer.State? = null,
     val lastCourse: String = "",
-    val reminder: Reminder.Model = Reminder.Model(),
-    val reminderCounts: Reminder.Counts = Reminder.Counts(),
     val hidden: List<HiddenItem> = emptyList()
 ) {
     val hiddenCount: Int get() = hidden.size
@@ -72,11 +65,7 @@ data class TrackerState(
 data class ImportUi(
     val running: Boolean = false,
     val summary: ImportSummary? = null,
-    val error: String? = null,
-    val report: ImportPreflight.Report? = null,
-    val pending: List<NoteImporter.Entry>? = null,
-    val pendingLabel: String = "",
-    val health: ImportHealth.Report? = null
+    val error: String? = null
 )
 
 class TrackerViewModel(
@@ -116,7 +105,6 @@ class TrackerViewModel(
                     StudyStatus.HIDDEN_ORDER.indexOf(it.status).let { at -> if (at < 0) 9 else at }
                 }.thenBy { it.title.lowercase() }
             )
-            val dailyStatus = DailyQuiz.status(daily, todayText)
             TrackerState(
                 loading = false,
                 today = todayText,
@@ -128,12 +116,10 @@ class TrackerViewModel(
                 calibration = Analytics.calibration(questions, settings.labels),
                 retention = Analytics.retention(questions, todayText),
                 daily = daily,
-                dailyStatus = dailyStatus,
+                dailyStatus = DailyQuiz.status(daily, todayText),
                 study = StudyLog.summary(sessions, todayText, settings.dailyGoalMinutes),
                 focus = focus,
                 lastCourse = settings.lastCourse,
-                reminder = settings.reminder,
-                reminderCounts = Reminder.counts(questions, daily, todayText),
                 hidden = hidden
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TrackerState())
@@ -146,9 +132,9 @@ class TrackerViewModel(
         }
     }
 
-    fun importTree(uri: Uri) = inspect("Folder") { AndroidNotes.fromTree(context, uri) }
+    fun importTree(uri: Uri) = importWith { AndroidNotes.fromTree(context, uri) }
 
-    fun importDocuments(uris: List<Uri>) = inspect("Files") { AndroidNotes.fromDocuments(context, uris) }
+    fun importDocuments(uris: List<Uri>) = importWith { AndroidNotes.fromDocuments(context, uris) }
 
     fun updateDaily(enabled: Boolean? = null, count: Int? = null, freezeEnabled: Boolean? = null) {
         viewModelScope.launch {
@@ -229,26 +215,6 @@ class TrackerViewModel(
         _focusNotice.value = null
     }
 
-    fun setReminderEnabled(enabled: Boolean) = updateReminder { it.copy(enabled = enabled) }
-
-    fun setReminderHour(hour: Int) = updateReminder { it.copy(hour = hour.coerceIn(0, 23)) }
-
-    fun setReminderOsNotifications(enabled: Boolean) = updateReminder { it.copy(osNotifications = enabled) }
-
-    fun dismissReminder() = updateReminder { Reminder.dismiss(it) }
-
-    private fun updateReminder(transform: (Reminder.Model) -> Reminder.Model) {
-        viewModelScope.launch {
-            val current = settingsStore.settings.value
-            settingsStore.save(current.copy(reminder = Reminder.normalize(transform(current.reminder))))
-        }
-    }
-
-    /** The plugin's status-bar refresh, moved to the Android notification channel. */
-    fun deliverReminderNotification() {
-        viewModelScope.launch { ReminderNotifier.deliver(context) }
-    }
-
     /** Picks today's cached set, saves it, then hands the ids to the session. */
     fun startDailyQuiz(onReady: (List<String>) -> Unit) {
         viewModelScope.launch {
@@ -259,86 +225,30 @@ class TrackerViewModel(
         }
     }
 
-    fun importSamples() = inspect("Sample questions") { AndroidNotes.samples(context) }
+    fun importSamples() = importWith { AndroidNotes.samples(context) }
 
-    fun importStarterPack(id: String) = inspect("Starter pack") {
+    fun importStarterPack(id: String) = importWith {
         StarterPacks.pack(id)?.let { StarterPacks.entries(context, it) }.orEmpty()
     }
 
-    fun importText(text: String) = inspect("Pasted note") {
+    fun importText(text: String) = importWith {
         if (text.isBlank()) emptyList() else listOf(NoteImporter.Entry("pasted-note.md", text))
     }
 
-    /** Local Quick add: every `Q:` block becomes its own note, with the plugin's parser and errors. */
-    fun importQuickAdd(text: String) {
-        viewModelScope.launch {
-            importState.value = ImportUi(running = true)
-            try {
-                val result = withContext(Dispatchers.IO) { QuickAdd.parse(text) }
-                val report = ImportPreflight.checkQuickAdd(result)
-                importState.value = if (report.ok) {
-                    ImportUi(
-                        report = report,
-                        pending = QuickAdd.entries(result.items),
-                        pendingLabel = "Pasted questions"
-                    )
-                } else {
-                    ImportUi(report = report, error = report.message.ifBlank { null })
-                }
-            } catch (e: Exception) {
-                importState.value = ImportUi(error = e.message ?: "The pasted questions could not be read.")
-            }
-        }
-    }
-
-    /** Reads a source and checks it, but writes nothing until the user confirms. */
-    private fun inspect(label: String, read: () -> List<NoteImporter.Entry>) {
+    private fun importWith(read: () -> List<NoteImporter.Entry>) {
         viewModelScope.launch {
             importState.value = ImportUi(running = true)
             try {
                 val entries = withContext(Dispatchers.IO) { read() }
-                val report = ImportPreflight.check(entries, label)
-                importState.value = if (report.ok) {
-                    ImportUi(report = report, pending = entries, pendingLabel = label)
-                } else {
-                    ImportUi(report = report, error = report.message.ifBlank { null })
+                if (entries.isEmpty()) {
+                    importState.value = ImportUi(error = "No notes were found there.")
+                    return@launch
                 }
+                val summary = withContext(Dispatchers.IO) { repo.importNotes(entries) }
+                importState.value = ImportUi(summary = summary)
             } catch (e: Exception) {
                 importState.value = ImportUi(error = e.message ?: "The import could not be read.")
             }
-        }
-    }
-
-    /** Writes the checked batch. The gate is repeated here so a stale click cannot bypass it. */
-    fun confirmImport() {
-        val pending = importState.value.pending ?: return
-        val label = importState.value.pendingLabel.ifBlank { "Import" }
-        viewModelScope.launch {
-            importState.value = importState.value.copy(running = true, error = null)
-            try {
-                val gate = withContext(Dispatchers.IO) {
-                    ImportPreflight.writeIfCleanSuspending(pending, label) { repo.importNotes(it) }
-                }
-                importState.value = if (gate.result == null) {
-                    ImportUi(report = gate.report, error = gate.report.message.ifBlank { null })
-                } else {
-                    ImportUi(report = gate.report, summary = gate.result)
-                }
-            } catch (e: Exception) {
-                importState.value = ImportUi(error = e.message ?: "The import could not be written.")
-            }
-        }
-    }
-
-    fun cancelImport() {
-        importState.value = ImportUi(health = importState.value.health)
-    }
-
-    /** #8: report broken question rows; never repair or delete them. */
-    fun scanBrokenNotes() {
-        viewModelScope.launch {
-            val health = withContext(Dispatchers.IO) { ImportHealth.scan(repo.all()) }
-            importState.value = importState.value.copy(health = health)
         }
     }
 }

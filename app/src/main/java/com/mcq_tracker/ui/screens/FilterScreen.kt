@@ -156,11 +156,11 @@ fun FilterScreen(
 
         SectionCard("Pick questions") {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-                SessionMode.PICKER_MODES.forEach { mode ->
+                SessionMode.entries.forEach { mode ->
                     FilterChip(
                         selected = filter.mode == mode,
                         onClick = { onMode(mode) },
-                        label = { Text(mode.label) }
+                        label = { Text(modeLabel(mode)) }
                     )
                 }
             }
@@ -169,9 +169,9 @@ fun FilterScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.outline
             )
-            if (filter.mode == SessionMode.ADAPTIVE) {
+            if (filter.mode == SessionMode.WEAK) {
                 Text(
-                    "Adaptive mastery targets a weak course, unit, skill, test or tag from your history, then picks a different question that shares another property. A missed question returns once its weak area reaches 75% mastery. FSRS due review is unchanged.",
+                    "Weakest skill uses the weakest skill among the filtered questions.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline
                 )
@@ -253,4 +253,13 @@ private fun FieldChips(
         }
     }
     Spacer(Modifier.padding(bottom = McqSpacing.s4))
+}
+
+private fun modeLabel(mode: SessionMode): String = when (mode) {
+    SessionMode.DUE -> "Due review"
+    SessionMode.MIXED -> "Smart mix"
+    SessionMode.NEW -> "New questions"
+    SessionMode.WEAK -> "Weakest skill"
+    SessionMode.FLAGGED -> "Flagged"
+    SessionMode.CRAM -> "Cram"
 }

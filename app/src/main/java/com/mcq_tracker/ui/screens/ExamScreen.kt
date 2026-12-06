@@ -260,11 +260,11 @@ private fun SetupPanel(
 
         SectionCard("Pick questions") {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-                SessionMode.PICKER_MODES.forEach { option ->
+                SessionMode.entries.forEach { option ->
                     FilterChip(
                         selected = mode == option,
                         onClick = { mode = option },
-                        label = { Text(option.label) }
+                        label = { Text(modeLabel(option)) }
                     )
                 }
             }
@@ -287,7 +287,7 @@ private fun SetupPanel(
                                 .ifEmpty { listOf(SectionSpec("Section 1", 10, 12)) }
                             fromText = blueprint.fromQ.coerceAtLeast(1).toString()
                             toText = if (blueprint.toQ > 0) blueprint.toQ.toString() else ""
-                            mode = runCatching { SessionMode.parseOr(blueprint.mode) }.getOrDefault(SessionMode.SMART)
+                            mode = runCatching { SessionMode.valueOf(blueprint.mode) }.getOrDefault(SessionMode.MIXED)
                             passText = if (blueprint.passScore > 0) blueprint.passScore.toString() else ""
                         }) { Text(blueprint.name, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     }
@@ -837,4 +837,13 @@ private fun ItemDetail(
             }
         }
     }
+}
+
+private fun modeLabel(mode: SessionMode): String = when (mode) {
+    SessionMode.DUE -> "Due review"
+    SessionMode.MIXED -> "Smart mix"
+    SessionMode.NEW -> "New questions"
+    SessionMode.WEAK -> "Weakest skill"
+    SessionMode.FLAGGED -> "Flagged"
+    SessionMode.CRAM -> "Cram"
 }

@@ -267,7 +267,7 @@ private fun ProgressTab(
                 }
             }
             if (next.fresh > 0) {
-                OutlinedButton(onClick = { onPracticeMode(SessionMode.UNSEEN, next.fresh, "New questions") }) {
+                OutlinedButton(onClick = { onPracticeMode(SessionMode.NEW, next.fresh, "New questions") }) {
                     Text("Practice ${next.fresh} new")
                 }
             }

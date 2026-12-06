@@ -2,7 +2,6 @@ package com.mcq_tracker.data
 
 import android.content.Context
 import com.mcq_tracker.domain.AppSettings
-import com.mcq_tracker.domain.Reminder
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,11 +20,6 @@ class SettingsStore(context: Context) {
             .putInt(KEY_TARGET, next.targetSeconds)
             .putInt(KEY_GOAL, next.dailyGoalMinutes)
             .putString(KEY_COURSE, next.lastCourse)
-            .putBoolean(KEY_REMINDER_ENABLED, next.reminder.enabled)
-            .putBoolean(KEY_REMINDER_OS, next.reminder.osNotifications)
-            .putInt(KEY_REMINDER_HOUR, next.reminder.hour)
-            .putString(KEY_REMINDER_LAST, next.reminder.lastShown)
-            .putString(KEY_REMINDER_DISMISSED, next.reminder.dismissed)
             .apply()
         state.value = next
     }
@@ -43,14 +37,7 @@ class SettingsStore(context: Context) {
         cap = prefs.getInt(KEY_CAP, 0),
         target = prefs.getInt(KEY_TARGET, 0),
         goal = prefs.getInt(KEY_GOAL, com.mcq_tracker.domain.StudyLog.DEFAULT_GOAL_MINUTES),
-        lastCourse = prefs.getString(KEY_COURSE, null),
-        reminder = Reminder.Model(
-            enabled = prefs.getBoolean(KEY_REMINDER_ENABLED, false),
-            osNotifications = prefs.getBoolean(KEY_REMINDER_OS, false),
-            hour = prefs.getInt(KEY_REMINDER_HOUR, Reminder.DEFAULT_HOUR),
-            lastShown = prefs.getString(KEY_REMINDER_LAST, "").orEmpty(),
-            dismissed = prefs.getString(KEY_REMINDER_DISMISSED, "").orEmpty()
-        )
+        lastCourse = prefs.getString(KEY_COURSE, null)
     )
 
     private companion object {
@@ -60,11 +47,6 @@ class SettingsStore(context: Context) {
         const val KEY_TARGET = "targetSeconds"
         const val KEY_GOAL = "dailyGoalMinutes"
         const val KEY_COURSE = "lastCourse"
-        const val KEY_REMINDER_ENABLED = "reminderEnabled"
-        const val KEY_REMINDER_OS = "reminderOsNotifications"
-        const val KEY_REMINDER_HOUR = "reminderHour"
-        const val KEY_REMINDER_LAST = "reminderLastShown"
-        const val KEY_REMINDER_DISMISSED = "reminderDismissed"
     }
 }
 

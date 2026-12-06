@@ -40,10 +40,6 @@ class McqRepository(private val dao: QuestionDao) {
 
     suspend fun byId(id: String): QuestionEntity? = dao.byId(id)
 
-    suspend fun saveQuestion(question: QuestionEntity) = dao.upsert(question)
-
-    suspend fun deleteQuestion(id: String) = dao.deleteById(id)
-
     fun observeNoteReviews(): Flow<List<NoteReviewEntity>> = dao.observeNoteReviews()
 
     suspend fun pomodoroState(): Pomodoro.State? = dao.pomodoroState()?.let { row ->

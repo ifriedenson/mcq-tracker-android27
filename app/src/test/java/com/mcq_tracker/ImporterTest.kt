@@ -50,7 +50,7 @@ class ImporterTest {
         val noAnswer = question.replace("answer: B\n", "")
         val result = NoteImporter.import(listOf(entry("vault/q1.md", noAnswer)))
         assertEquals(1, result.questions.size)
-        assertTrue(result.issues.single().reasons.any { it == "No answer" })
+        assertTrue(result.issues.single().reasons.any { it == "No answer key" })
 
         val noChoices = """
             ---

@@ -132,13 +132,13 @@ class FiltersTest {
             question("new"),
             question("later", attempts = 1, correct = 1, nextReview = "2026-12-20", flagged = true)
         )
-        val summary = Filters.summary(questions, listOf(FilterSet()), SessionMode.SMART, today)
+        val summary = Filters.summary(questions, listOf(FilterSet()), SessionMode.MIXED, today)
         assertEquals(3, summary.match)
         assertEquals(1, summary.due)
         assertEquals(1, summary.newCount)
         assertEquals(3, summary.inMode)
 
-        assertEquals(1, Filters.summary(questions, listOf(FilterSet()), SessionMode.UNSEEN, today).inMode)
+        assertEquals(1, Filters.summary(questions, listOf(FilterSet()), SessionMode.NEW, today).inMode)
         assertEquals(1, Filters.summary(questions, listOf(FilterSet()), SessionMode.DUE, today).inMode)
         assertEquals(1, Filters.summary(questions, listOf(FilterSet()), SessionMode.FLAGGED, today).inMode)
     }
@@ -152,7 +152,7 @@ class FiltersTest {
         val summary = Filters.summary(
             questions,
             listOf(FilterSet(mapOf("course" to listOf("Biology")))),
-            SessionMode.SMART,
+            SessionMode.MIXED,
             today
         )
         assertEquals(1, summary.match)
@@ -189,7 +189,7 @@ class FiltersTest {
             FilterSet(mapOf("skill" to listOf("Cells"))),
             FilterSet(mapOf("course" to listOf("Chemistry", "Biology")))
         )
-        assertEquals(Filters.signature(a, SessionMode.SMART), Filters.signature(b, SessionMode.SMART))
-        assertFalse(Filters.signature(a, SessionMode.SMART) == Filters.signature(a, SessionMode.DUE))
+        assertEquals(Filters.signature(a, SessionMode.MIXED), Filters.signature(b, SessionMode.MIXED))
+        assertFalse(Filters.signature(a, SessionMode.MIXED) == Filters.signature(a, SessionMode.DUE))
     }
 }

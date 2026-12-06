@@ -44,13 +44,13 @@ class QueueStatsTest {
     }
 
     @Test
-    fun smartReviewIsAWeightedPickRatherThanAFixedOrder() {
+    fun mixedReviewPutsDueThenNewThenMissed() {
         val questions = listOf(
-            QuestionEntity(id = "due", attempts = 1, correctCount = 0, result = "incorrect", nextReview = "2026-12-01"),
+            QuestionEntity(id = "missed", attempts = 3, correctCount = 2, result = "incorrect", nextReview = "2026-12-30"),
             QuestionEntity(id = "new"),
-            QuestionEntity(id = "missed", attempts = 3, correctCount = 2, result = "incorrect", nextReview = "2026-12-30")
+            QuestionEntity(id = "due", attempts = 1, correctCount = 0, result = "incorrect", nextReview = "2026-12-01")
         )
-        val queue = QuestionQueue.build(questions, SessionMode.SMART, today, 10, random = { 0.0 })
+        val queue = QuestionQueue.build(questions, SessionMode.MIXED, today, 10)
         assertEquals(listOf("due", "new", "missed"), queue.map { it.id })
     }
 
@@ -142,12 +142,10 @@ class QueueStatsTest {
         val due = (1..5).map { QuestionEntity(id = "d$it", attempts = 1, nextReview = "2026-12-01") }
         val fresh = QuestionEntity(id = "new")
 
-        val capped = QuestionQueue.build(
-            due + fresh, SessionMode.SMART, today, 10, dailyCap = 2, random = { 0.0 }
-        )
+        val capped = QuestionQueue.build(due + fresh, SessionMode.MIXED, today, 10, dailyCap = 2)
         assertEquals(listOf("d1", "d2", "new"), capped.map { it.id })
 
-        val dueOnly = QuestionQueue.build(due, SessionMode.DUE, today, 50, null, 2, { 0.0 })
+        val dueOnly = QuestionQueue.build(due, SessionMode.DUE, today, 50, null, 2)
         assertEquals(listOf("d1", "d2"), dueOnly.map { it.id })
 
         val overall = Stats.overall(due, today, dailyCap = 2)
