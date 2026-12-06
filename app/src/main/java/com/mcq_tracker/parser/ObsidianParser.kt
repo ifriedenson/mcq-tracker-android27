@@ -4,6 +4,7 @@ import com.mcq_tracker.data.QuestionEntity
 import com.mcq_tracker.domain.AnswerTypes
 import com.mcq_tracker.domain.Codec
 import com.mcq_tracker.domain.QuestionMode
+import com.mcq_tracker.domain.SourceRef
 
 /** A parsed note: its properties, its marked sections and its raw body. */
 data class ParsedNote(
@@ -136,6 +137,12 @@ object ObsidianParser {
         val mode = modeOf(note)
         val accepted = note.list("accepted_answers") + note.list("accepted_variants")
         val answerUnit = if (note.has("answer_unit")) note.text("answer_unit") else note.text("units")
+        val sourcePath = listOf("source_pdf", "source_document", "source_note", "source_file", "source_path")
+            .map { note.text(it) }
+            .firstOrNull { it.isNotBlank() }
+            .orEmpty()
+        val sourcePage = note.text("source_page").ifEmpty { note.text("pdf_page") }.ifEmpty { note.text("page") }
+        val sourceHeading = note.text("source_heading").ifEmpty { note.text("source_heading_text") }
         return QuestionEntity(
             id = id,
             officialId = note.officialId(),
@@ -164,6 +171,10 @@ object ObsidianParser {
             sigFigsMode = note.text("sig_figs_mode").ifEmpty { note.text("sigFigsMode") },
             explanation = rationale(note.sections.answer).ifEmpty { note.sections.notes },
             notes = note.sections.notes,
+            sourceLabel = SourceRef.label(sourcePath),
+            sourceLink = note.text("source_link").ifBlank {
+                SourceRef.link(sourcePath, sourcePage, sourceHeading)
+            },
             origin = "import"
         )
     }

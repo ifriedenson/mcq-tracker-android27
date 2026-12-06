@@ -75,7 +75,7 @@ object NoteImporter {
                 duplicates.add(Issue(entry.path, listOf("Duplicate id $id")))
                 continue
             }
-            val entity = ObsidianParser.parse(id, entry.text)
+            val entity = ObsidianParser.parse(id, entry.text).copy(path = entry.path)
             val noteIssues = issuesFor(note)
             if (noteIssues.isNotEmpty()) issues.add(Issue(entry.path, noteIssues))
             byId[id] = questions.size

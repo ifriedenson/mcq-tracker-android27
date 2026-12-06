@@ -36,7 +36,11 @@ import kotlin.math.roundToInt
  * the twelve-week activity heatmap.
  */
 @Composable
-fun DashboardScreen(state: TrackerState, onPracticeWeak: (String) -> Unit) {
+fun DashboardScreen(
+    state: TrackerState,
+    onPracticeWeak: (String) -> Unit,
+    onExport: () -> Unit
+) {
     val overall = state.overall
     LazyVerticalGrid(
         columns = GridCells.Adaptive(320.dp),
@@ -97,6 +101,19 @@ fun DashboardScreen(state: TrackerState, onPracticeWeak: (String) -> Unit) {
                         modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
                     ) { Text("Practice weakest skill") }
                 }
+            }
+        }
+        item {
+            SectionCard("Export") {
+                Text(
+                    "Results and attempt history as CSV, or answer-free practice and review sheets as Markdown.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.outline
+                )
+                Button(
+                    onClick = onExport,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+                ) { Text("Export results") }
             }
         }
         item {

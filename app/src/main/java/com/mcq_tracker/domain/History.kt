@@ -15,7 +15,9 @@ object History {
         val result: String,
         val seconds: Int,
         val answer: String,
-        val confidence: Int
+        val confidence: Int,
+        val error: String = "",
+        val attemptId: String = ""
     )
 
     fun append(history: String, row: String, limit: Int = LIMIT): String {
@@ -44,7 +46,9 @@ object History {
                 result = parts[1],
                 seconds = parts[2].toIntOrNull() ?: 0,
                 answer = parts[3],
-                confidence = parts[4].toIntOrNull() ?: 0
+                confidence = parts[4].toIntOrNull() ?: 0,
+                error = parts.getOrElse(5) { "" },
+                attemptId = parts.getOrElse(6) { "" }
             )
         }
 }

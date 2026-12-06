@@ -7,7 +7,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [QuestionEntity::class, AttemptEntity::class],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class McqDatabase : RoomDatabase() {
@@ -30,6 +30,15 @@ abstract class McqDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE questions ADD COLUMN excludedOn TEXT")
                 db.execSQL("ALTER TABLE questions ADD COLUMN excludedReason TEXT NOT NULL DEFAULT ''")
                 db.execSQL("ALTER TABLE questions ADD COLUMN suspendedOn TEXT")
+            }
+        }
+
+        /** Adds the note path and provenance the CSV export writes. */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE questions ADD COLUMN path TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE questions ADD COLUMN sourceLabel TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE questions ADD COLUMN sourceLink TEXT NOT NULL DEFAULT ''")
             }
         }
     }

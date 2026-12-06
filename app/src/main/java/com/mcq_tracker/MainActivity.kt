@@ -28,6 +28,7 @@ import com.mcq_tracker.domain.SessionMode
 import com.mcq_tracker.ui.SessionViewModel
 import com.mcq_tracker.ui.TrackerViewModel
 import com.mcq_tracker.ui.screens.DashboardScreen
+import com.mcq_tracker.ui.screens.ExportScreen
 import com.mcq_tracker.ui.screens.HiddenItemsScreen
 import com.mcq_tracker.ui.screens.ImportScreen
 import com.mcq_tracker.ui.screens.PracticeScreen
@@ -120,7 +121,8 @@ class MainActivity : ComponentActivity() {
                                 state = trackerState,
                                 onPracticeWeak = { skill ->
                                     startSession(SessionMode.WEAK, 10, null, skill)
-                                }
+                                },
+                                onExport = { nav.navigate("export") { launchSingleTop = true } }
                             )
                         }
                         composable("import") {
@@ -131,6 +133,12 @@ class MainActivity : ComponentActivity() {
                                 onDocuments = tracker::importDocuments,
                                 onSamples = tracker::importSamples,
                                 onText = tracker::importText
+                            )
+                        }
+                        composable("export") {
+                            ExportScreen(
+                                questions = trackerState.questions,
+                                onBack = { nav.popBackStack() }
                             )
                         }
                         composable("hidden") {
