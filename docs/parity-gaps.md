@@ -35,7 +35,7 @@ scheduling, queue, import) was checked line by line against `src/notes.js`,
 attempt") was an inventory error and is withdrawn — see the note under the closed table. That leaves
 **95 real gaps**: **30 closed** (12 in the first batch, 8 in the second, 3 in the third, 1 in the
 fourth, 1 in the fifth, 2 in the sixth, 1 in the seventh, 1 in the eighth, 1 in this one) and **65
-open** — 2 marked *next*, 63 marked *later*.
+open** — 3 marked *next*, 62 marked *later*.
 
 At the start of the first batch the app was a visual scaffold: `TodayScreen`, `PracticeScreen` and
 `DashboardScreen` rendered hardcoded strings, the Room schema was never instantiated, and there was
