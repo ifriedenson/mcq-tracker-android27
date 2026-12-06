@@ -27,7 +27,7 @@ object QuickPractice {
                 "questions due today"
             )
         } else {
-            Pool(studyable.sortedBy { it.id }, SessionMode.MIXED, "available questions")
+            Pool(studyable.sortedBy { it.id }, SessionMode.SMART, "available questions")
         }
     }
 
@@ -74,7 +74,7 @@ object QuickPractice {
         if (lines.size < 10 || lines[0] !in ACCEPTED) return null
         val hasDaily = lines[0] == "v2"
         val index = lines[1].toIntOrNull() ?: return null
-        val mode = runCatching { SessionMode.valueOf(lines[2]) }.getOrNull() ?: SessionMode.MIXED
+        val mode = runCatching { SessionMode.parseOr(lines[2]) }.getOrNull() ?: SessionMode.SMART
         val label = lines[3]
         val minutes = lines[4].toIntOrNull()?.takeIf { it >= 0 }
         val limit = lines[5].toIntOrNull() ?: 0

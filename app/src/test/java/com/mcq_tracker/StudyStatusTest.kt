@@ -118,7 +118,7 @@ class StudyStatusTest {
             QuestionEntity(id = "expired", studyStatus = "known", knownUntil = "2026-12-05", attempts = 1, nextReview = "2026-12-01"),
             QuestionEntity(id = "active")
         )
-        val queue = QuestionQueue.build(questions, SessionMode.MIXED, todayText, 20)
+        val queue = QuestionQueue.build(questions, SessionMode.SMART, todayText, 20)
         assertEquals(setOf("expired", "active"), queue.map { it.id }.toSet())
         assertTrue(QuestionQueue.isDue(questions[4], todayText))
         assertEquals(1, QuestionQueue.newCount(questions, todayText))

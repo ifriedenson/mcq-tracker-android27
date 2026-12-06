@@ -21,7 +21,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ReferenceGraphStateEntity::class,
         ReferenceStudioStateEntity::class
     ],
-    version = 18,
+    version = 19,
     exportSchema = false
 )
 abstract class McqDatabase : RoomDatabase() {
@@ -146,6 +146,18 @@ abstract class McqDatabase : RoomDatabase() {
                         "`stateJson` TEXT NOT NULL, " +
                         "`updatedAt` INTEGER NOT NULL)"
                 )
+            }
+        }
+
+        /** Adds the adaptive-mastery facets the note importer already reads. */
+        val MIGRATION_18_19 = object : Migration(18, 19) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `questions` ADD COLUMN `topic` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `questions` ADD COLUMN `subtopic` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `questions` ADD COLUMN `exam` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `questions` ADD COLUMN `tagsJson` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `questions` ADD COLUMN `declaredType` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `questions` ADD COLUMN `sourceNote` TEXT NOT NULL DEFAULT ''")
             }
         }
 

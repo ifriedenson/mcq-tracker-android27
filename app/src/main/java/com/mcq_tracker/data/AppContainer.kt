@@ -62,7 +62,8 @@ object AppContainer {
                     McqDatabase.MIGRATION_14_15,
                     McqDatabase.MIGRATION_15_16,
                     McqDatabase.MIGRATION_16_17,
-                    McqDatabase.MIGRATION_17_18
+                    McqDatabase.MIGRATION_17_18,
+                    McqDatabase.MIGRATION_18_19
                 )
                 .build()
                 .also { database = it }

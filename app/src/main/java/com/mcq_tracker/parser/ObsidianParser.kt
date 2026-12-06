@@ -152,8 +152,13 @@ object ObsidianParser {
             domain = note.text("domain"),
             skill = note.text("skill"),
             unit = note.text("unit"),
+            topic = note.text("topic"),
+            subtopic = note.text("subtopic"),
+            exam = note.text("exam"),
+            tagsJson = Codec.pack(note.list("tags").map { listOf(it) }),
             difficulty = note.text("difficulty"),
             questionType = mode,
+            declaredType = note.text("question_type").ifEmpty { note.text("questionType") },
             stimulusId = note.text("stimulus_id").ifEmpty { null },
             stimulus = note.sections.stimulus,
             stem = note.sections.question,
@@ -174,6 +179,7 @@ object ObsidianParser {
             dateAttempted = note.text("date attempted").take(10)
                 .takeIf { Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(it) },
             sourcePath = note.text("source_note"),
+            sourceNote = note.text("source_note"),
             sourceLabel = SourceRef.label(provenancePath),
             sourceLink = note.text("source_link").ifBlank {
                 SourceRef.link(provenancePath, sourcePage, sourceHeading)

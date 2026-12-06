@@ -12,6 +12,18 @@ object WhatsNew {
 
     val RELEASES = listOf(
         Release(
+            version = "0.27.0",
+            date = "December 6, 2026",
+            title = "Grading and pick modes: exact parity",
+            bullets = listOf(
+                "Written answers accept an algebraically equivalent polynomial, using the plugin's one-variable rules: x, numbers, parentheses, + - * / and whole powers from 0 to 12.",
+                "Division by x, negative or fractional powers, functions, degree above 12 and malformed input are refused instead of guessed; a wrong expression never becomes correct.",
+                "Practice and timed tests offer the plugin's eight pick modes: Smart mix (weighted), Adaptive mastery, Due for review, Never attempted, Missed last time, Cram, Flagged and Pure random.",
+                "Adaptive mastery ranks weak course, unit, skill, test, tag and other facets from history, avoids repeating the missed question, and releases it after 75% mastery with at least five attempts.",
+                "The importer now keeps topic, subtopic, exam, tags, declared question type and source note for adaptive similarity; the Room schema moves to v19."
+            )
+        ),
+        Release(
             version = "0.26.0",
             date = "December 6, 2026",
             title = "Import trust: preflight, multi-paste and broken-note scan",

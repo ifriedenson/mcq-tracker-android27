@@ -28,7 +28,7 @@ class QuickPracticeTest {
         val fresh = QuestionEntity(id = "new")
         val known = QuestionEntity(id = "known", studyStatus = "known", knownUntil = "2026-12-20")
         val pool = QuickPractice.pool(listOf(fresh, known), today)
-        assertEquals(SessionMode.MIXED, pool.mode)
+        assertEquals(SessionMode.SMART, pool.mode)
         assertEquals(listOf("new"), pool.questions.map { it.id })
         assertEquals("available questions", pool.label)
     }
@@ -38,7 +38,7 @@ class QuickPracticeTest {
         val saved = QuickPractice.SavedSession(
             ids = listOf("a", "b"),
             index = 0,
-            mode = SessionMode.MIXED,
+            mode = SessionMode.SMART,
             label = "Daily quiz",
             minutes = null,
             limit = 2,
@@ -74,7 +74,7 @@ class QuickPracticeTest {
         val saved = QuickPractice.SavedSession(
             ids = listOf("a"),
             index = 0,
-            mode = SessionMode.MIXED,
+            mode = SessionMode.SMART,
             label = "available questions",
             minutes = 5,
             limit = 50,
@@ -92,7 +92,7 @@ class QuickPracticeTest {
         assertNull(QuickPractice.unpack(null))
         assertNull(QuickPractice.unpack(""))
         assertNull(QuickPractice.unpack("v1\n0"))
-        val saved = QuickPractice.SavedSession(listOf("a"), 0, SessionMode.MIXED, "", null, 10, 1_000L, null, false)
+        val saved = QuickPractice.SavedSession(listOf("a"), 0, SessionMode.SMART, "", null, 10, 1_000L, null, false)
         val pastEnd = saved.copy(index = 4)
         assertNull(QuickPractice.unpack(QuickPractice.pack(pastEnd)))
     }
@@ -102,7 +102,7 @@ class QuickPracticeTest {
         val session = QuickPractice.SavedSession(
             ids = listOf("a"),
             index = 0,
-            mode = SessionMode.MIXED,
+            mode = SessionMode.SMART,
             label = "",
             minutes = 5,
             limit = 50,

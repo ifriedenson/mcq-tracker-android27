@@ -151,7 +151,7 @@ class SessionViewModel(
                 _state.value = SessionState(label = label, empty = true, finished = true, settings = settings)
                 return@launch
             }
-            begin(questions, SessionMode.MIXED, label, questions.size, null, null, settings)
+            begin(questions, SessionMode.SMART, label, questions.size, null, null, settings)
         }
     }
 
@@ -162,7 +162,7 @@ class SessionViewModel(
         viewModelScope.launch {
             val settings = settingsStore.settings.value
             val question = repo.byId(id) ?: return@launch
-            begin(listOf(question), SessionMode.MIXED, "Example question", 1, null, null, settings)
+            begin(listOf(question), SessionMode.SMART, "Example question", 1, null, null, settings)
         }
     }
 
@@ -477,14 +477,7 @@ class SessionViewModel(
         const val FILTERED = "Filtered practice"
     }
 
-    private fun labelFor(mode: SessionMode): String = when (mode) {
-        SessionMode.DUE -> "Due review"
-        SessionMode.MIXED -> "Mixed review"
-        SessionMode.NEW -> "New questions"
-        SessionMode.WEAK -> "Weakest skill"
-        SessionMode.FLAGGED -> "Flagged"
-        SessionMode.CRAM -> "Cram"
-    }
+    private fun labelFor(mode: SessionMode): String = mode.label
 
     /** Packs the live session so a process death does not lose the run. */
     private fun persist() {

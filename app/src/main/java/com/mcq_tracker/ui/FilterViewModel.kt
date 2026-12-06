@@ -16,7 +16,7 @@ import kotlinx.coroutines.launch
 
 data class FilterUi(
     val sets: List<FilterSet> = listOf(FilterSet()),
-    val mode: SessionMode = SessionMode.MIXED,
+    val mode: SessionMode = SessionMode.SMART,
     val presets: List<FilterPresetEntity> = emptyList(),
     val activePreset: String = "",
     val modified: Boolean = false,
@@ -148,5 +148,5 @@ class FilterViewModel(
     }
 
     private fun modeOf(preset: FilterPresetEntity): SessionMode =
-        runCatching { SessionMode.valueOf(preset.mode) }.getOrDefault(SessionMode.MIXED)
+        runCatching { SessionMode.parseOr(preset.mode) }.getOrDefault(SessionMode.SMART)
 }

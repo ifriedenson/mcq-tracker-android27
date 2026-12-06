@@ -273,7 +273,7 @@ fun TodayScreen(
                 modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
             ) { Text("Start 5 minutes") }
             OutlinedButton(
-                onClick = { onStart(SessionMode.MIXED, 10, null, null) },
+                onClick = { onStart(SessionMode.SMART, 10, null, null) },
                 modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
             ) { Text("Start mixed review") }
             if (overall.due > 0) {

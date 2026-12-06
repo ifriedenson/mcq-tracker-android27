@@ -34,10 +34,10 @@ scheduling, queue, import) was checked line by line against `src/notes.js`,
 **Totals.** 96 rows were audited across the 16 surfaces. One (the original #2, "undo the last
 attempt") was an inventory error and is withdrawn — see the note under the closed table. That leaves
 The audit started from 96 gaps; the four Reference summary rows were replaced by one closed core row and eleven section rows, seven of which have since shipped as C42–C48, and the old concepts row was split into mastery and knowledge record.
-**59 closed C rows** (12 in the first batch, 8 in the second, 3 in the third, 1 in the
+**61 closed C rows** (12 in the first batch, 8 in the second, 3 in the third, 1 in the
 fourth, 1 in the fifth, 2 in the sixth, 1 in the seventh, 1 in the eighth, 1 in the ninth, 1 in the
 tenth, 2 in the eleventh, 1 in the twelfth, 2 in the thirteenth, 2 in the fourteenth,
-1 in the fifteenth, 1 in the sixteenth, 1 in the seventeenth, 4 in the eighteenth, 1 in the nineteenth, 1 in the twentieth, 1 in the twenty-first, 3 in the twenty-second, 2 in the twenty-third, 1 in the twenty-fourth, 2 in the twenty-fifth, 3 in the twenty-sixth) and **48 open gaps** — all marked *later*, none *next*. The graph row was split: C46 closes batch 4a, C47 closes batch 4b, C48 closes batch 4c, C49–C51 close geometry, 3D and vector fields, C52–C53 close AP score and AP resources, C54 closes the Practice mini-reference, C55 closes fullscreen, C56 closes the physical keyboard map, C57 closes the preflight half of import trust, C58 closes local multi-note Quick add and C59 closes the broken-note scan. C57 does not close #55, which stays Partial for the missing-source-file audit, so **58 gaps are fully closed**. Of the 48 open rows, **41 are P1 and 7 are P2**. #4 stays Partial: its drawer and most tools are in place, but text-selection highlights and the break/open-note extras remain open. #25–#31 are no longer open gaps.
+1 in the fifteenth, 1 in the sixteenth, 1 in the seventeenth, 4 in the eighteenth, 1 in the nineteenth, 1 in the twentieth, 1 in the twenty-first, 3 in the twenty-second, 2 in the twenty-third, 1 in the twenty-fourth, 2 in the twenty-fifth, 3 in the twenty-sixth, 2 in the twenty-seventh) and **46 open gaps** — all marked *later*, none *next*. The graph row was split: C46 closes batch 4a, C47 closes batch 4b, C48 closes batch 4c, C49–C51 close geometry, 3D and vector fields, C52–C53 close AP score and AP resources, C54 closes the Practice mini-reference, C55 closes fullscreen, C56 closes the physical keyboard map, C57 closes the preflight half of import trust, C58 closes local multi-note Quick add, C59 closes the broken-note scan, C60 closes expression equivalence and C61 closes the eight pick modes. C57 does not close #55, which stays Partial for the missing-source-file audit, so **60 gaps are fully closed**. Of the 46 open rows, **39 are P1 and 7 are P2**. #4 stays Partial: its drawer and most tools are in place, but text-selection highlights and the break/open-note extras remain open. #25–#31 are no longer open gaps.
 
 At the start of the first batch the app was a visual scaffold: `TodayScreen`, `PracticeScreen` and
 `DashboardScreen` rendered hardcoded strings, the Room schema was never instantiated, and there was
@@ -111,6 +111,8 @@ screen polish.
 | C57 | Import preflight before any write. Every supported source (folder, files, one pasted note, samples, a starter pack or a Quick add paste) is read and checked before the repository is called. The report uses the plugin's `cacheIssues` wording (`No question ID`, `No answer`, `No answer choices`), reports duplicate ids, a declared `choices` count that does not match the bullets, an empty/non-question source, malformed JSON and JSON-as-a-source. A failed source returns no entries to write; a clean source waits for the Import button. **Boundary:** this is the note-source preflight, not the plugin's PDF/document readability gate, which belongs to the unported document import (#52); there is no OCR or page/character check here. | `importer/ImportPreflight.kt`, `ui/TrackerViewModel.kt`, `ui/screens/ImportScreen.kt` | `importer.js:cacheIssues`, `import-preflight.js`, `quick-add.js` | `ImportPreflightTest` (9) |
 | C58 | Local multi-note Quick add. A paste of several `Q:` blocks is parsed by the existing plugin port, with its exact messages for too few choices, an unknown key and a missing answer. Each block becomes its own ordinary question note named from the question text, and a repeated title is numbered (` 2`, ` 3`) instead of producing a duplicate id. Any block with an error blocks the whole paste, so the batch is all-or-nothing. AI-generated questions, split-marker conversion from AI replies and deduplication against generated drafts are not part of this local path. | `importer/QuickAdd.kt` `parse`/`entries`, `importer/ImportPreflight.kt`, `ui/screens/ImportScreen.kt` | `quick-add.js:1-286`, `plugin.js:7911-7970` | `ImportPreflightTest.multi-block`, `ImportPreflightTest.quick add reports…`, `QuickAddTest` (8) |
 | C59 | Broken-note scan over the app's stored question rows, the Android equivalent of scanning the question folder. It groups rows that look like questions into passing and broken, and reports `No question ID`, `No answer` and `No answer choices`; matching questions use their Pairs section and are not marked unanswered. Paths and problems are listed, with a count and the plugin's empty wording. The scan only reads; there is no repair, rewrite or delete action. **Boundary:** the app stores parsed rows, not source note text, so figure/image checks and an empty Answer section are not visible; the scan checks the same property-level defects as the plugin's `cacheIssues`. | `domain/ImportHealth.kt`, `ui/TrackerViewModel.kt` `scanBrokenNotes`, `ui/screens/ImportScreen.kt` | `empty-state.js:scanQuestionNotes`, `importer.js:cacheIssues` | `ImportHealthTest` (5) |
+| C60 | Algebraic expression equivalence for written answers, a direct port of `polynomial.js`. It normalises superscripts to `^`, minus/dash variants, multiplication signs and `÷`, `**` to `^`, removes `$`, `\left` and `\right`, then tokenises one variable `x`, numbers (including scientific notation), parentheses, `+ - * / ^` and implicit multiplication. It expands to coefficients by exponent and compares them within the plugin's relative `1e-9` epsilon. Both sides must contain `x` and the expanded degree must be at least one, so `x^0`, `x-x` and constants never count as an x answer. Division is allowed only by a polynomial that is exactly a non-zero constant, which permits `x/2` and `x/(1)` but refuses `1/x`, `x/x`, `x/(x-x)` and `x/0`. Powers must be a constant whole number from 0 to 12; negative, fractional, variable and larger exponents are refused, as are unsupported characters/functions, missing or extra parentheses, malformed numbers, degree above 12 and more than 200 terms. Any refusal returns false, never a guess or a sample. Accepted grading keeps the plugin's wording: `Equivalent to <stored>: <raw>` and `The expression expands to the same polynomial.` A wrong or undecidable expression falls through to the existing numeric/text refusal, so it cannot pass silently. | `domain/ExpressionEquivalence.kt`, `domain/NumericGrading.kt` | `polynomial.js:1-258`, `numeric-grading.js:562-568` | `ExpressionEquivalenceTest` (19) |
+| C61 | All eight plugin pick modes, in the plugin's menu order and with its exact predicates and weights: `smart` (any studyable item, weighted due 5 / unseen 4 / missed 3 / otherwise 1, flagged ×2), `adaptive`, `due`, `unseen`, `missed` (last result incorrect), `cram` (returns the planner's first item), `flagged` and `random` (weight 1). A queue repeats `pickQuestion` over the shrinking pool, avoids the recent paths, then the last recent path, then stops avoiding them, so a planned session holds every eligible question once. Adaptive is the separate `mastery-picker.js` selector: course-scoped skill/unit/topic/subtopic/test/exam/course/section/tag facets plus source-note/difficulty/question-type context, a course-scoped shrinkage prior, weakness priority with evidence, pace, skips and unseen bonus, a 75%-with-five-attempts release for a missed item, a similar different question first, a same-area second pass, an any-eligible fallback and an exhausted least-recently-attempted last resort. `ADAPTIVE` uses that selector, not just difficulty weighting. The app keeps `WEAK` as its own weakest-skill shortcut, outside the plugin picker, and parses old `MIXED`/`NEW` preset and session strings to `SMART`/`UNSEEN`. The daily due cap still applies to due and smart pools as the app's C17 rule; plugin modes themselves do not change grading, so every mode uses the same answer rules. | `domain/QuestionQueue.kt`, `domain/MasteryPicker.kt`, `domain/Filters.kt`, `ui/screens/FilterScreen.kt`, `ui/screens/ExamScreen.kt`, `ui/SessionViewModel.kt` | `constants.js:45-54`, `filters.js:32-40,219-275`, `mastery-picker.js:1-448`, `quick-practice.js:11-23` | `PickModesTest` (23) |
 
 Export writes question rows only: the app has no card model yet, so there are no `card` rows and
 the `deck` column is always empty. Source label and link are parsed at import from
@@ -183,8 +185,8 @@ the screens that block daily use, then the large optional modules, then polish.
 
 | # | Sev | Surface | Gap | Android now | Evidence | Plan |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | P1 | Grading | Algebraic expression equivalence for written answers | Missing | `numeric-grading.js:equivalentExpression`, `polynomial.js` | later |
-| 2 | P1 | Practice | Adaptive, random, unseen and missed-last-time pick modes | Partial — due/new/mixed/weak/flagged exposed | `filters.js:32` `MODE_PRED` | later |
+| 1 | P1 | Grading | Algebraic expression equivalence for written answers | Closed by C60 — exact one-variable polynomial expansion, with every unsupported case refused | `numeric-grading.js:equivalentExpression`, `polynomial.js` | done |
+| 2 | P1 | Practice | Adaptive, random, unseen and missed-last-time pick modes | Closed by C61 — all eight plugin modes, including the full adaptive mastery selector | `filters.js:32` `MODE_PRED` | done |
 | 3 | P1 | Practice | Whole-note review and study-card skins (flip / choice / Learn / Test / Match) | Missing | `review-session.js`, `study-skin.js` | later |
 | 4 | P1 | Practice | Testing tools drawer: the plugin's twelve tools, help, shortcuts, contrast, line reader, zoom, expand passage, open note and break | Partial — drawer and help panel hold all twelve plugin tools in order; timer, eliminator, line reader, calculator, reference sheet, flag, question menu, zoom, contrast, expand and directions work. **Highlights & notes** states the live-selection boundary instead of faking it; the unscheduled-break action (more menu, not drawer) and open-note (vault) remain open. The question menu lists the whole session queue, including unvisited items, where the plugin lists only visited paths outside Quick Practice. **Not verified here:** line-reader gesture, zoom/contrast layout and the header's icon fit need a device | `practice-tools.js` (33 exports) | later |
 | 5 | P1 | Practice | Fullscreen / distraction-free practice | Closed by C55 | `practice-fullscreen.js` | done |
@@ -319,9 +321,11 @@ plugin's rendering; only its chrome needs parity.
 
 ## Verification
 
-- `gradle :app:testDebugUnitTest` — **357 tests, 0 failures** across forty-one classes: parser,
-  grading (including the seeded shuffle against the plugin's own JS output), scheduler (including
-  skip), queue/stats (including the daily cap and history-based heatmap), import, settings rules,
+- `gradle :app:testDebugUnitTest` — **399 tests, 0 failures** across forty-three classes: parser,
+  grading (including the seeded shuffle against the plugin's own JS output and the polynomial
+  expression suite with every refusal case), scheduler (including skip), queue/stats (including the
+  daily cap and history-based heatmap, the eight pick modes and the adaptive mastery selector),
+  import, settings rules,
   quick-practice sessions, result detail, study statuses, miss reasons, export, filters, the timed
   test and its results, the review sidebar model and actions, the review calendar forecast and grid,
   the first-run guide's visibility, state and example, the Insights progress and error-log model, the
@@ -337,10 +341,11 @@ plugin's rendering; only its chrome needs parity.
   the Practice SAT sheet's groups, exact formulas and no-question guard, and the Practice tools
   catalogue, shortcut map, zoom/timer rules, fullscreen predicate and Space/Enter/Escape map.
 - `gradle :app:assembleDebug` — **BUILD SUCCESSFUL**, `app/build/outputs/apk/debug/app-debug.apk`
-  (version 0.26.0, 18.3 MB).
-  The Room schema stays at v18: batch 9 adds no tables, columns or stored data, so there is **no new
-  migration** in 0.26.0. Migration 17→18 still creates `reference_studio_state`; migrations 1→2
-  through 16→17 are unchanged.
+  (version 0.27.0, 17.8 MB).
+  The Room schema moves to v19: 18→19 adds six `TEXT NOT NULL DEFAULT ''` columns on `questions`
+  for the adaptive facets (`topic`, `subtopic`, `exam`, `tagsJson`, `declaredType`, `sourceNote`).
+  This is a real additive migration, not a destructive fallback; existing tracking is preserved.
+  Migration 17→18 still creates `reference_studio_state`; migrations 1→2 through 16→17 are unchanged.
 - `python3 tools/verify.py` — **ALL PASS** (file set, Kotlin brace/package sanity, Obsidian
   frontmatter/answer/stimulus mirror, SRS mirror, preview tokens, preview HTTP 200).
 - Not verified: no emulator was started in this VM, so the APK has not been launched; the drawer's
@@ -354,11 +359,11 @@ plugin's rendering; only its chrome needs parity.
 ## Recommended order after Reference
 
 Reference is complete. Batch 8 closes fullscreen (#5) and the physical keyboard (#6); batch 9 closes
-local multi-note Quick add (#54) and the broken-note scan (#8). #4 and #55 remain Partial, so **41 P1
-rows are open**: #4, #55 and 39 scheduled below. Size means engineering size, not user
-value.
+local multi-note Quick add (#54) and the broken-note scan (#8); batch 27 closes expression
+equivalence (#1) and the eight pick modes (#2). #4 and #55 remain Partial, so **39 P1 rows are
+open**: #4, #55 and 37 scheduled below. Size means engineering size, not user value.
 
-**Cheap, roughly one focused pass:** #17, #55's missing-source half, #1, #2, #18, #9,
+**Cheap, roughly one focused pass:** #17, #55's missing-source half, #18, #9,
 #14 and #44. **Largest surfaces:** #32, #34, #33, #35/#36, the eight card rows, the Agent rows,
 #51, #52/#53, #56, #3, #7 and the course/exam cards (#11, #13, #15, #16).
 
@@ -373,8 +378,8 @@ There is no attempt to start any of these in this batch.
 | 4 | #55 Import-health source audit | S | Preflight before a write is closed (C57). What remains is the plugin's missing-source-file check, which needs a retained vault path; Android deliberately does not keep the picked folder. |
 | 5 | #54 Multi-note quick add | — | Closed in C58 for local paste blocks; AI generation stays out. |
 | 6 | #8 Broken-note and readiness scan | — | Closed in C59 over stored question rows. |
-| 7 | #1 Algebraic expression equivalence | M | One isolated grading rule with a small blast radius and direct plugin tests. |
-| 8 | #2 Random, unseen, missed and adaptive pick modes | S | Adds modes to the existing queue selector without new storage. |
+| 7 | #1 Algebraic expression equivalence | — | Closed in C60. |
+| 8 | #2 Random, unseen, missed and adaptive pick modes | — | Closed in C61. |
 | 9 | #17 Attendance prompt | S | A read-only Today card, small and independent. |
 | 10 | #18 Study reminder and OS notification | M | Small card plus an Android notification channel and permission flow. |
 | 11 | #9 Module presets and toggles | M | A settings registry is low-risk groundwork for every later module decision. |

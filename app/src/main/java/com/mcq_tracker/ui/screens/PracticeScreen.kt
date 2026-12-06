@@ -207,7 +207,7 @@ private fun StartPanel(
 
         Text("Or a fixed set", style = MaterialTheme.typography.labelLarge)
         OutlinedButton(
-            onClick = { onStart(SessionMode.MIXED, 10, null, null) },
+            onClick = { onStart(SessionMode.SMART, 10, null, null) },
             modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
         ) { Text("10 mixed questions") }
         OutlinedButton(
@@ -215,7 +215,7 @@ private fun StartPanel(
             modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
         ) { Text("Due review") }
         OutlinedButton(
-            onClick = { onStart(SessionMode.NEW, 10, null, null) },
+            onClick = { onStart(SessionMode.UNSEEN, 10, null, null) },
             modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
         ) { Text("New questions") }
         OutlinedButton(
@@ -243,7 +243,7 @@ private fun EmptyPanel(
             color = MaterialTheme.colorScheme.outline
         )
         Button(
-            onClick = { onStart(SessionMode.MIXED, 10, null, null) },
+            onClick = { onStart(SessionMode.SMART, 10, null, null) },
             modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
         ) { Text("Practise anyway") }
         OutlinedButton(
@@ -285,7 +285,7 @@ private fun SummaryPanel(
             modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
         ) { Text("Done") }
         OutlinedButton(
-            onClick = { onExit(); onStart(SessionMode.MIXED, 10, null, null) },
+            onClick = { onExit(); onStart(SessionMode.SMART, 10, null, null) },
             modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
         ) { Text("Start another session") }
     }

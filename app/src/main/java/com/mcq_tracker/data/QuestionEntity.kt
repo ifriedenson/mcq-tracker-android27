@@ -26,8 +26,13 @@ data class QuestionEntity(
     val domain: String = "",
     val skill: String = "",
     val unit: String = "",
+    val topic: String = "", // adaptive mastery facet
+    val subtopic: String = "", // adaptive mastery facet
+    val exam: String = "", // adaptive mastery facet
+    val tagsJson: String = "", // packed tag list, an adaptive mastery facet
     val difficulty: String = "",
     val questionType: String = "mcq", // mcq|multi|tf|spr|match|self
+    val declaredType: String = "", // the note's question_type before inference
     val stimulusId: String? = null,
     val stimulus: String = "",
     val stem: String = "",
@@ -70,6 +75,7 @@ data class QuestionEntity(
     val firstAttempted: String? = null,
     val path: String = "", // the note's path at import time, for export
     val sourcePath: String = "", // source_note/source_pdf/... grouped by the Concepts tab
+    val sourceNote: String = "", // the note's source_note, an adaptive mastery facet
     val sourceLabel: String = "", // provenance label used by the results CSV
     val sourceLink: String = "", // explicit source_link or the generated Obsidian link
     val updatedAt: Long = 0L, // sync-ready clock
@@ -83,6 +89,11 @@ data class QuestionEntity(
     val pairs: List<Pair<String, String>>
         get() = Codec.unpack(pairsJson).mapNotNull { row ->
             if (row.size >= 2) row[0] to row[1] else null
+        }
+
+    val tags: List<String>
+        get() = Codec.unpack(tagsJson).mapNotNull { row ->
+            row.firstOrNull()?.takeIf { it.isNotBlank() }
         }
 
     val isAttempted: Boolean get() = attempts > 0

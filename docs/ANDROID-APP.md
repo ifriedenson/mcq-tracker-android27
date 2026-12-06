@@ -4,7 +4,7 @@ A local-first Android port of the [mcq-tracker Obsidian plugin](https://github.c
 Questions are Markdown notes in the plugin's format; the app reads them, practises them with the
 plugin's grading and spaced-review rules, and keeps every attempt in a local database.
 
-**Version:** 0.26.0 (versionCode 26).
+**Version:** 0.27.0 (versionCode 27).
 
 **Parity status:** see [`docs/parity-gaps.md`](parity-gaps.md). The core loop (parse → grade →
 schedule → import) and the practice settings are equivalent and tested; the plugin's larger modules
@@ -28,6 +28,9 @@ are inventoried there surface by surface, worst-first.
   contrast, expand and directions work, while Highlights & notes states its text-selection boundary.
   While a question or result is active the bottom navigation is hidden, and a physical keyboard
   follows the plugin's Space/Enter/Escape and F1/Ctrl maps, with the shortcut table in Help.
+  Written answers accept an equivalent one-variable polynomial, using the plugin's exact expansion
+  rules; division by `x`, negative or fractional powers, functions, malformed input and expressions
+  above degree 12 are refused instead of guessed.
 - **Quick Practice** by time (2/5/10 minutes) or count (5/10/20), starting from the due pool when
   anything is due and from everything available otherwise, with matching options shuffled stably.
 - **Settings** for the review ladder, three confidence labels, the due-queue daily cap and the
@@ -47,7 +50,10 @@ are inventoried there surface by surface, worst-first.
 - **Practice filters** from Today or the Practice setup: typed values per field (OR inside a field,
   AND across fields), several OR'd sets, folder chains that include subfolders, per-value counts,
   the `N match · N due · N new · N in this mode` line, and named presets with Save/Update/Delete.
-  Starting a filtered session leaves hidden, known and suspended questions out.
+  The picker offers the plugin's eight modes: Smart mix (weighted), Adaptive mastery, Due for review,
+  Never attempted, Missed last time, Cram, Flagged and Pure random. Adaptive mastery uses the
+  plugin's course-scoped facet ranking, similarity and 75%-with-five-attempts release. Starting a
+  filtered session leaves hidden, known and suspended questions out.
 - **Reference graph**: explicit, implicit, inequality, polar, parametric, point, point-list, slider
   and complex rows with the plugin's expression grammar and bounded sampling; drag to pan, pinch or
   use buttons to zoom, toggle the minor grid, tick labels, pi ticks and degrees, and fit or reset the
@@ -135,9 +141,9 @@ mirrors, preview tokens).
 
 ## Verified on this VM (2026-12-06)
 
-- `gradle :app:testDebugUnitTest` → 357 tests, 0 failures (41 classes).
+- `gradle :app:testDebugUnitTest` → 399 tests, 0 failures (43 classes).
 - `gradle :app:assembleDebug` → BUILD SUCCESSFUL, `app/build/outputs/apk/debug/app-debug.apk`
-  (version 0.26.0, 18.3 MB).
+  (version 0.27.0, 17.8 MB).
 - `python3 tools/verify.py` → ALL PASS.
 - **Not verified:** no emulator was started here, so the APK has not been launched and the Compose
   screens have not been inspected on a device.
@@ -149,16 +155,18 @@ Build memory: 4 GB VM, no swap. `gradle.properties` caps Gradle at 1280 MB, the 
 
 - `parser/` — YAML frontmatter subset, section/choice/pair extraction, the plugin's answer-key
   readers and mode inference (pure Kotlin).
-- `domain/` — grading (`NumericGrading`, `AnswerTypes`, `Matching`), `Scheduler`, `QuestionQueue`,
-  `StudyStatus`, `MissReasons`, `Stats`, history encoding. Pure and unit-tested.
+- `domain/` — grading (`NumericGrading`, `ExpressionEquivalence`, `AnswerTypes`, `Matching`),
+  `Scheduler`, `QuestionQueue`, `MasteryPicker`, `StudyStatus`, `MissReasons`, `Stats`, history
+  encoding. Pure and unit-tested.
 - `data/` — Room `questions`, `attempts`, `filter_presets`, `test_blueprints`, `note_reviews` and
   `welcome_state`, `pomodoro_state`, `whats_new_state`, `daily_quiz_state`, `study_sessions`,
-  `focus_session`, `reference_graph_state` and `reference_studio_state` (schema v18, with migrations through 17→18; 8→9 indexes
+  `focus_session`, `reference_graph_state` and `reference_studio_state` (schema v19, with migrations through 18→19; 8→9 indexes
   the note due date, 9→10 adds the first-run state, 10→11 adds date attempted, 11→12 adds the saved
   Pomodoro clock, 12→13 adds the seen release version, 13→14 keeps the raw source note path, 14→15
   adds the daily quiz ledger, 15→16 adds the study log and the one active focus session, 16→17
-  adds the one Reference graph's folders, image calibration and bounded history, and 17→18 adds the
-  geometry, 3D and vector-field workspaces; 0.23.0 through 0.26.0 add no schema change or migration), `McqRepository`,
+  adds the one Reference graph's folders, image calibration and bounded history, 17→18 adds the
+  geometry, 3D and vector-field workspaces, and 18→19 adds the six adaptive-facet columns to
+  `questions`; 0.23.0 through 0.26.0 add no schema change, while 0.27.0 adds this migration), `McqRepository`,
   `SettingsStore`, `FilterStore`, `ExamStore`, `ReviewStore`, `CalendarStore`, `PomodoroStore`,
   `ReferenceGraphStore`, `ReferenceStudioStore`
   (import preserves tracking; submit writes the attempt and the new schedule; skip logs without

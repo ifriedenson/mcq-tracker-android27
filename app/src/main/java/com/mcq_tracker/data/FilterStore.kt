@@ -16,8 +16,8 @@ class FilterStore(context: Context) {
     fun sets(): List<FilterSet> = Filters.decodeSets(prefs.getString(KEY_SETS, null))
 
     fun mode(): SessionMode =
-        runCatching { SessionMode.valueOf(prefs.getString(KEY_MODE, SessionMode.MIXED.name).orEmpty()) }
-            .getOrDefault(SessionMode.MIXED)
+        runCatching { SessionMode.parseOr(prefs.getString(KEY_MODE, SessionMode.SMART.name).orEmpty()) }
+            .getOrDefault(SessionMode.SMART)
 
     fun activePreset(): String = prefs.getString(KEY_ACTIVE, "").orEmpty()
 
