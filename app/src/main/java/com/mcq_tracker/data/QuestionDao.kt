@@ -68,6 +68,12 @@ interface QuestionDao {
     @Query("SELECT * FROM note_reviews WHERE path = :path LIMIT 1")
     suspend fun noteReviewByPath(path: String): NoteReviewEntity?
 
+    @Query("SELECT * FROM welcome_state WHERE id = 1 LIMIT 1")
+    fun observeWelcomeState(): Flow<WelcomeStateEntity?>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertWelcomeState(state: WelcomeStateEntity)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertNoteReview(note: NoteReviewEntity)
 

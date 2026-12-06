@@ -13,6 +13,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -28,6 +29,7 @@ import com.mcq_tracker.domain.SessionMode
 import com.mcq_tracker.ui.ExamViewModel
 import com.mcq_tracker.ui.ReviewCalendarViewModel
 import com.mcq_tracker.ui.ReviewViewModel
+import com.mcq_tracker.ui.WelcomeViewModel
 import com.mcq_tracker.ui.FilterViewModel
 import com.mcq_tracker.ui.SessionViewModel
 import com.mcq_tracker.ui.TrackerViewModel
@@ -35,6 +37,7 @@ import com.mcq_tracker.ui.screens.DashboardScreen
 import com.mcq_tracker.ui.screens.ExamScreen
 import com.mcq_tracker.ui.screens.ReviewCalendarScreen
 import com.mcq_tracker.ui.screens.ReviewScreen
+import com.mcq_tracker.ui.screens.WelcomeScreen
 import com.mcq_tracker.ui.screens.ExportScreen
 import com.mcq_tracker.ui.screens.FilterScreen
 import com.mcq_tracker.ui.screens.HiddenItemsScreen
@@ -74,12 +77,16 @@ class MainActivity : ComponentActivity() {
                 val calendarFactory = viewModelFactory {
                     initializer { ReviewCalendarViewModel(repo, calendarStore) }
                 }
+                val welcomeFactory = viewModelFactory {
+                    initializer { WelcomeViewModel(repo) }
+                }
                 val tracker: TrackerViewModel = viewModel(factory = trackerFactory)
                 val session: SessionViewModel = viewModel(factory = sessionFactory)
                 val filterPicker: FilterViewModel = viewModel(factory = filterFactory)
                 val exam: ExamViewModel = viewModel(factory = examFactory)
                 val review: ReviewViewModel = viewModel(factory = reviewFactory)
                 val calendar: ReviewCalendarViewModel = viewModel(factory = calendarFactory)
+                val welcome: WelcomeViewModel = viewModel(factory = welcomeFactory)
                 val trackerState by tracker.state.collectAsState()
                 val imports by tracker.imports.collectAsState()
                 val sessionState by session.state.collectAsState()
@@ -87,6 +94,7 @@ class MainActivity : ComponentActivity() {
                 val examState by exam.state.collectAsState()
                 val reviewState by review.state.collectAsState()
                 val calendarState by calendar.state.collectAsState()
+                val welcomeState by welcome.state.collectAsState()
                 val settings by settingsStore.settings.collectAsState()
 
                 val nav = rememberNavController()
@@ -99,28 +107,66 @@ class MainActivity : ComponentActivity() {
                     nav.navigate("practice") { launchSingleTop = true }
                 }
 
+                LaunchedEffect(welcomeState.loading, welcomeState.state.seen, welcomeState.hasQuestions) {
+                    if (welcomeState.show && nav.currentDestination?.route != "welcome") {
+                        nav.navigate("welcome") { launchSingleTop = true }
+                    }
+                }
+
                 Scaffold(
                     bottomBar = {
-                        NavigationBar {
-                            val backstack by nav.currentBackStackEntryAsState()
-                            val route = backstack?.destination?.route
-                            val items = listOf(
-                                Triple("today", "Today", Icons.Outlined.Today),
-                                Triple("practice", "Practice", Icons.Outlined.School),
-                                Triple("dashboard", "Stats", Icons.Outlined.BarChart)
-                            )
-                            items.forEach { (target, label, icon) ->
-                                NavigationBarItem(
-                                    selected = route == target,
-                                    onClick = { nav.navigate(target) { launchSingleTop = true } },
-                                    label = { Text(label) },
-                                    icon = { Icon(icon, contentDescription = label) }
+                        val backstack by nav.currentBackStackEntryAsState()
+                        val route = backstack?.destination?.route
+                        if (route != "welcome") {
+                            NavigationBar {
+                                val items = listOf(
+                                    Triple("today", "Today", Icons.Outlined.Today),
+                                    Triple("practice", "Practice", Icons.Outlined.School),
+                                    Triple("dashboard", "Stats", Icons.Outlined.BarChart)
                                 )
+                                items.forEach { (target, label, icon) ->
+                                    NavigationBarItem(
+                                        selected = route == target,
+                                        onClick = { nav.navigate(target) { launchSingleTop = true } },
+                                        label = { Text(label) },
+                                        icon = { Icon(icon, contentDescription = label) }
+                                    )
+                                }
                             }
                         }
                     }
                 ) { pad ->
                     NavHost(nav, startDestination = "today", modifier = Modifier.padding(pad)) {
+                        composable("welcome") {
+                            WelcomeScreen(
+                                state = welcomeState,
+                                onTryExample = welcome::tryExample,
+                                onMarkAnswer = welcome::markAnswer,
+                                onMarkReview = welcome::markReview,
+                                onOpenPractice = {
+                                    val id = welcomeState.exampleId
+                                    welcome.finish()
+                                    if (id != null) {
+                                        session.startQuestion(id)
+                                        nav.navigate("practice") {
+                                            popUpTo("welcome") { inclusive = true }
+                                        }
+                                    }
+                                },
+                                onOpenToday = {
+                                    welcome.finish()
+                                    nav.navigate("today") {
+                                        popUpTo("welcome") { inclusive = true }
+                                    }
+                                },
+                                onFinish = {
+                                    welcome.finish()
+                                    nav.navigate("today") {
+                                        popUpTo("welcome") { inclusive = true }
+                                    }
+                                }
+                            )
+                        }
                         composable("today") {
                             TodayScreen(
                                 state = trackerState,

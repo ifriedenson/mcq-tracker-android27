@@ -3,8 +3,10 @@ package com.mcq_tracker.data
 import com.mcq_tracker.domain.MissReasons
 import com.mcq_tracker.domain.Scheduler
 import com.mcq_tracker.domain.StudyStatus
+import com.mcq_tracker.domain.Welcome
 import com.mcq_tracker.importer.NoteImporter
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -33,6 +35,26 @@ class McqRepository(private val dao: QuestionDao) {
     suspend fun byId(id: String): QuestionEntity? = dao.byId(id)
 
     fun observeNoteReviews(): Flow<List<NoteReviewEntity>> = dao.observeNoteReviews()
+
+    fun observeWelcome(): Flow<Welcome.State> = dao.observeWelcomeState().map { row ->
+        Welcome.normalize(row?.seenVersion, row?.dismissed == true, row?.completed?.split(",") ?: emptyList())
+    }
+
+    suspend fun saveWelcome(state: Welcome.State) = dao.upsertWelcomeState(
+        WelcomeStateEntity(
+            seenVersion = state.seenVersion,
+            dismissed = state.dismissed,
+            completed = state.completed.joinToString(",")
+        )
+    )
+
+    /** The plugin creates one ordinary example note; the app keeps one row and reuses it. */
+    suspend fun ensureWelcomeExample(): QuestionEntity {
+        dao.byId(Welcome.EXAMPLE_ID)?.let { return it }
+        val example = Welcome.exampleQuestion().copy(updatedAt = System.currentTimeMillis())
+        dao.upsert(example)
+        return example
+    }
 
     suspend fun noteReviewByPath(path: String): NoteReviewEntity? = dao.noteReviewByPath(path)
 

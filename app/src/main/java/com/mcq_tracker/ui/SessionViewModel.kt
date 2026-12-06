@@ -136,6 +136,16 @@ class SessionViewModel(
         }
     }
 
+    /** The welcome guide's example: one known question, opened in practice. */
+    fun startQuestion(id: String) {
+        ticker?.cancel()
+        viewModelScope.launch {
+            val settings = settingsStore.settings.value
+            val question = repo.byId(id) ?: return@launch
+            begin(listOf(question), SessionMode.MIXED, "Example question", 1, null, null, settings)
+        }
+    }
+
     fun start(mode: SessionMode, limit: Int, minutes: Int? = null, skill: String? = null) {
         ticker?.cancel()
         viewModelScope.launch {

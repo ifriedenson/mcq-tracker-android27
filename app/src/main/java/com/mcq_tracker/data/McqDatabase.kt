@@ -6,8 +6,15 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [QuestionEntity::class, AttemptEntity::class, FilterPresetEntity::class, TestBlueprintEntity::class, NoteReviewEntity::class],
-    version = 9,
+    entities = [
+        QuestionEntity::class,
+        AttemptEntity::class,
+        FilterPresetEntity::class,
+        TestBlueprintEntity::class,
+        NoteReviewEntity::class,
+        WelcomeStateEntity::class
+    ],
+    version = 10,
     exportSchema = false
 )
 abstract class McqDatabase : RoomDatabase() {
@@ -75,6 +82,19 @@ abstract class McqDatabase : RoomDatabase() {
         val MIGRATION_6_7 = object : Migration(6, 7) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE test_blueprints ADD COLUMN passScore INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        /** Adds the first-run guide's once-per-install state. */
+        val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `welcome_state` (" +
+                        "`id` INTEGER NOT NULL PRIMARY KEY, " +
+                        "`seenVersion` TEXT NOT NULL, " +
+                        "`dismissed` INTEGER NOT NULL, " +
+                        "`completed` TEXT NOT NULL)"
+                )
             }
         }
 
