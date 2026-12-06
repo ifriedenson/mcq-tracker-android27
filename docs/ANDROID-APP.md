@@ -4,7 +4,7 @@ A local-first Android port of the [mcq-tracker Obsidian plugin](https://github.c
 Questions are Markdown notes in the plugin's format; the app reads them, practises them with the
 plugin's grading and spaced-review rules, and keeps every attempt in a local database.
 
-**Version:** 0.35.0 (versionCode 35).
+**Version:** 0.36.0 (versionCode 36).
 
 **Parity status:** see [`docs/parity-gaps.md`](parity-gaps.md). The core loop (parse → grade →
 schedule → import) and the practice settings are equivalent and tested; the plugin's larger modules
@@ -91,6 +91,21 @@ are inventoried there surface by surface, worst-first.
   not vault notes, so source-note opening, Markdown/embed rendering, image-occlusion drawing, the
   18 import/8 export formats, AnkiConnect/CouchDB sync, plain-Markdown/SFC fenced notes and AI
   generation remain stated gaps.
+- **Study agent**, reached from Dashboard: the plugin's Tutor and Agent modes, four roles and seven
+  tutor commands with their exact prompt text. The panel keeps local sessions and transcripts,
+  renders the plugin's empty/error states, and has opt-in switches for a local question/card note,
+  a selected passage, @ mentions, memory and skill notes. A four-characters-per-token gauge warns at
+  80% and refuses over 12,000 tokens. Search ranks passages over imported questions and cards with
+  the plugin's limits and cites `[[path#Lnn]]`; because Android has no vault those paths are local
+  `Questions/…md`/`Cards/…md` records, not openable notes. Agent mode parses only
+  `create_question`, `create_card` and `update_section` proposals, shows them for review, and writes
+  a question or card only after Apply; a bounded journal can undo a created item. Branches, local
+  compaction, Markdown transcript preview, memory with secret redaction, projects, skill notes and
+  PDF bounds are ported. **Boundaries:** no model provider, API key or OpenCode server is invented;
+  Send shows the exact missing-provider message until a real provider is added, so chat cannot
+  reply. `update_section` needs a vault Markdown note, citations are local rather than vault links,
+  and PDF page extraction and vault skill-folder reading are absent. Those are why #46–#50 stay
+  Partial in `docs/parity-gaps.md`.
 - **Practice** with all six question types (MCQ, select-all, True/False, written/numeric, matching,
   self-graded), the answer-and-confidence gate, skip, cross-out with undo, the per-choice result
   review (your answer / correct answer, both select-all sets, matching rows, time vs target),
@@ -214,9 +229,9 @@ mirrors, preview tokens).
 
 ## Verified on this VM (2026-12-06)
 
-- `gradle :app:testDebugUnitTest` → 500 tests, 0 failures (55 classes).
+- `gradle :app:testDebugUnitTest` → 525 tests, 0 failures (57 classes).
 - `gradle :app:assembleDebug` → BUILD SUCCESSFUL, `app/build/outputs/apk/debug/app-debug.apk`
-  (version 0.35.0, 19,696,728 bytes / 19.7 MB).
+  (version 0.36.0, 19,590,462 bytes / 19.6 MB).
 - `python3 tools/verify.py` → ALL PASS.
 - **Not verified:** no emulator was started here, so the APK has not been launched and the Compose
   screens have not been inspected on a device. Notification permission, channel delivery, Doze and
@@ -230,7 +245,11 @@ mirrors, preview tokens).
   but layout, keyboard/IME behaviour and rotation were not run. The new Flashcards library, editor,
   review and settings screens were not rendered on a device either; their scheduling, grading,
   codec and ViewModel actions are unit-tested, but layout, long forms, chips, the four grade
-  buttons and rotation were not run. The new
+  buttons and rotation were not run. The new Study agent screen was not rendered on a device: its
+  role/command chip rows, long transcript, context picker, proposal cards and settings forms need an
+  emulator pass. Its prompt construction, context bounds, retrieval, parsing, review/journal actions
+  and ViewModel send/refusal paths are unit-tested with a fake provider; the shipped app has no
+  provider, so no real send was attempted. The new
   Study Tools and Study statistics screens were not rendered either: their tab row, long forms,
   heatmap cells, day-detail expansion, goal progress actions and Cornell copy button need an
   emulator pass. Draft and tab restoration is proven by a `SavedStateHandle` unit test, but no live
@@ -249,13 +268,14 @@ Build memory: 4 GB VM, no swap. `gradle.properties` caps Gradle at 1280 MB, the 
 - `data/` — Room `questions`, `attempts`, `filter_presets`, `test_blueprints`, `note_reviews` and
   `welcome_state`, `pomodoro_state`, `whats_new_state`, `daily_quiz_state`, `study_sessions`,
   `focus_session`, `reference_graph_state`, `reference_studio_state`, `study_workspace_state`,
-  `assignments`, `assignment_settings`, `flashcards` and `flashcard_settings`
-  (schema v22, with migrations through 21→22; 0.32.0 adds grades, lectures, time blocks and task
+  `assignments`, `assignment_settings`, `flashcards`, `flashcard_settings`, `agent_sessions` and
+  `agent_state` (schema v23, with migrations through 22→23; 0.32.0 adds grades, lectures, time blocks and task
   time/repeat inside the existing JSON row and needs no new migration, just as 0.31.0 added Study
   Flow and Annotations; 0.33.0 adds goals, Cornell notes and the extra lecture fields to the same
   JSON row, so it also needs no Room migration; 0.34.0 adds the `assignments` and
-  `assignment_settings` tables in the real 20→21 migration, and 0.35.0 adds `flashcards` and
-  `flashcard_settings` in the real 21→22 migration;
+  `assignment_settings` tables in the real 20→21 migration, 0.35.0 adds `flashcards` and
+  `flashcard_settings` in the real 21→22 migration, and 0.36.0 adds `agent_sessions` and
+  `agent_state` in the real 22→23 migration;
   8→9 indexes
   the note due date, 9→10 adds the first-run state, 10→11 adds date attempted, 11→12 adds the saved
   Pomodoro clock, 12→13 adds the seen release version, 13→14 keeps the raw source note path, 14→15
@@ -268,7 +288,7 @@ Build memory: 4 GB VM, no swap. `gradle.properties` caps Gradle at 1280 MB, the 
   tables, `McqRepository`,
   `SettingsStore`, `FilterStore`, `ExamStore`, `ReviewStore`, `CalendarStore`, `PomodoroStore`,
   `ReferenceGraphStore`, `ReferenceStudioStore`, `StudyWorkspaceStore`, `AssignmentsStore`,
-  `FlashcardsStore`
+  `FlashcardsStore`, `AgentStore`
   (import preserves tracking; submit writes the attempt and the new schedule; skip logs without
   counting an attempt), `SettingsStore`/`SessionStore`, `AppContainer`.
 - `domain/StudyWorkspace.kt` and `ui/screens/StudyScreen.kt` — the eleven local workspace tabs:

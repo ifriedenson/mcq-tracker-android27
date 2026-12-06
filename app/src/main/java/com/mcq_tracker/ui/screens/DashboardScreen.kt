@@ -43,7 +43,8 @@ fun DashboardScreen(
     onExport: () -> Unit,
     onInsights: () -> Unit,
     onAssignments: () -> Unit,
-    onFlashcards: () -> Unit
+    onFlashcards: () -> Unit,
+    onAgent: () -> Unit
 ) {
     val overall = state.overall
     LazyVerticalGrid(
@@ -85,6 +86,10 @@ fun DashboardScreen(
                     onClick = onFlashcards,
                     modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
                 ) { Text("Flashcards & decks") }
+                OutlinedButton(
+                    onClick = onAgent,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+                ) { Text("Study agent") }
             }
         }
         item {

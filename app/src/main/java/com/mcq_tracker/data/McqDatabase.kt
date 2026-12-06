@@ -24,9 +24,11 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         AssignmentEntity::class,
         AssignmentSettingsEntity::class,
         FlashcardEntity::class,
-        FlashcardSettingsEntity::class
+        FlashcardSettingsEntity::class,
+        AgentSessionEntity::class,
+        AgentStateEntity::class
     ],
-    version = 22,
+    version = 23,
     exportSchema = false
 )
 abstract class McqDatabase : RoomDatabase() {
@@ -42,7 +44,32 @@ abstract class McqDatabase : RoomDatabase() {
 
     abstract fun flashcardDao(): FlashcardDao
 
+    abstract fun agentDao(): AgentDao
+
     companion object {
+        /** Adds the local Study agent transcript, settings and bounded edit journal. */
+        val MIGRATION_22_23 = object : Migration(22, 23) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `agent_sessions` (" +
+                        "`id` TEXT NOT NULL PRIMARY KEY, " +
+                        "`title` TEXT NOT NULL, " +
+                        "`messagesJson` TEXT NOT NULL, " +
+                        "`model` TEXT NOT NULL, " +
+                        "`project` TEXT NOT NULL, " +
+                        "`updatedAt` INTEGER NOT NULL, " +
+                        "`pinned` INTEGER NOT NULL, " +
+                        "`archived` INTEGER NOT NULL)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `agent_state` (" +
+                        "`id` INTEGER NOT NULL PRIMARY KEY, " +
+                        "`stateJson` TEXT NOT NULL, " +
+                        "`updatedAt` INTEGER NOT NULL)"
+                )
+            }
+        }
+
         /** Adds the local flashcard library and its one settings row. */
         val MIGRATION_21_22 = object : Migration(21, 22) {
             override fun migrate(db: SupportSQLiteDatabase) {

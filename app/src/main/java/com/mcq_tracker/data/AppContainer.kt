@@ -47,6 +47,9 @@ object AppContainer {
     @Volatile
     private var flashcards: FlashcardsStore? = null
 
+    @Volatile
+    private var agent: AgentStore? = null
+
     fun database(context: Context): McqDatabase {
         return database ?: synchronized(this) {
             database ?: Room.databaseBuilder(
@@ -75,7 +78,8 @@ object AppContainer {
                     McqDatabase.MIGRATION_18_19,
                     McqDatabase.MIGRATION_19_20,
                     McqDatabase.MIGRATION_20_21,
-                    McqDatabase.MIGRATION_21_22
+                    McqDatabase.MIGRATION_21_22,
+                    McqDatabase.MIGRATION_22_23
                 )
                 .build()
                 .also { database = it }
@@ -109,6 +113,12 @@ object AppContainer {
     fun flashcards(context: Context): FlashcardsStore {
         return flashcards ?: synchronized(this) {
             flashcards ?: FlashcardsStore(database(context).flashcardDao()).also { flashcards = it }
+        }
+    }
+
+    fun agent(context: Context): AgentStore {
+        return agent ?: synchronized(this) {
+            agent ?: AgentStore(database(context).agentDao()).also { agent = it }
         }
     }
 

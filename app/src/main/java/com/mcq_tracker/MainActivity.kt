@@ -46,6 +46,7 @@ import com.mcq_tracker.reminder.ReminderNotifications
 import com.mcq_tracker.reminder.ReminderScheduler
 import com.mcq_tracker.ui.AssignmentsViewModel
 import com.mcq_tracker.ui.ExamViewModel
+import com.mcq_tracker.ui.AgentViewModel
 import com.mcq_tracker.ui.FlashcardsViewModel
 import com.mcq_tracker.ui.PomodoroViewModel
 import com.mcq_tracker.ui.ReviewCalendarViewModel
@@ -59,6 +60,7 @@ import com.mcq_tracker.ui.StudyToolsViewModel
 import com.mcq_tracker.ui.StudyViewModel
 import com.mcq_tracker.ui.TrackerViewModel
 import com.mcq_tracker.ui.screens.AssignmentsScreen
+import com.mcq_tracker.ui.screens.AgentScreen
 import com.mcq_tracker.ui.screens.DashboardScreen
 import com.mcq_tracker.ui.screens.ExamScreen
 import com.mcq_tracker.ui.screens.FlashcardsScreen
@@ -141,6 +143,9 @@ class MainActivity : ComponentActivity() {
                 val flashcardsFactory = viewModelFactory {
                     initializer { FlashcardsViewModel(flashcardsStore) }
                 }
+                val agentFactory = viewModelFactory {
+                    initializer { AgentViewModel(AppContainer.agent(applicationContext), repo, flashcardsStore) }
+                }
                 val tracker: TrackerViewModel = viewModel(factory = trackerFactory)
                 val session: SessionViewModel = viewModel(factory = sessionFactory)
                 val filterPicker: FilterViewModel = viewModel(factory = filterFactory)
@@ -155,6 +160,7 @@ class MainActivity : ComponentActivity() {
                 val studyStats: StudyStatsViewModel = viewModel(factory = studyStatsFactory)
                 val assignments: AssignmentsViewModel = viewModel(factory = assignmentsFactory)
                 val flashcards: FlashcardsViewModel = viewModel(factory = flashcardsFactory)
+                val agent: AgentViewModel = viewModel(factory = agentFactory)
                 val trackerState by tracker.state.collectAsState()
                 val imports by tracker.imports.collectAsState()
                 val sessionState by session.state.collectAsState()
@@ -380,7 +386,8 @@ class MainActivity : ComponentActivity() {
                                 onExport = { nav.navigate("export") { launchSingleTop = true } },
                                 onInsights = { nav.navigate("insights") { launchSingleTop = true } },
                                 onAssignments = { nav.navigate("assignments") { launchSingleTop = true } },
-                                onFlashcards = { nav.navigate("flashcards") { launchSingleTop = true } }
+                                onFlashcards = { nav.navigate("flashcards") { launchSingleTop = true } },
+                                onAgent = { nav.navigate("agent") { launchSingleTop = true } }
                             )
                         }
                         composable("assignments") {
@@ -388,6 +395,9 @@ class MainActivity : ComponentActivity() {
                         }
                         composable("flashcards") {
                             FlashcardsScreen(vm = flashcards, onBack = { nav.popBackStack() })
+                        }
+                        composable("agent") {
+                            AgentScreen(vm = agent, onBack = { nav.popBackStack() })
                         }
                         composable("import") {
                             ImportScreen(

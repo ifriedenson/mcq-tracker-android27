@@ -12,6 +12,20 @@ object WhatsNew {
 
     val RELEASES = listOf(
         Release(
+            version = "0.36.0",
+            date = "December 6, 2026",
+            title = "Study agent: prompts, context, tools and review",
+            bullets = listOf(
+                "The Study agent ports the plugin's Tutor and Agent modes, all four roles and all seven tutor commands with their exact prompt text. Chats, transcripts and settings stay in local Room tables.",
+                "Context is opt-in: a local question or card note, a selected passage, @ mentions, saved memory and skill notes are included only while their switch is on. The local token budget uses four characters per token and refuses over 12,000.",
+                "Agent mode can propose a new practice question, a flashcard or one safe section edit in fenced mcqtool blocks. Every action is parsed, shown for review and applied only after you approve it; a local edit journal can undo a created question or card.",
+                "Questions and cards are searchable locally for cited excerpts, using the plugin's passage ranking and 5,000-character excerpt block. Citations point at local note paths because Android has no vault.",
+                "Branches, local compaction, Markdown transcript preview, memory with secret redaction, projects, skill notes and PDF bounds are ported. PDF page extraction needs a document pipeline Android does not have, and a vault Markdown section edit cannot be applied.",
+                "No provider, API key or OpenCode server is invented. Sending shows the one concrete blocker; a real run needs an OpenAI-compatible or Anthropic provider, its key in private settings and a network connection. OpenCode remains desktop-only.",
+                "Agent chats and settings live in two new Room tables, so the schema moves from v22 to v23 with a real additive migration."
+            )
+        ),
+        Release(
             version = "0.35.0",
             date = "December 6, 2026",
             title = "Flashcards: decks, review and the four schedulers",
