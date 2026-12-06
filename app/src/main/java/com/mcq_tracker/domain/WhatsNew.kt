@@ -12,6 +12,17 @@ object WhatsNew {
 
     val RELEASES = listOf(
         Release(
+            version = "0.22.0",
+            date = "December 6, 2026",
+            title = "Reference: geometry, 3D and vector fields",
+            bullets = listOf(
+                "Build Euclidean points, segments, lines, rays, circles, polygons, midpoints, intersections, parallels, perpendiculars, bisectors and circumcircles, with measurements and transforms.",
+                "Render explicit and implicit 3D surfaces with the plugin's bounded software ray marcher, orbit camera, bounding box, LOD levels, points and parametric curves.",
+                "Draw a P/Q vector field with normalized or magnitude-scaled arrows, the plugin's grid density and RK4 streamlines.",
+                "Each workspace and its camera/options now survive a restart; the Room schema moves to v18."
+            )
+        ),
+        Release(
             version = "0.21.0",
             date = "December 6, 2026",
             title = "Reference: folders, history, images and export",

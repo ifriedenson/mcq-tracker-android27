@@ -53,6 +53,9 @@ private val SECTIONS = listOf(
     "units" to "Unit converter",
     "calculator" to "Calculator",
     "graph" to "Graph",
+    "geometry" to "Geometry",
+    "threeD" to "3D",
+    "fields" to "Vector field",
     "matrix" to "Matrix",
     "constants" to "Constants",
     "elements" to "Periodic table",
@@ -98,6 +101,9 @@ fun ReferenceScreen(onBack: () -> Unit) {
                 "units" -> UnitsSection()
                 "calculator" -> CalculatorSection()
                 "graph" -> GraphSection()
+                "geometry" -> GeometrySection()
+                "threeD" -> ThreeDSection()
+                "fields" -> VectorFieldSection()
                 "matrix" -> MatrixSection()
                 "constants" -> ConstantsSection()
                 "elements" -> ElementsSection()

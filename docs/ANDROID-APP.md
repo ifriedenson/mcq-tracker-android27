@@ -4,7 +4,7 @@ A local-first Android port of the [mcq-tracker Obsidian plugin](https://github.c
 Questions are Markdown notes in the plugin's format; the app reads them, practises them with the
 plugin's grading and spaced-review rules, and keeps every attempt in a local database.
 
-**Version:** 0.21.0 (versionCode 21).
+**Version:** 0.22.0 (versionCode 22).
 
 **Parity status:** see [`docs/parity-gaps.md`](parity-gaps.md). The core loop (parse → grade →
 schedule → import) and the practice settings are equivalent and tested; the plugin's larger modules
@@ -48,13 +48,22 @@ are inventoried there surface by surface, worst-first.
   Play/Pause sweeps a slider, and PNG, CSV and a paper-ready print sheet export at the graph's
   logical size and clamped display density. The graph row, image and history persist globally in
   Room.
+- **Reference geometry**: points, segments, lines, rays, circles, polygons, midpoints, intersections,
+  parallels, perpendiculars, perpendicular and angle bisectors, circumcircles, measurements and the
+  five transforms, with the plugin's 200-object cap and exact degenerate refusals.
+- **Reference 3D**: explicit and implicit surfaces through the plugin's bounded software ray marcher,
+  a 320×200 default inside an 80,000-pixel cap, Draft/Balanced/High detail, an orbit camera and
+  finite box, points, parametric curves, PNG/print export and the 48-note audio trace.
+- **Reference vector field**: P/Q sampling on the plugin's 3×3–25×25 grid, normalized or
+  magnitude-scaled arrows, RK4 streamlines (16 seeds, 160 steps), the six-colour palette and a custom
+  hex colour.
 - **Stats** with accuracy, attempts, due, readiness, skill weak spots and a twelve-week heatmap.
 - The plugin's ladder scheduling (1-3-7-21-60; guess 2 days; miss tomorrow), select-all set
   grading, numeric tolerances/units, `stimulus_id` borrowing and the note answer-key formats.
 
-Not built yet: the rest of Reference (geometry, 3D, vector fields, AP score/resources and the
-practice mini-reference), Flashcards, the study workspace, Insights' remaining tabs, the AI agent,
-the web browser and the plugin's remaining settings pages.
+Not built yet: the rest of Reference (AP score/resources and the practice mini-reference),
+Flashcards, the study workspace, Insights' remaining tabs, the AI agent, the web browser and the
+plugin's remaining settings pages.
 They are listed in the parity doc with the plugin source evidence for each.
 
 ## Note format
@@ -107,9 +116,9 @@ mirrors, preview tokens).
 
 ## Verified on this VM (2026-12-06)
 
-- `gradle :app:testDebugUnitTest` → 307 tests, 0 failures.
+- `gradle :app:testDebugUnitTest` → 321 tests, 0 failures.
 - `gradle :app:assembleDebug` → BUILD SUCCESSFUL, `app/build/outputs/apk/debug/app-debug.apk`
-  (version 0.21.0, 17.1 MB).
+  (version 0.22.0, 18.3 MB).
 - `python3 tools/verify.py` → ALL PASS.
 - **Not verified:** no emulator was started here, so the APK has not been launched and the Compose
   screens have not been inspected on a device.
@@ -125,13 +134,14 @@ Build memory: 4 GB VM, no swap. `gradle.properties` caps Gradle at 1280 MB, the 
   `StudyStatus`, `MissReasons`, `Stats`, history encoding. Pure and unit-tested.
 - `data/` — Room `questions`, `attempts`, `filter_presets`, `test_blueprints`, `note_reviews` and
   `welcome_state`, `pomodoro_state`, `whats_new_state`, `daily_quiz_state`, `study_sessions`,
-  `focus_session` and `reference_graph_state` (schema v17, with migrations through 16→17; 8→9 indexes
+  `focus_session`, `reference_graph_state` and `reference_studio_state` (schema v18, with migrations through 17→18; 8→9 indexes
   the note due date, 9→10 adds the first-run state, 10→11 adds date attempted, 11→12 adds the saved
   Pomodoro clock, 12→13 adds the seen release version, 13→14 keeps the raw source note path, 14→15
-  adds the daily quiz ledger, 15→16 adds the study log and the one active focus session, and 16→17
-  adds the one Reference graph's folders, image calibration and bounded history), `McqRepository`,
+  adds the daily quiz ledger, 15→16 adds the study log and the one active focus session, 16→17
+  adds the one Reference graph's folders, image calibration and bounded history, and 17→18 adds the
+  geometry, 3D and vector-field workspaces), `McqRepository`,
   `SettingsStore`, `FilterStore`, `ExamStore`, `ReviewStore`, `CalendarStore`, `PomodoroStore`,
-  `ReferenceGraphStore`
+  `ReferenceGraphStore`, `ReferenceStudioStore`
   (import preserves tracking; submit writes the attempt and the new schedule; skip logs without
   counting an attempt), `SettingsStore`/`SessionStore`, `AppContainer`.
 - `domain/Exam.kt` and `ExamReview.kt` — timed-test sections, range slicing, answered-item rules,
@@ -171,11 +181,15 @@ Build memory: 4 GB VM, no swap. `gradle.properties` caps Gradle at 1280 MB, the 
   `ReferenceGraphTable.kt` (named/computed data columns and the regression pair),
   `ReferenceGraphComplex.kt` (complex parser and domain coloring), `ReferenceGraphFolders.kt`
   (positional folders and visibility), `ReferenceGraphHistory.kt` (bounded undo/redo),
-  `ReferenceGraphImage.kt` (two-point calibration) and `ReferenceGraphExport.kt` (CSV, PNG sizing
-  and print HTML). `ReferenceTools.kt`, `ReferenceStructuresSection.kt`,
-  `ReferenceMatrixSection.kt` and `ReferenceGraphSection.kt` hold their UI. The converter,
-  calculator, structures, matrix and graph through batch 4c are on the Reference tab; the later
-  Reference batches remain in `docs/parity-gaps.md`.
+  `ReferenceGraphImage.kt` (two-point calibration), `ReferenceGraphExport.kt` (CSV, PNG sizing
+  and print HTML), `ReferenceGeometry.kt` (the Euclidean model, measurements and transforms),
+  `ReferenceGraph3D.kt` (surface compiler, ray marcher, camera, curves), `ReferenceGraph3DAudio.kt`
+  (the bounded audio schedule and PCM) and `ReferenceVectorField.kt` (P/Q sampling, arrows and RK4
+  streamlines). `ReferenceTools.kt`, `ReferenceStructuresSection.kt`,
+  `ReferenceMatrixSection.kt`, `ReferenceGraphSection.kt`, `ReferenceGeometrySection.kt`,
+  `ReferenceThreeDSection.kt` and `ReferenceVectorFieldSection.kt` hold their UI. The converter,
+  calculator, structures, matrix, graph through batch 4c and batch 5 are on the Reference tab; the
+  remaining AP score/resources and practice mini-reference remain in `docs/parity-gaps.md`.
 - `domain/Analytics.kt` — concept mastery by source note, confidence calibration and the 8-week
   retention trend, with the plugin's bands, empty states and trimmed-history credit rule.
 - `importer/QuickAdd.kt` and `StarterPacks.kt` — the plugin's plain-text parser and its two shipped

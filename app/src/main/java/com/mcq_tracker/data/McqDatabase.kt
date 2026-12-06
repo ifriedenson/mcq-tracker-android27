@@ -18,15 +18,18 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         DailyQuizStateEntity::class,
         StudySessionEntity::class,
         FocusSessionEntity::class,
-        ReferenceGraphStateEntity::class
+        ReferenceGraphStateEntity::class,
+        ReferenceStudioStateEntity::class
     ],
-    version = 17,
+    version = 18,
     exportSchema = false
 )
 abstract class McqDatabase : RoomDatabase() {
     abstract fun questionDao(): QuestionDao
 
     abstract fun referenceGraphDao(): ReferenceGraphDao
+
+    abstract fun referenceStudioDao(): ReferenceStudioDao
 
     companion object {
         /** Adds the note's time target and the skip counters without losing tracking. */
@@ -127,6 +130,18 @@ abstract class McqDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(
                     "CREATE TABLE IF NOT EXISTS `reference_graph_state` (" +
+                        "`id` INTEGER NOT NULL PRIMARY KEY, " +
+                        "`stateJson` TEXT NOT NULL, " +
+                        "`updatedAt` INTEGER NOT NULL)"
+                )
+            }
+        }
+
+        /** Adds the geometry, 3D and vector-field workspace rows for Reference batch 5. */
+        val MIGRATION_17_18 = object : Migration(17, 18) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `reference_studio_state` (" +
                         "`id` INTEGER NOT NULL PRIMARY KEY, " +
                         "`stateJson` TEXT NOT NULL, " +
                         "`updatedAt` INTEGER NOT NULL)"

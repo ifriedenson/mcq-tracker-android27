@@ -35,6 +35,9 @@ object AppContainer {
     @Volatile
     private var graph: ReferenceGraphStore? = null
 
+    @Volatile
+    private var studio: ReferenceStudioStore? = null
+
     fun database(context: Context): McqDatabase {
         return database ?: synchronized(this) {
             database ?: Room.databaseBuilder(
@@ -58,7 +61,8 @@ object AppContainer {
                     McqDatabase.MIGRATION_13_14,
                     McqDatabase.MIGRATION_14_15,
                     McqDatabase.MIGRATION_15_16,
-                    McqDatabase.MIGRATION_16_17
+                    McqDatabase.MIGRATION_16_17,
+                    McqDatabase.MIGRATION_17_18
                 )
                 .build()
                 .also { database = it }
@@ -74,6 +78,12 @@ object AppContainer {
     fun graph(context: Context): ReferenceGraphStore {
         return graph ?: synchronized(this) {
             graph ?: ReferenceGraphStore(database(context).referenceGraphDao()).also { graph = it }
+        }
+    }
+
+    fun studio(context: Context): ReferenceStudioStore {
+        return studio ?: synchronized(this) {
+            studio ?: ReferenceStudioStore(database(context).referenceStudioDao()).also { studio = it }
         }
     }
 
