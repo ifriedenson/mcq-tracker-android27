@@ -66,18 +66,38 @@ jobs:
           ls -l mcq-tracker-debug.apk
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
+      - name: Check the tag matches versionName
+        if: github.ref_type == 'tag'
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/.*versionName *= *"\([^"]*\)".*/\1/p' app/build.gradle.kts)
+          if [ "$GITHUB_REF_NAME" != "$version" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match versionName $version in app/build.gradle.kts" >&2
+            exit 1
+          fi
+          echo "Tag $GITHUB_REF_NAME matches versionName $version"
+
       - name: Publish release with APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           tag="${{ steps.apk.outputs.tag }}"
+          # The release notes are versioned with the source, so the release always
+          # describes the commit it was built from.
+          notes="docs/release-notes/$tag.md"
+          [ -f "$notes" ] || notes=""
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" mcq-tracker-debug.apk --clobber
+            if [ -n "$notes" ]; then
+              gh release edit "$tag" --title "MCQ Tracker $tag" --notes-file "$notes"
+            fi
           else
-            gh release create "$tag" mcq-tracker-debug.apk \
-              --target "${{ github.sha }}" \
-              --title "MCQ Tracker $tag" \
-              --notes "Debug APK for Android 8.0+. Built from ${{ github.sha }} by GitHub Actions." \
-              --latest
+            args=(--target "${{ github.sha }}" --title "MCQ Tracker $tag" --latest)
+            if [ -n "$notes" ]; then
+              args+=(--notes-file "$notes")
+            else
+              args+=(--notes "Debug APK for Android 8.0+. Built from ${{ github.sha }} by GitHub Actions.")
+            fi
+            gh release create "$tag" mcq-tracker-debug.apk "${args[@]}"
           fi

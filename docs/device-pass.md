@@ -83,6 +83,9 @@ Every screenshot below is a real `adb exec-out screencap -p` of the running app 
 
 ## What this pass does not cover
 
+Each item below, with the one manual step that would prove it, is tracked in
+[`known-unverified.md`](known-unverified.md).
+
 - Rotation, process death, dark theme and font-scale changes.
 - System notifications: the permission request, channel delivery, the daily reminder and the
   boot/time-change re-arm.
