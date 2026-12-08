@@ -42,10 +42,17 @@ fun ImportScreen(
     onDocuments: (List<Uri>) -> Unit,
     onSamples: () -> Unit,
     onText: (String) -> Unit,
-    onStarterPack: (String) -> Unit
+    onQuickAdd: (String) -> Unit,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit,
+    onScan: () -> Unit,
+    onStarterPack: (String) -> Unit,
+    onServiceImport: () -> Unit
 ) {
     var showPaste by remember { mutableStateOf(false) }
+    var showQuickAdd by remember { mutableStateOf(false) }
     var pasted by remember { mutableStateOf("") }
+    var quickPaste by remember { mutableStateOf("") }
 
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) onTree(uri)
@@ -67,6 +74,49 @@ fun ImportScreen(
             color = MaterialTheme.colorScheme.outline
         )
 
+        imports.report?.let { report ->
+            if (imports.pending != null) {
+                SectionCard("Ready to import") {
+                    Text(report.label, style = MaterialTheme.typography.labelLarge)
+                    Text(report.summary, style = MaterialTheme.typography.bodyMedium)
+                    if (report.skipped > 0) {
+                        Text(
+                            "${report.skipped} non-question note${if (report.skipped == 1) " was" else "s were"} skipped.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.outline
+                        )
+                    }
+                    Button(
+                        onClick = onConfirm,
+                        enabled = !imports.running,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+                    ) { Text("Import ${imports.pending.size} note${if (imports.pending.size == 1) "" else "s"}") }
+                    OutlinedButton(
+                        onClick = onCancel,
+                        enabled = !imports.running,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+                    ) { Text("Cancel") }
+                }
+            } else if (!report.ok) {
+                SectionCard("Check the source") {
+                    Text(report.label, style = MaterialTheme.typography.labelLarge)
+                    Text(report.summary, style = MaterialTheme.typography.bodyMedium)
+                    if (report.message.isNotBlank()) Text(report.message, style = MaterialTheme.typography.bodyMedium)
+                    report.grouped.take(8).forEach { (problem, rows) ->
+                        Text("$problem (${rows.size})", style = MaterialTheme.typography.labelLarge)
+                        rows.take(8).forEach { row -> Text("• ${row.path}", style = MaterialTheme.typography.bodyMedium) }
+                    }
+                }
+            }
+        }
+
+        if (imports.running) {
+            SectionCard("Importing") {
+                CircularProgressIndicator()
+                Text("Reading notes…", style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+
         SectionCard("From your notes") {
             Button(
                 onClick = { folderPicker.launch(null) },
@@ -87,11 +137,30 @@ fun ImportScreen(
                 enabled = !imports.running,
                 modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
             ) { Text("Paste a note") }
+            OutlinedButton(
+                onClick = { showQuickAdd = true },
+                enabled = !imports.running,
+                modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+            ) { Text("Paste questions") }
             TextButton(
                 onClick = onSamples,
                 enabled = !imports.running,
                 modifier = Modifier.fillMaxWidth()
             ) { Text(if (questionCount == 0) "Load sample questions" else "Reload sample questions") }
+        }
+
+        SectionCard("From another app") {
+            Text(
+                "Import an Evernote, Google Keep, Airtable, Notion, Bear or Roam export as local notes. " +
+                    "Content decides the format, so the notes can be browsed and searched on this phone.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.outline
+            )
+            OutlinedButton(
+                onClick = onServiceImport,
+                enabled = !imports.running,
+                modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+            ) { Text("Import an app export") }
         }
 
         SectionCard("Starter packs") {
@@ -112,16 +181,46 @@ fun ImportScreen(
             ) { Text("Add SAT Math pack (10 questions)") }
         }
 
-        if (imports.running) {
-            SectionCard("Importing") {
-                CircularProgressIndicator()
-                Text("Reading notes…", style = MaterialTheme.typography.bodyMedium)
+        imports.error?.let { error ->
+            if (imports.report == null) {
+                SectionCard("Could not import") {
+                    Text(error, style = MaterialTheme.typography.bodyMedium)
+                }
             }
         }
 
-        imports.error?.let { error ->
-            SectionCard("Could not import") {
-                Text(error, style = MaterialTheme.typography.bodyMedium)
+        SectionCard("Broken note scan") {
+            Text(
+                "Check the question notes you have already imported. This only reports; it never repairs or deletes a note.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.outline
+            )
+            OutlinedButton(
+                onClick = onScan,
+                enabled = !imports.running,
+                modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+            ) { Text("Scan question notes") }
+            imports.health?.let { health ->
+                Text(health.summary, style = MaterialTheme.typography.bodyMedium)
+                if (health.unstamped > 0) {
+                    Text(
+                        "${health.unstamped} note${if (health.unstamped == 1) " has" else "s have"} no source file stamped. " +
+                            "Android does not keep the picked folder after import, so it cannot re-check a source file.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                }
+                health.broken.take(20).forEach { note ->
+                    Text(note.path, style = MaterialTheme.typography.labelLarge)
+                    Text("• ${note.problems.joinToString(", ")}", style = MaterialTheme.typography.bodyMedium)
+                }
+                if (health.broken.size > 20) {
+                    Text(
+                        "…and ${health.broken.size - 20} more.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                }
             }
         }
 
@@ -176,9 +275,43 @@ fun ImportScreen(
                         pasted = ""
                     },
                     enabled = pasted.isNotBlank()
-                ) { Text("Import") }
+                ) { Text("Check") }
             },
             dismissButton = { TextButton(onClick = { showPaste = false }) { Text("Cancel") } }
+        )
+    }
+
+    if (showQuickAdd) {
+        AlertDialog(
+            onDismissRequest = { showQuickAdd = false },
+            title = { Text("Paste questions") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
+                    Text(
+                        "One block per question: start with Q:, put choices on A. and B. lines, then Answer:. Separate blocks with a blank line or ---.",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    OutlinedTextField(
+                        value = quickPaste,
+                        onValueChange = { quickPaste = it },
+                        minLines = 6,
+                        maxLines = 12,
+                        label = { Text("Q: …\nA. …\nB. …\nAnswer: …") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showQuickAdd = false
+                        onQuickAdd(quickPaste)
+                        quickPaste = ""
+                    },
+                    enabled = quickPaste.isNotBlank()
+                ) { Text("Check") }
+            },
+            dismissButton = { TextButton(onClick = { showQuickAdd = false }) { Text("Cancel") } }
         )
     }
 }

@@ -1,12 +1,18 @@
 package com.mcq_tracker
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.Today
@@ -19,42 +25,65 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.core.content.ContextCompat
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.mcq_tracker.data.AppContainer
+import com.mcq_tracker.domain.PracticeTools
+import com.mcq_tracker.domain.Reminder
 import com.mcq_tracker.domain.SessionMode
+import com.mcq_tracker.reminder.ReminderNotifications
+import com.mcq_tracker.reminder.ReminderScheduler
+import com.mcq_tracker.ui.AssignmentsViewModel
 import com.mcq_tracker.ui.ExamViewModel
+import com.mcq_tracker.ui.AgentViewModel
+import com.mcq_tracker.ui.FlashcardsViewModel
 import com.mcq_tracker.ui.PomodoroViewModel
 import com.mcq_tracker.ui.ReviewCalendarViewModel
 import com.mcq_tracker.ui.ReviewViewModel
 import com.mcq_tracker.ui.WelcomeViewModel
 import com.mcq_tracker.ui.WhatsNewViewModel
 import com.mcq_tracker.ui.FilterViewModel
+import com.mcq_tracker.ui.DataViewModel
+import com.mcq_tracker.ui.ServiceImportViewModel
 import com.mcq_tracker.ui.SessionViewModel
+import com.mcq_tracker.ui.StudyStatsViewModel
+import com.mcq_tracker.ui.StudyToolsViewModel
+import com.mcq_tracker.ui.StudyViewModel
 import com.mcq_tracker.ui.TrackerViewModel
+import com.mcq_tracker.ui.screens.AssignmentsScreen
+import com.mcq_tracker.ui.screens.AgentScreen
 import com.mcq_tracker.ui.screens.DashboardScreen
 import com.mcq_tracker.ui.screens.ExamScreen
+import com.mcq_tracker.ui.screens.FlashcardsScreen
 import com.mcq_tracker.ui.screens.InsightsScreen
 import com.mcq_tracker.ui.screens.PomodoroScreen
 import com.mcq_tracker.ui.screens.ReviewCalendarScreen
 import com.mcq_tracker.ui.screens.ReviewScreen
 import com.mcq_tracker.ui.screens.WelcomeScreen
 import com.mcq_tracker.ui.screens.WhatsNewScreen
+import com.mcq_tracker.ui.screens.DataScreen
 import com.mcq_tracker.ui.screens.ExportScreen
 import com.mcq_tracker.ui.screens.FilterScreen
 import com.mcq_tracker.ui.screens.HiddenItemsScreen
 import com.mcq_tracker.ui.screens.ImportScreen
 import com.mcq_tracker.ui.screens.PracticeScreen
 import com.mcq_tracker.ui.screens.ReferenceScreen
+import com.mcq_tracker.ui.screens.ServiceImportScreen
 import com.mcq_tracker.ui.screens.SettingsScreen
+import com.mcq_tracker.ui.screens.StudyScreen
+import com.mcq_tracker.ui.screens.StudyStatsScreen
+import com.mcq_tracker.ui.screens.StudyToolsScreen
 import com.mcq_tracker.ui.screens.TodayScreen
 import com.mcq_tracker.ui.tokens.McqTrackerTheme
 
@@ -69,10 +98,15 @@ class MainActivity : ComponentActivity() {
         val reviewStore = AppContainer.review(applicationContext)
         val calendarStore = AppContainer.calendar(applicationContext)
         val pomodoroStore = AppContainer.pomodoro(applicationContext)
+        val studyWorkspaceStore = AppContainer.studyWorkspace(applicationContext)
+        val assignmentsStore = AppContainer.assignments(applicationContext)
+        val flashcardsStore = AppContainer.flashcards(applicationContext)
+        val readingPlanStore = AppContainer.readingPlans(applicationContext)
+        ReminderNotifications.ensureChannel(applicationContext)
         setContent {
             McqTrackerTheme {
                 val trackerFactory = viewModelFactory {
-                    initializer { TrackerViewModel(applicationContext, repo, settingsStore) }
+                    initializer { TrackerViewModel(applicationContext, repo, settingsStore, assignmentsStore, flashcardsStore, studyWorkspaceStore, readingPlanStore, AppContainer.importedNotes(applicationContext)) }
                 }
                 val sessionFactory = viewModelFactory {
                     initializer { SessionViewModel(repo, settingsStore, sessionStore) }
@@ -99,6 +133,38 @@ class MainActivity : ComponentActivity() {
                 val whatsNewFactory = viewModelFactory {
                     initializer { WhatsNewViewModel(repo, appVersion) }
                 }
+                val studyFactory = viewModelFactory {
+                    initializer { StudyViewModel(studyWorkspaceStore, createSavedStateHandle()) }
+                }
+                val studyToolsFactory = viewModelFactory {
+                    initializer { StudyToolsViewModel(studyWorkspaceStore) }
+                }
+                val studyStatsFactory = viewModelFactory {
+                    initializer { StudyStatsViewModel(repo) }
+                }
+                val assignmentsFactory = viewModelFactory {
+                    initializer { AssignmentsViewModel(assignmentsStore) }
+                }
+                val flashcardsFactory = viewModelFactory {
+                    initializer { FlashcardsViewModel(flashcardsStore) }
+                }
+                val agentFactory = viewModelFactory {
+                    initializer { AgentViewModel(AppContainer.agent(applicationContext), repo, flashcardsStore) }
+                }
+                val serviceImportStore = AppContainer.importedNotes(applicationContext)
+                val serviceImportFactory = viewModelFactory {
+                    initializer { ServiceImportViewModel(applicationContext, serviceImportStore) }
+                }
+                val dataFactory = viewModelFactory {
+                    initializer {
+                        DataViewModel(
+                            repo,
+                            AppContainer.flashcards(applicationContext),
+                            serviceImportStore,
+                            appVersion
+                        )
+                    }
+                }
                 val tracker: TrackerViewModel = viewModel(factory = trackerFactory)
                 val session: SessionViewModel = viewModel(factory = sessionFactory)
                 val filterPicker: FilterViewModel = viewModel(factory = filterFactory)
@@ -108,7 +174,16 @@ class MainActivity : ComponentActivity() {
                 val welcome: WelcomeViewModel = viewModel(factory = welcomeFactory)
                 val pomodoro: PomodoroViewModel = viewModel(factory = pomodoroFactory)
                 val whatsNew: WhatsNewViewModel = viewModel(factory = whatsNewFactory)
+                val study: StudyViewModel = viewModel(factory = studyFactory)
+                val studyTools: StudyToolsViewModel = viewModel(factory = studyToolsFactory)
+                val studyStats: StudyStatsViewModel = viewModel(factory = studyStatsFactory)
+                val assignments: AssignmentsViewModel = viewModel(factory = assignmentsFactory)
+                val flashcards: FlashcardsViewModel = viewModel(factory = flashcardsFactory)
+                val agent: AgentViewModel = viewModel(factory = agentFactory)
+                val serviceImport: ServiceImportViewModel = viewModel(factory = serviceImportFactory)
+                val data: DataViewModel = viewModel(factory = dataFactory)
                 val trackerState by tracker.state.collectAsState()
+                val readingNotice by tracker.readingNotice.collectAsState()
                 val imports by tracker.imports.collectAsState()
                 val sessionState by session.state.collectAsState()
                 val filterState by filterPicker.state.collectAsState()
@@ -118,8 +193,54 @@ class MainActivity : ComponentActivity() {
                 val welcomeState by welcome.state.collectAsState()
                 val pomodoroState by pomodoro.state.collectAsState()
                 val whatsNewState by whatsNew.state.collectAsState()
+                val studyState by study.state.collectAsState()
                 val settings by settingsStore.settings.collectAsState()
                 val focusNotice by tracker.focusNotice.collectAsState()
+                var notificationsVersion by remember { mutableStateOf(0) }
+                val notificationStatus = remember(notificationsVersion, settings.reminder.osNotifications) {
+                    ReminderNotifications.statusText(applicationContext)
+                }
+                val notificationPermission = rememberLauncherForActivityResult(
+                    ActivityResultContracts.RequestPermission()
+                ) { granted ->
+                    notificationsVersion += 1
+                    Toast.makeText(
+                        applicationContext,
+                        if (granted) "Android notifications are allowed."
+                        else "Android notifications are blocked; the in-app reminder still works.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    ReminderScheduler.schedule(applicationContext)
+                }
+                val requestNotificationPermission = {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                        ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.POST_NOTIFICATIONS) !=
+                        PackageManager.PERMISSION_GRANTED
+                    ) {
+                        notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else if (ReminderNotifications.canPost(applicationContext)) {
+                        Toast.makeText(applicationContext, "Android notifications are allowed.", Toast.LENGTH_SHORT).show()
+                    } else {
+                        Toast.makeText(
+                            applicationContext,
+                            "Android notifications are blocked; the in-app reminder still works.",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+                LaunchedEffect(settings.reminder) {
+                    ReminderScheduler.schedule(applicationContext, settings.reminder)
+                }
+                val reminderInfo = Reminder.info(
+                    trackerState.reminder,
+                    trackerState.reminderCounts,
+                    java.time.LocalDateTime.now()
+                )
+                LaunchedEffect(reminderInfo.freshNudge, reminderInfo.text, trackerState.reminder.osNotifications, notificationsVersion) {
+                    if (reminderInfo.freshNudge && trackerState.reminder.osNotifications) {
+                        tracker.deliverReminderNotification()
+                    }
+                }
                 LaunchedEffect(focusNotice) {
                     focusNotice?.let {
                         Toast.makeText(applicationContext, it, Toast.LENGTH_SHORT).show()
@@ -136,6 +257,14 @@ class MainActivity : ComponentActivity() {
                     session.startQuick(minutes, count)
                     nav.navigate("practice") { launchSingleTop = true }
                 }
+                val startIds: (List<String>, String) -> Unit = { ids, label ->
+                    session.startIds(ids, label)
+                    nav.navigate("practice") { launchSingleTop = true }
+                }
+                val reviewCards: (List<String>) -> Unit = { ids ->
+                    flashcards.startIds(ids)
+                    nav.navigate("flashcards") { launchSingleTop = true }
+                }
                 var whatsNewHandled by rememberSaveable { mutableStateOf(false) }
                 LaunchedEffect(whatsNewState.show, welcomeState.show) {
                     if (whatsNewState.show && !welcomeState.show && !whatsNewHandled) {
@@ -150,14 +279,17 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                val backstack by nav.currentBackStackEntryAsState()
+                val route = backstack?.destination?.route
+                val practiceFullscreen = route == "practice" &&
+                    PracticeTools.fullscreen(sessionState.current != null, sessionState.finished)
                 Scaffold(
                     bottomBar = {
-                        val backstack by nav.currentBackStackEntryAsState()
-                        val route = backstack?.destination?.route
-                        if (route != "welcome") {
+                        if (route != "welcome" && !practiceFullscreen) {
                             NavigationBar {
                                 val items = listOf(
                                     Triple("today", "Today", Icons.Outlined.Today),
+                                    Triple("study", "Study", Icons.Outlined.Lightbulb),
                                     Triple("practice", "Practice", Icons.Outlined.School),
                                     Triple("dashboard", "Stats", Icons.Outlined.BarChart),
                                     Triple("reference", "Reference", Icons.Outlined.MenuBook)
@@ -208,8 +340,11 @@ class MainActivity : ComponentActivity() {
                         composable("today") {
                             TodayScreen(
                                 state = trackerState,
+                                readingNotice = readingNotice,
                                 onStart = startSession,
                                 onQuickStart = startQuick,
+                                onStartIds = startIds,
+                                onReviewCards = reviewCards,
                                 onImport = { nav.navigate("import") { launchSingleTop = true } },
                                 onSettings = { nav.navigate("settings") { launchSingleTop = true } },
                                 onHidden = { nav.navigate("hidden") { launchSingleTop = true } },
@@ -218,6 +353,13 @@ class MainActivity : ComponentActivity() {
                                 onReview = { nav.navigate("review") { launchSingleTop = true } },
                                 onPomodoro = { nav.navigate("pomodoro") { launchSingleTop = true } },
                                 onWhatsNew = { nav.navigate("whatsnew") { launchSingleTop = true } },
+                                onAssignments = { nav.navigate("assignments") { launchSingleTop = true } },
+                                onFlashcards = { nav.navigate("flashcards") { launchSingleTop = true } },
+                                onNewCard = {
+                                    flashcards.startNew()
+                                    nav.navigate("flashcards") { launchSingleTop = true }
+                                },
+                                onStudy = { nav.navigate("study") { launchSingleTop = true } },
                                 onStartDaily = {
                                     tracker.startDailyQuiz { ids ->
                                         if (ids.isNotEmpty()) {
@@ -231,7 +373,15 @@ class MainActivity : ComponentActivity() {
                                 onResumeFocus = tracker::resumeFocus,
                                 onFinishFocus = tracker::finishFocus,
                                 onDiscardFocus = tracker::discardFocus,
-                                onLogStudy = tracker::logStudy
+                                onLogStudy = tracker::logStudy,
+                                onAddReading = { source, done -> tracker.addReadingPlan(source, done) },
+                                onUpdateReading = tracker::updateReadingProgress,
+                                onDeleteReading = tracker::deleteReadingPlan,
+                                onDismissReminder = {
+                                    tracker.dismissReminder()
+                                    Toast.makeText(applicationContext, "Reminder dismissed until tomorrow.", Toast.LENGTH_SHORT).show()
+                                },
+                                onClearReadingNotice = tracker::clearReadingNotice
                             )
                         }
                         composable("practice") {
@@ -248,10 +398,25 @@ class MainActivity : ComponentActivity() {
                                 onFlag = session::toggleFlag,
                                 onPause = session::togglePause,
                                 onExit = session::exit,
+                                onJump = session::jumpTo,
                                 onImport = { nav.navigate("import") { launchSingleTop = true } },
                                 onFilters = { nav.navigate("filters") { launchSingleTop = true } },
                                 onTimedTest = { nav.navigate("test") { launchSingleTop = true } }
                             )
+                        }
+                        composable("study") {
+                            StudyScreen(
+                                state = studyState,
+                                vm = study,
+                                onOpenTools = { nav.navigate("studytools") { launchSingleTop = true } },
+                                onOpenStats = { nav.navigate("studystats") { launchSingleTop = true } }
+                            )
+                        }
+                        composable("studytools") {
+                            StudyToolsScreen(vm = studyTools, onBack = { nav.popBackStack() })
+                        }
+                        composable("studystats") {
+                            StudyStatsScreen(vm = studyStats, onBack = { nav.popBackStack() })
                         }
                         composable("reference") {
                             ReferenceScreen(onBack = { nav.popBackStack() })
@@ -263,8 +428,21 @@ class MainActivity : ComponentActivity() {
                                     startSession(SessionMode.WEAK, 10, null, skill)
                                 },
                                 onExport = { nav.navigate("export") { launchSingleTop = true } },
-                                onInsights = { nav.navigate("insights") { launchSingleTop = true } }
+                                onData = { nav.navigate("data") { launchSingleTop = true } },
+                                onInsights = { nav.navigate("insights") { launchSingleTop = true } },
+                                onAssignments = { nav.navigate("assignments") { launchSingleTop = true } },
+                                onFlashcards = { nav.navigate("flashcards") { launchSingleTop = true } },
+                                onAgent = { nav.navigate("agent") { launchSingleTop = true } }
                             )
+                        }
+                        composable("assignments") {
+                            AssignmentsScreen(vm = assignments, onBack = { nav.popBackStack() })
+                        }
+                        composable("flashcards") {
+                            FlashcardsScreen(vm = flashcards, onBack = { nav.popBackStack() })
+                        }
+                        composable("agent") {
+                            AgentScreen(vm = agent, onBack = { nav.popBackStack() })
                         }
                         composable("import") {
                             ImportScreen(
@@ -274,8 +452,16 @@ class MainActivity : ComponentActivity() {
                                 onDocuments = tracker::importDocuments,
                                 onSamples = tracker::importSamples,
                                 onText = tracker::importText,
-                                onStarterPack = tracker::importStarterPack
+                                onQuickAdd = tracker::importQuickAdd,
+                                onConfirm = tracker::confirmImport,
+                                onCancel = tracker::cancelImport,
+                                onScan = tracker::scanBrokenNotes,
+                                onStarterPack = tracker::importStarterPack,
+                                onServiceImport = { nav.navigate("serviceimport") { launchSingleTop = true } }
                             )
+                        }
+                        composable("serviceimport") {
+                            ServiceImportScreen(vm = serviceImport, onBack = { nav.popBackStack() })
                         }
                         composable("filters") {
                             FilterScreen(
@@ -338,8 +524,7 @@ class MainActivity : ComponentActivity() {
                         }
                         composable("insights") {
                             InsightsScreen(
-                                questions = trackerState.questions,
-                                today = trackerState.today,
+                                state = trackerState,
                                 onPracticeIds = { ids, label ->
                                     session.startIds(ids, label)
                                     nav.navigate("practice") { launchSingleTop = true }
@@ -379,6 +564,9 @@ class MainActivity : ComponentActivity() {
                                 onBack = { nav.popBackStack() }
                             )
                         }
+                        composable("data") {
+                            DataScreen(vm = data, onBack = { nav.popBackStack() })
+                        }
                         composable("export") {
                             ExportScreen(
                                 questions = trackerState.questions,
@@ -396,10 +584,23 @@ class MainActivity : ComponentActivity() {
                             SettingsScreen(
                                 settings = settings,
                                 daily = trackerState.daily,
+                                reminder = settings.reminder,
+                                notificationStatus = notificationStatus,
                                 onSave = settingsStore::save,
                                 onDailyEnabled = { tracker.updateDaily(enabled = it) },
                                 onDailyCount = { tracker.updateDaily(count = it) },
                                 onDailyFreeze = { tracker.updateDaily(freezeEnabled = it) },
+                                onReminderEnabled = tracker::setReminderEnabled,
+                                onReminderHour = tracker::setReminderHour,
+                                onReminderOs = { enabled ->
+                                    tracker.setReminderOsNotifications(enabled)
+                                    if (enabled) requestNotificationPermission()
+                                },
+                                onReminderDismiss = {
+                                    tracker.dismissReminder()
+                                    Toast.makeText(applicationContext, "Reminder dismissed until tomorrow.", Toast.LENGTH_SHORT).show()
+                                },
+                                onRequestNotificationPermission = requestNotificationPermission,
                                 onReset = { settingsStore.reset() },
                                 onBack = { nav.popBackStack() }
                             )

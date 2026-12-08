@@ -17,15 +17,176 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         WhatsNewStateEntity::class,
         DailyQuizStateEntity::class,
         StudySessionEntity::class,
-        FocusSessionEntity::class
+        FocusSessionEntity::class,
+        ReferenceGraphStateEntity::class,
+        ReferenceStudioStateEntity::class,
+        StudyWorkspaceEntity::class,
+        AssignmentEntity::class,
+        AssignmentSettingsEntity::class,
+        FlashcardEntity::class,
+        FlashcardSettingsEntity::class,
+        AgentSessionEntity::class,
+        AgentStateEntity::class,
+        ImportedNoteEntity::class,
+        ReadingPlanEntity::class
     ],
-    version = 16,
+    version = 25,
     exportSchema = false
 )
 abstract class McqDatabase : RoomDatabase() {
     abstract fun questionDao(): QuestionDao
 
+    abstract fun referenceGraphDao(): ReferenceGraphDao
+
+    abstract fun referenceStudioDao(): ReferenceStudioDao
+
+    abstract fun studyWorkspaceDao(): StudyWorkspaceDao
+
+    abstract fun assignmentDao(): AssignmentDao
+
+    abstract fun flashcardDao(): FlashcardDao
+
+    abstract fun agentDao(): AgentDao
+
+    abstract fun importedNoteDao(): ImportedNoteDao
+
+    abstract fun readingPlanDao(): ReadingPlanDao
+
     companion object {
+        /** Adds the local reading-plan schedules used by Today. */
+        val MIGRATION_24_25 = object : Migration(24, 25) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `reading_plans` (" +
+                        "`id` TEXT NOT NULL PRIMARY KEY, " +
+                        "`source` TEXT NOT NULL, " +
+                        "`read` INTEGER NOT NULL, " +
+                        "`updatedAt` INTEGER NOT NULL)"
+                )
+            }
+        }
+
+        /** Adds local notes imported from Evernote, Keep, Airtable, Notion, Bear and Roam exports. */
+        val MIGRATION_23_24 = object : Migration(23, 24) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `imported_notes` (" +
+                        "`id` TEXT NOT NULL PRIMARY KEY, " +
+                        "`path` TEXT NOT NULL, " +
+                        "`title` TEXT NOT NULL, " +
+                        "`body` TEXT NOT NULL, " +
+                        "`tagsJson` TEXT NOT NULL, " +
+                        "`created` TEXT NOT NULL, " +
+                        "`service` TEXT NOT NULL, " +
+                        "`url` TEXT NOT NULL, " +
+                        "`folder` TEXT NOT NULL, " +
+                        "`importedAt` INTEGER NOT NULL)"
+                )
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_imported_notes_path` ON `imported_notes` (`path`)")
+            }
+        }
+
+        /** Adds the local Study agent transcript, settings and bounded edit journal. */
+        val MIGRATION_22_23 = object : Migration(22, 23) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `agent_sessions` (" +
+                        "`id` TEXT NOT NULL PRIMARY KEY, " +
+                        "`title` TEXT NOT NULL, " +
+                        "`messagesJson` TEXT NOT NULL, " +
+                        "`model` TEXT NOT NULL, " +
+                        "`project` TEXT NOT NULL, " +
+                        "`updatedAt` INTEGER NOT NULL, " +
+                        "`pinned` INTEGER NOT NULL, " +
+                        "`archived` INTEGER NOT NULL)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `agent_state` (" +
+                        "`id` INTEGER NOT NULL PRIMARY KEY, " +
+                        "`stateJson` TEXT NOT NULL, " +
+                        "`updatedAt` INTEGER NOT NULL)"
+                )
+            }
+        }
+
+        /** Adds the local flashcard library and its one settings row. */
+        val MIGRATION_21_22 = object : Migration(21, 22) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `flashcards` (" +
+                        "`id` TEXT NOT NULL PRIMARY KEY, " +
+                        "`title` TEXT NOT NULL, " +
+                        "`deck` TEXT NOT NULL, " +
+                        "`course` TEXT NOT NULL, " +
+                        "`kind` TEXT NOT NULL, " +
+                        "`cardType` TEXT NOT NULL, " +
+                        "`front` TEXT NOT NULL, " +
+                        "`back` TEXT NOT NULL, " +
+                        "`studyStatus` TEXT NOT NULL, " +
+                        "`attempts` INTEGER NOT NULL, " +
+                        "`correctCount` INTEGER NOT NULL, " +
+                        "`streak` INTEGER NOT NULL, " +
+                        "`nextReview` TEXT NOT NULL, " +
+                        "`nextReviewAt` TEXT NOT NULL, " +
+                        "`intervalDays` INTEGER NOT NULL, " +
+                        "`sm2` TEXT NOT NULL, " +
+                        "`fsrs` TEXT NOT NULL, " +
+                        "`dataJson` TEXT NOT NULL, " +
+                        "`createdAt` INTEGER NOT NULL, " +
+                        "`updatedAt` INTEGER NOT NULL)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `flashcard_settings` (" +
+                        "`id` INTEGER NOT NULL PRIMARY KEY, " +
+                        "`stateJson` TEXT NOT NULL, " +
+                        "`updatedAt` INTEGER NOT NULL)"
+                )
+            }
+        }
+
+        /** Adds local assignments and their one settings row without touching existing work. */
+        val MIGRATION_20_21 = object : Migration(20, 21) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `assignments` (" +
+                        "`id` TEXT NOT NULL PRIMARY KEY, " +
+                        "`title` TEXT NOT NULL, " +
+                        "`course` TEXT NOT NULL, " +
+                        "`type` TEXT NOT NULL, " +
+                        "`category` TEXT NOT NULL, " +
+                        "`due` TEXT NOT NULL, " +
+                        "`examTime` TEXT NOT NULL, " +
+                        "`topicsJson` TEXT NOT NULL, " +
+                        "`estimate` INTEGER NOT NULL, " +
+                        "`weight` REAL NOT NULL, " +
+                        "`status` TEXT NOT NULL, " +
+                        "`points` REAL, " +
+                        "`earned` REAL, " +
+                        "`percentInput` REAL, " +
+                        "`createdAt` INTEGER NOT NULL, " +
+                        "`updatedAt` INTEGER NOT NULL)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `assignment_settings` (" +
+                        "`id` INTEGER NOT NULL PRIMARY KEY, " +
+                        "`stateJson` TEXT NOT NULL, " +
+                        "`updatedAt` INTEGER NOT NULL)"
+                )
+            }
+        }
+
+        /** Adds the one local Study workspace row (Feynman, planner, subjects, tasks). */
+        val MIGRATION_19_20 = object : Migration(19, 20) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `study_workspace_state` (" +
+                        "`id` INTEGER NOT NULL PRIMARY KEY, " +
+                        "`stateJson` TEXT NOT NULL, " +
+                        "`updatedAt` INTEGER NOT NULL)"
+                )
+            }
+        }
+
         /** Adds the note's time target and the skip counters without losing tracking. */
         val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -116,6 +277,42 @@ abstract class McqDatabase : RoomDatabase() {
                         "`runningSince` INTEGER, " +
                         "`accumulatedMs` INTEGER NOT NULL)"
                 )
+            }
+        }
+
+        /** Adds the one Reference graph row: folders, image calibration and bounded history. */
+        val MIGRATION_16_17 = object : Migration(16, 17) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `reference_graph_state` (" +
+                        "`id` INTEGER NOT NULL PRIMARY KEY, " +
+                        "`stateJson` TEXT NOT NULL, " +
+                        "`updatedAt` INTEGER NOT NULL)"
+                )
+            }
+        }
+
+        /** Adds the geometry, 3D and vector-field workspace rows for Reference batch 5. */
+        val MIGRATION_17_18 = object : Migration(17, 18) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `reference_studio_state` (" +
+                        "`id` INTEGER NOT NULL PRIMARY KEY, " +
+                        "`stateJson` TEXT NOT NULL, " +
+                        "`updatedAt` INTEGER NOT NULL)"
+                )
+            }
+        }
+
+        /** Adds the adaptive-mastery facets the note importer already reads. */
+        val MIGRATION_18_19 = object : Migration(18, 19) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `questions` ADD COLUMN `topic` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `questions` ADD COLUMN `subtopic` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `questions` ADD COLUMN `exam` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `questions` ADD COLUMN `tagsJson` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `questions` ADD COLUMN `declaredType` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `questions` ADD COLUMN `sourceNote` TEXT NOT NULL DEFAULT ''")
             }
         }
 

@@ -1,6 +1,8 @@
 package com.mcq_tracker.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -28,6 +31,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -37,20 +41,44 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.mcq_tracker.domain.AnswerTypes
 import com.mcq_tracker.domain.GradedAnswer
 import com.mcq_tracker.domain.Matching
 import com.mcq_tracker.domain.MissReasons
+import com.mcq_tracker.domain.PracticeTools
 import com.mcq_tracker.domain.QuestionMode
 import com.mcq_tracker.domain.QuickPractice
 import com.mcq_tracker.domain.ResultDetail
@@ -82,6 +110,7 @@ fun PracticeScreen(
     onFlag: () -> Unit,
     onPause: () -> Unit,
     onExit: () -> Unit,
+    onJump: (Int) -> Unit,
     onImport: () -> Unit,
     onFilters: () -> Unit,
     onTimedTest: () -> Unit
@@ -100,7 +129,8 @@ fun PracticeScreen(
             onTagMiss = onTagMiss,
             onFlag = onFlag,
             onPause = onPause,
-            onExit = onExit
+            onExit = onExit,
+            onJump = onJump
         )
     }
 }
@@ -177,7 +207,7 @@ private fun StartPanel(
 
         Text("Or a fixed set", style = MaterialTheme.typography.labelLarge)
         OutlinedButton(
-            onClick = { onStart(SessionMode.MIXED, 10, null, null) },
+            onClick = { onStart(SessionMode.SMART, 10, null, null) },
             modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
         ) { Text("10 mixed questions") }
         OutlinedButton(
@@ -185,7 +215,7 @@ private fun StartPanel(
             modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
         ) { Text("Due review") }
         OutlinedButton(
-            onClick = { onStart(SessionMode.NEW, 10, null, null) },
+            onClick = { onStart(SessionMode.UNSEEN, 10, null, null) },
             modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
         ) { Text("New questions") }
         OutlinedButton(
@@ -213,7 +243,7 @@ private fun EmptyPanel(
             color = MaterialTheme.colorScheme.outline
         )
         Button(
-            onClick = { onStart(SessionMode.MIXED, 10, null, null) },
+            onClick = { onStart(SessionMode.SMART, 10, null, null) },
             modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
         ) { Text("Practise anyway") }
         OutlinedButton(
@@ -255,7 +285,7 @@ private fun SummaryPanel(
             modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
         ) { Text("Done") }
         OutlinedButton(
-            onClick = { onExit(); onStart(SessionMode.MIXED, 10, null, null) },
+            onClick = { onExit(); onStart(SessionMode.SMART, 10, null, null) },
             modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
         ) { Text("Start another session") }
     }
@@ -272,9 +302,22 @@ private fun ActivePanel(
     onTagMiss: (String) -> Unit,
     onFlag: () -> Unit,
     onPause: () -> Unit,
-    onExit: () -> Unit
+    onExit: () -> Unit,
+    onJump: (Int) -> Unit
 ) {
     val q = state.current ?: return
+    val focusRequester = remember { FocusRequester() }
+    var sheetOpen by rememberSaveable { mutableStateOf(false) }
+    var activeTool by rememberSaveable { mutableStateOf<String?>(null) }
+    var timerHidden by rememberSaveable { mutableStateOf(false) }
+    var eliminator by rememberSaveable { mutableStateOf(false) }
+    var zoom by rememberSaveable { mutableStateOf(100) }
+    var contrast by rememberSaveable { mutableStateOf(false) }
+    var expandPassage by rememberSaveable { mutableStateOf(false) }
+    var lineReader by rememberSaveable { mutableStateOf(false) }
+    var lineBand by remember(q.id) { mutableFloatStateOf(0.35f) }
+    var textEntryFocused by remember { mutableStateOf(false) }
+    val calculator = remember { PracticeCalculatorState() }
     var confirmExclude by remember(q.id) { mutableStateOf(false) }
     var showSetAside by remember(q.id) { mutableStateOf(false) }
     var picked by remember(q.id) { mutableStateOf(emptySet<String>()) }
@@ -299,24 +342,135 @@ private fun ActivePanel(
     val matchingComplete = q.questionType != QuestionMode.MATCH || (q.pairs.isNotEmpty() && picks.size == q.pairs.size)
     val canSubmit = !submitted && confidence > 0 && chosen().isNotBlank() && matchingComplete
 
-    Column(Modifier.fillMaxSize()) {
+    fun runShortcut(action: String) {
+        when (action) {
+            "help" -> {
+                activeTool = if (sheetOpen && activeTool == "help") null else "help"
+                sheetOpen = true
+            }
+            "calculator", "reference", "navigator", "highlights" -> {
+                activeTool = if (sheetOpen && activeTool == action) null else action
+                sheetOpen = true
+            }
+            "timer" -> timerHidden = !timerHidden
+            "review" -> onFlag()
+            "eliminator" -> {
+                eliminator = !eliminator
+                activeTool = if (eliminator) "eliminator" else null
+            }
+            "line-reader" -> lineReader = !lineReader
+            "zoom-in" -> zoom = PracticeTools.zoomIn(zoom)
+            "zoom-out" -> zoom = PracticeTools.zoomOut(zoom)
+            "zoom-reset" -> zoom = 100
+        }
+    }
+
+    fun pickTool(id: String) {
+        when (id) {
+            "timer" -> timerHidden = !timerHidden
+            "review" -> onFlag()
+            "contrast" -> contrast = !contrast
+            "lineReader" -> lineReader = !lineReader
+            "expand" -> if (q.stimulus.isNotBlank()) {
+                expandPassage = !expandPassage
+                if (expandPassage) tab = 0
+            }
+            "eliminator" -> {
+                eliminator = !eliminator
+                if (eliminator) {
+                    activeTool = "eliminator"
+                    sheetOpen = true
+                } else if (activeTool == "eliminator") {
+                    activeTool = null
+                }
+            }
+            else -> activeTool = if (activeTool == id) null else id
+        }
+    }
+
+    LaunchedEffect(q.id) { focusRequester.requestFocus() }
+    LaunchedEffect(sheetOpen) { if (!sheetOpen) focusRequester.requestFocus() }
+
+    Column(
+        Modifier.fillMaxSize()
+            .focusRequester(focusRequester)
+            .focusable()
+            .onPreviewKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                val name = when (event.key) {
+                    Key.F1 -> "f1"
+                    Key.A -> "a"
+                    Key.C -> "c"
+                    Key.D -> "d"
+                    Key.G -> "g"
+                    Key.H -> "h"
+                    Key.L -> "l"
+                    Key.O -> "o"
+                    Key.R -> "r"
+                    Key.T -> "t"
+                    Key.V -> "v"
+                    Key.Equals, Key.Plus -> "+"
+                    Key.Minus -> "-"
+                    Key.Zero -> "0"
+                    else -> null
+                } ?: return@onPreviewKeyEvent false
+                val action = PracticeTools.shortcut(
+                    name,
+                    ctrl = event.isCtrlPressed,
+                    meta = event.isMetaPressed,
+                    alt = event.isAltPressed,
+                    shift = event.isShiftPressed
+                ) ?: return@onPreviewKeyEvent false
+                runShortcut(action)
+                true
+            }
+            .onKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
+                if (event.nativeKeyEvent.repeatCount > 0) return@onKeyEvent false
+                val name = when (event.key) {
+                    Key.Spacebar -> " "
+                    Key.Enter -> "enter"
+                    Key.Escape -> "escape"
+                    else -> return@onKeyEvent false
+                }
+                val action = PracticeTools.practiceAction(
+                    key = name,
+                    ctrl = event.isCtrlPressed,
+                    meta = event.isMetaPressed,
+                    alt = event.isAltPressed,
+                    shift = event.isShiftPressed,
+                    question = state.verdict == null && !state.awaitingSelfGrade,
+                    result = state.verdict != null,
+                    submitReady = canSubmit,
+                    textEntry = textEntryFocused
+                ) ?: return@onKeyEvent false
+                when (action) {
+                    "submit" -> onSubmit(chosen(), confidence)
+                    "next" -> onNext()
+                    "end" -> onExit()
+                }
+                true
+            }
+    ) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = McqSpacing.s16, vertical = McqSpacing.s8),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text("${state.index + 1} / ${state.total}", style = MaterialTheme.typography.labelLarge)
             Spacer(Modifier.weight(1f))
-            Text(
-                ResultDetails.clock(state.elapsedSec),
-                style = MaterialTheme.typography.labelLarge,
-                color = if (overTarget) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
-            )
-            state.remainingSec?.let { left ->
+            if (PracticeTools.timerVisible(timerHidden, state.remainingSec?.toLong())) {
                 Text(
-                    " · ${ResultDetails.clock(left)} left",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.outline
+                    ResultDetails.clock(state.elapsedSec),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (overTarget) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
                 )
+                state.remainingSec?.let { left ->
+                    Text(
+                        " · ${ResultDetails.clock(left)} left",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                }
             }
             IconButton(onClick = onPause) {
                 Icon(
@@ -331,6 +485,9 @@ private fun ActivePanel(
                     tint = if (q.flagged) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
                 )
             }
+            IconButton(onClick = { sheetOpen = true }) {
+                Icon(Icons.Outlined.Tune, contentDescription = "Testing tools")
+            }
             TextButton(onClick = onExit) { Text("End") }
         }
 
@@ -343,18 +500,27 @@ private fun ActivePanel(
             )
         }
 
-        if (q.stimulus.isNotBlank()) {
+        if (q.stimulus.isNotBlank() && !expandPassage) {
             TabRow(selectedTabIndex = tab) {
                 Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Passage") })
                 Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Question") })
             }
         }
 
-        Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(McqSpacing.s16),
-            verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
+        val baseDensity = LocalDensity.current
+        val contentColor = if (contrast) Color.Black else LocalContentColor.current
+        CompositionLocalProvider(
+            LocalDensity provides Density(baseDensity.density, baseDensity.fontScale * zoom / 100f)
         ) {
-            if (q.stimulus.isNotBlank() && tab == 0) {
+            CompositionLocalProvider(LocalContentColor provides contentColor) {
+                Box(
+                    Modifier.weight(1f).background(if (contrast) Color.White else Color.Unspecified)
+                ) {
+                    Column(
+                        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(McqSpacing.s16),
+                        verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
+                    ) {
+            if (q.stimulus.isNotBlank() && (tab == 0 || expandPassage)) {
                 Text(q.stimulus, style = MaterialTheme.typography.bodyLarge)
             } else {
                 Text(
@@ -386,6 +552,7 @@ private fun ActivePanel(
                                 singleLine = true,
                                 label = { Text("Your answer") },
                                 modifier = Modifier.fillMaxWidth()
+                                    .onFocusChanged { textEntryFocused = it.isFocused }
                             )
                         } else {
                             q.choices.forEach { choice ->
@@ -399,13 +566,18 @@ private fun ActivePanel(
                                             .heightIn(min = McqSpacing.touchMin)
                                             .selectable(
                                                 selected = choice.letter in picked,
-                                                enabled = !submitted && !crossedOut,
+                                                enabled = !submitted && (!crossedOut || eliminator),
                                                 onClick = {
-                                                    picked = if (q.questionType == QuestionMode.MULTI) {
-                                                        if (choice.letter in picked) picked - choice.letter
-                                                        else picked + choice.letter
+                                                    if (eliminator) {
+                                                        crossed = if (crossedOut) crossed - choice.letter else crossed + choice.letter
+                                                        if (!crossedOut) picked = picked - choice.letter
                                                     } else {
-                                                        setOf(choice.letter)
+                                                        picked = if (q.questionType == QuestionMode.MULTI) {
+                                                            if (choice.letter in picked) picked - choice.letter
+                                                            else picked + choice.letter
+                                                        } else {
+                                                            setOf(choice.letter)
+                                                        }
                                                     }
                                                 }
                                             ),
@@ -507,6 +679,7 @@ private fun ActivePanel(
                             label = { Text(if (q.answer.isBlank()) "Your answer (no key on this note)" else "Your answer") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             modifier = Modifier.fillMaxWidth()
+                                .onFocusChanged { textEntryFocused = it.isFocused }
                         )
                     }
                 }
@@ -572,6 +745,33 @@ private fun ActivePanel(
                         }
                     }
                 }
+                    }
+                    }
+                    if (lineReader) {
+                        Box(
+                            Modifier.fillMaxSize()
+                                .pointerInput(q.id) {
+                                    detectDragGestures { change, dragAmount ->
+                                        change.consume()
+                                        val height = size.height.toFloat().coerceAtLeast(1f)
+                                        lineBand = (lineBand + dragAmount.y / height).coerceIn(0.08f, 0.92f)
+                                    }
+                                }
+                                .drawWithContent {
+                                    drawContent()
+                                    val band = size.height * 0.12f
+                                    val top = (size.height * lineBand - band / 2f).coerceIn(0f, size.height)
+                                    val bottom = (top + band).coerceAtMost(size.height)
+                                    drawRect(Color.Black.copy(alpha = 0.45f), size = Size(size.width, top))
+                                    drawRect(
+                                        Color.Black.copy(alpha = 0.45f),
+                                        topLeft = Offset(0f, bottom),
+                                        size = Size(size.width, (size.height - bottom).coerceAtLeast(0f))
+                                    )
+                                }
+                        )
+                    }
+                }
             }
         }
 
@@ -601,6 +801,38 @@ private fun ActivePanel(
                 ) { Text(if (state.index + 1 >= state.total) "Finish" else "Next question") }
             }
         }
+    }
+
+    if (sheetOpen) {
+        PracticeToolsSheet(
+            question = q,
+            tool = activeTool,
+            onSelectTool = ::pickTool,
+            onClose = {
+                sheetOpen = false
+                activeTool = null
+            },
+            timerHidden = timerHidden,
+            eliminator = eliminator,
+            onClearCrossed = { crossed = emptySet() },
+            crossed = crossed,
+            zoom = zoom,
+            onZoomIn = { zoom = PracticeTools.zoomIn(zoom) },
+            onZoomOut = { zoom = PracticeTools.zoomOut(zoom) },
+            onZoomReset = { zoom = 100 },
+            contrast = contrast,
+            expand = expandPassage,
+            lineReader = lineReader,
+            flagged = q.flagged,
+            questions = state.questions,
+            currentIndex = state.index,
+            onJump = { index ->
+                onJump(index)
+                sheetOpen = false
+                activeTool = null
+            },
+            calculator = calculator
+        )
     }
 
     if (confirmExclude) {

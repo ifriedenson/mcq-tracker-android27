@@ -53,10 +53,15 @@ private val SECTIONS = listOf(
     "units" to "Unit converter",
     "calculator" to "Calculator",
     "graph" to "Graph",
+    "geometry" to "Geometry",
+    "threeD" to "3D",
+    "fields" to "Vector field",
     "matrix" to "Matrix",
     "constants" to "Constants",
     "elements" to "Periodic table",
-    "sheets" to "Sheets"
+    "sheets" to "Sheets",
+    "ap" to "AP score",
+    "apResources" to "AP resources"
 )
 
 /** The local Reference view: browse, search and entry detail for its static sections. */
@@ -72,7 +77,7 @@ fun ReferenceScreen(onBack: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text("Reference", style = MaterialTheme.typography.displayLarge)
                 Text(
-                    "Bundled formulas, constants, units, structures, graphs, matrices and sheets. Everything is local and works offline.",
+                    "Bundled formulas, constants, units, structures, graphs, matrices, sheets, AP score estimates and official AP links. Everything is local and works offline.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline
                 )
@@ -98,10 +103,15 @@ fun ReferenceScreen(onBack: () -> Unit) {
                 "units" -> UnitsSection()
                 "calculator" -> CalculatorSection()
                 "graph" -> GraphSection()
+                "geometry" -> GeometrySection()
+                "threeD" -> ThreeDSection()
+                "fields" -> VectorFieldSection()
                 "matrix" -> MatrixSection()
                 "constants" -> ConstantsSection()
                 "elements" -> ElementsSection()
                 "sheets" -> SheetsSection()
+                "ap" -> ApScoreSection()
+                "apResources" -> ApResourcesSection()
                 else -> FormulasSection()
             }
             Spacer(Modifier.padding(bottom = McqSpacing.s8))

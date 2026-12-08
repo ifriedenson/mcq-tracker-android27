@@ -15,7 +15,8 @@ data class AppSettings(
     val dailyCap: Int = 0,
     val targetSeconds: Int = 0,
     val dailyGoalMinutes: Int = StudyLog.DEFAULT_GOAL_MINUTES,
-    val lastCourse: String = ""
+    val lastCourse: String = "",
+    val reminder: Reminder.Model = Reminder.Model()
 ) {
     /** Exactly three labels are valid; anything else falls back to the defaults. */
     val labels: List<String> get() = if (confidenceLabels.size == 3) confidenceLabels else DEFAULT_LABELS
@@ -37,7 +38,8 @@ data class AppSettings(
             cap: Int,
             target: Int,
             goal: Int = StudyLog.DEFAULT_GOAL_MINUTES,
-            lastCourse: String? = null
+            lastCourse: String? = null,
+            reminder: Reminder.Model = Reminder.Model()
         ): AppSettings {
             val parsedIntervals = SettingsRules.parseIntervals(intervals.orEmpty()) ?: DEFAULT_INTERVALS
             val parsedLabels = SettingsRules.parseLabels(labels.orEmpty()) ?: DEFAULT_LABELS
@@ -47,7 +49,8 @@ data class AppSettings(
                 dailyCap = SettingsRules.clampCap(cap),
                 targetSeconds = SettingsRules.clampTarget(target),
                 dailyGoalMinutes = SettingsRules.clampGoal(goal),
-                lastCourse = lastCourse.orEmpty().trim()
+                lastCourse = lastCourse.orEmpty().trim(),
+                reminder = Reminder.normalize(reminder)
             )
         }
     }

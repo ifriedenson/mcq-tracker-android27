@@ -41,7 +41,11 @@ fun DashboardScreen(
     state: TrackerState,
     onPracticeWeak: (String) -> Unit,
     onExport: () -> Unit,
-    onInsights: () -> Unit
+    onData: () -> Unit,
+    onInsights: () -> Unit,
+    onAssignments: () -> Unit,
+    onFlashcards: () -> Unit,
+    onAgent: () -> Unit
 ) {
     val overall = state.overall
     LazyVerticalGrid(
@@ -75,6 +79,18 @@ fun DashboardScreen(
                     onClick = onInsights,
                     modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
                 ) { Text("Insights: progress and errors") }
+                OutlinedButton(
+                    onClick = onAssignments,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+                ) { Text("Assignments & grades") }
+                OutlinedButton(
+                    onClick = onFlashcards,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+                ) { Text("Flashcards & decks") }
+                OutlinedButton(
+                    onClick = onAgent,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+                ) { Text("Study agent") }
             }
         }
         item {
@@ -183,6 +199,20 @@ fun DashboardScreen(
                         color = MaterialTheme.colorScheme.outline
                     )
                 }
+            }
+        }
+        item {
+            SectionCard("Data and backups") {
+                Text(
+                    "Browse local questions, cards and imported notes, export or restore a study bundle, " +
+                        "and write a note copy back through the file picker.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.outline
+                )
+                OutlinedButton(
+                    onClick = onData,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+                ) { Text("Open data and backups") }
             }
         }
         item {
