@@ -254,7 +254,9 @@ mirrors, preview tokens).
 
 - `./gradlew test` -> **660 tests, 0 failures** (70 classes).
 - `./gradlew assembleDebug` -> BUILD SUCCESSFUL, `app/build/outputs/apk/debug/app-debug.apk`
-  (version 0.42.0 / versionCode 42, 20,664,755 bytes / 19.7 MB).
+  (version 0.42.0 / versionCode 42, 20,664,755 bytes / 19.7 MB). The published release asset for the
+  same commit is 19,252,535 bytes / 18.4 MB, because CI builds with its own Gradle cache; the
+  downloaded asset reports `versionCode 42`, `versionName 0.42.0` and contains the 0.42.0 strings.
 - **First device pass.** The app was installed and walked on the Android emulator
   (emulator 37.3.10.0, API 30 x86_64 default image, 1080x1920 @ 480 dpi = **360 dp**, booted with
   `-no-window -no-snapshot -no-audio -gpu swiftshader_indirect`, no Xvfb needed because the window
