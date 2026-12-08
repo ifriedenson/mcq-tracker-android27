@@ -272,6 +272,10 @@ object Flashcards {
         sourceQuestionId: String = "",
         image: String = "",
         maskLabel: String = "",
+        maskX: Double = 0.0,
+        maskY: Double = 0.0,
+        maskW: Double = 100.0,
+        maskH: Double = 100.0,
         now: Long = System.currentTimeMillis()
     ): Card? {
         val f = front.trim()
@@ -302,6 +306,10 @@ object Flashcards {
                 sourceQuestionId = sourceQuestionId.trim(),
                 image = image.trim(),
                 maskLabel = maskLabel.trim(),
+                maskX = maskX,
+                maskY = maskY,
+                maskW = maskW,
+                maskH = maskH,
                 createdAt = now,
                 updatedAt = now
             )
@@ -322,6 +330,10 @@ object Flashcards {
         scheduler: String,
         image: String = card.image,
         maskLabel: String = card.maskLabel,
+        maskX: Double = card.maskX,
+        maskY: Double = card.maskY,
+        maskW: Double = card.maskW,
+        maskH: Double = card.maskH,
         now: Long = System.currentTimeMillis()
     ): Card? {
         val f = front.trim()
@@ -346,6 +358,10 @@ object Flashcards {
                 scheduler = normalizeSchedulerChoice(scheduler),
                 image = image.trim(),
                 maskLabel = maskLabel.trim(),
+                maskX = maskX,
+                maskY = maskY,
+                maskW = maskW,
+                maskH = maskH,
                 updatedAt = now
             )
         )

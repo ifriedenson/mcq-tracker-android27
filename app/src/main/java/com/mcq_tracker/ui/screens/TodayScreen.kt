@@ -42,6 +42,7 @@ import com.mcq_tracker.domain.SessionMode
 import com.mcq_tracker.domain.StudyLog
 import com.mcq_tracker.domain.TodayDashboard
 import com.mcq_tracker.ui.TrackerState
+import com.mcq_tracker.domain.Frq
 import com.mcq_tracker.ui.components.SectionCard
 import com.mcq_tracker.ui.components.StatTile
 import com.mcq_tracker.ui.tokens.McqSpacing
@@ -88,7 +89,9 @@ fun TodayScreen(
     onUpdateReading: (String, Int) -> Unit,
     onDeleteReading: (String) -> Unit,
     onDismissReminder: () -> Unit,
-    onClearReadingNotice: () -> Unit
+    onClearReadingNotice: () -> Unit,
+    onMixedReview: () -> Unit = {},
+    onOpenFrq: () -> Unit = {}
 ) {
     val overall = state.overall
     val today = state.today
@@ -279,6 +282,52 @@ fun TodayScreen(
             }
         }
 
+        val frq = Frq.section(state.frqPrompts, today)
+        if (frq.dueCount > 0) {
+            SectionCard(Frq.TITLE) {
+                Text(
+                    "${frq.dueCount} free-response prompt${if (frq.dueCount == 1) "" else "s"} due",
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Text(Frq.META, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                frq.due.forEach { entry ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(entry.title, style = MaterialTheme.typography.bodyLarge)
+                            Text(entry.scoreLine, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                        }
+                        TextButton(onClick = onOpenFrq) { Text("Practice") }
+                    }
+                }
+                if (frq.upcoming > 0) {
+                    Text(
+                        "${frq.upcoming} more scheduled for later this week.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                }
+                Button(
+                    onClick = onOpenFrq,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+                ) {
+                    Text(Frq.OPEN_PRACTICE)
+                }
+            }
+        } else if (state.frqPrompts.isEmpty()) {
+            // Without a vault there is no note to scan for AP FRQ prompts, so this
+            // card is also the way in: it opens the screen that creates the first one.
+            SectionCard(Frq.TITLE) {
+                Text("No free-response prompts yet", style = MaterialTheme.typography.titleMedium)
+                Text(Frq.META, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                Button(
+                    onClick = onOpenFrq,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+                ) {
+                    Text(Frq.NEW_PROMPT)
+                }
+            }
+        }
+
         if (state.dailyStatus.enabled) {
             SectionCard("Daily quiz") {
                 val daily = state.dailyStatus
@@ -449,6 +498,12 @@ fun TodayScreen(
                             modifier = Modifier.weight(1f).heightIn(min = McqSpacing.touchMin)
                         ) { Text("Review ${due.shown.cardTotal}") }
                     }
+                }
+                if (due.shown.questions > 0 && due.shown.cardTotal > 0) {
+                    Button(
+                        onClick = onMixedReview,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+                    ) { Text("Start mixed review") }
                 }
                 TextButton(onClick = { showQueue = true }, modifier = Modifier.fillMaxWidth()) { Text("Open due queue") }
             }

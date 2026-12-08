@@ -51,6 +51,7 @@ fun SettingsScreen(
     onReminderDismiss: () -> Unit,
     onRequestNotificationPermission: () -> Unit,
     onReset: () -> Unit,
+    onData: () -> Unit,
     onBack: () -> Unit
 ) {
     var intervalsText by remember(settings) { mutableStateOf(settings.intervals.joinToString(", ")) }
@@ -264,6 +265,16 @@ fun SettingsScreen(
             },
             modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
         ) { Text("Save settings") }
+
+        OutlinedButton(
+            onClick = onData,
+            modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+        ) { Text("Data and study bundles") }
+        Text(
+            "Browse every local note, export a study bundle for the plugin, or restore one.",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.outline
+        )
 
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
             OutlinedButton(

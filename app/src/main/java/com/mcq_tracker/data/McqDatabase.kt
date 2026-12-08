@@ -28,9 +28,11 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         AgentSessionEntity::class,
         AgentStateEntity::class,
         ImportedNoteEntity::class,
-        ReadingPlanEntity::class
+        ReadingPlanEntity::class,
+        FrqPromptEntity::class,
+        FrqAttemptEntity::class
     ],
-    version = 25,
+    version = 26,
     exportSchema = false
 )
 abstract class McqDatabase : RoomDatabase() {
@@ -52,7 +54,54 @@ abstract class McqDatabase : RoomDatabase() {
 
     abstract fun readingPlanDao(): ReadingPlanDao
 
+    abstract fun frqDao(): FrqDao
+
     companion object {
+        /** Adds the local FRQ prompts and their saved attempts. */
+        val MIGRATION_25_26 = object : Migration(25, 26) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `frq_prompts` (" +
+                        "`id` TEXT NOT NULL PRIMARY KEY, " +
+                        "`courseId` TEXT NOT NULL, " +
+                        "`course` TEXT NOT NULL, " +
+                        "`title` TEXT NOT NULL, " +
+                        "`kind` TEXT NOT NULL, " +
+                        "`question` TEXT NOT NULL, " +
+                        "`stimulus` TEXT NOT NULL, " +
+                        "`rubricJson` TEXT NOT NULL, " +
+                        "`sampleAnswer` TEXT NOT NULL, " +
+                        "`rubricSource` TEXT NOT NULL, " +
+                        "`attempts` INTEGER NOT NULL, " +
+                        "`lastPercent` REAL, " +
+                        "`missedJson` TEXT NOT NULL, " +
+                        "`lastRating` TEXT NOT NULL, " +
+                        "`gradedBy` TEXT NOT NULL, " +
+                        "`gradedOn` TEXT NOT NULL, " +
+                        "`intervalDays` INTEGER NOT NULL, " +
+                        "`nextReview` TEXT NOT NULL, " +
+                        "`createdAt` INTEGER NOT NULL, " +
+                        "`updatedAt` INTEGER NOT NULL)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `frq_attempts` (" +
+                        "`id` TEXT NOT NULL PRIMARY KEY, " +
+                        "`promptId` TEXT NOT NULL, " +
+                        "`takenOn` TEXT NOT NULL, " +
+                        "`earned` REAL NOT NULL, " +
+                        "`maxPoints` REAL NOT NULL, " +
+                        "`percent` REAL NOT NULL, " +
+                        "`rating` TEXT NOT NULL, " +
+                        "`gradedBy` TEXT NOT NULL, " +
+                        "`missedJson` TEXT NOT NULL, " +
+                        "`scoresJson` TEXT NOT NULL, " +
+                        "`answer` TEXT NOT NULL, " +
+                        "`createdAt` INTEGER NOT NULL)"
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_frq_attempts_promptId` ON `frq_attempts` (`promptId`)")
+            }
+        }
+
         /** Adds the local reading-plan schedules used by Today. */
         val MIGRATION_24_25 = object : Migration(24, 25) {
             override fun migrate(db: SupportSQLiteDatabase) {

@@ -4,7 +4,7 @@ A local-first Android port of the [mcq-tracker Obsidian plugin](https://github.c
 Questions are Markdown notes in the plugin's format; the app reads them, practises them with the
 plugin's grading and spaced-review rules, and keeps every attempt in a local database.
 
-**Version:** 0.41.0 (versionCode 41).
+**Version:** 0.42.0 (versionCode 42).
 
 **Parity status:** see [`docs/parity-gaps.md`](parity-gaps.md). The core loop (parse → grade →
 schedule → import) and the practice settings are equivalent and tested; the plugin's larger modules
@@ -250,43 +250,37 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 `python3 tools/verify.py` runs the static checks that do not need a JVM (file set, parser and SRS
 mirrors, preview tokens).
 
-## Verified on this VM (2026-12-06)
+## Verified on this VM (2026-12-08)
 
-- `gradle :app:testDebugUnitTest` → 605 tests, 0 failures (66 classes).
-- `gradle :app:assembleDebug` → BUILD SUCCESSFUL, `app/build/outputs/apk/debug/app-debug.apk`
-  (version 0.41.0, 20,471,830 bytes / 20.5 MB).
-- `python3 tools/verify.py` → ALL PASS.
-- **Not verified:** no emulator was started here, so the APK has not been launched and the Compose
-  screens have not been inspected on a device. Notification permission, channel delivery, Doze and
-  inexact-alarm timing, alarm re-arming after a reboot and the Today/Settings reminder UI were not
-  run; they are compiled and their pure decision logic is unit-tested. The Study workspace was not
-  rendered on a device: the eleven-tab row, long forms, keyboard/IME behaviour, score chips and the
-  subject/plan chip selectors need an emulator pass, as do the Courses grade/lecture forms, Course
-  health rows, the Time blocks Day/Week controls and the task repeat/tag/Remind controls. The
-  Assignments gradebook, task filters, editor fields, course cards and category/course settings
-  were not rendered on a device either; their maths, codec and ViewModel actions are unit-tested,
-  but layout, keyboard/IME behaviour and rotation were not run. The new Flashcards library, editor,
-  review and settings screens were not rendered on a device either; their scheduling, grading,
-  codec and ViewModel actions are unit-tested, but layout, long forms, chips, the four grade
-  buttons and rotation were not run. The new Study agent screen was not rendered on a device: its
-  role/command chip rows, long transcript, context picker, proposal cards and settings forms need an
-  emulator pass. Its prompt construction, context bounds, retrieval, parsing, review/journal actions
-  and ViewModel send/refusal paths are unit-tested with a fake provider; the shipped app has no
-  provider, so no real send was attempted. The new Today dashboard and reading-plan dialogs were
-  not rendered on a device: the counts, cards, due-queue dialog, starter checklist, reading-plan
-  editor and the new navigation callbacks are compiled and their domain/store logic is unit-tested,
-  but the Compose layout, picker flow and keyboard handling were not run. The service-export import screen was also not rendered: its file
-  picker, paste field, result/error cards and imported-note list are compiled and its parser/store are
-  unit-tested, but the Compose layout and picker flow were not run. The new
-  Study Tools and Study statistics screens were not rendered either: their tab row, long forms,
-  heatmap cells, day-detail expansion, goal progress actions and Cornell copy button need an
-  emulator pass. The new Data screen and its study-bundle file pickers were not rendered or run on
-  a device either; the ZIP builder/parser, note round-trip, restore plan and browser ordering are
-  unit-tested, but the Compose layout and the system picker flow were not. Draft and tab restoration is proven by a `SavedStateHandle` unit test, but no live
-  rotation or process death was run.
+- `./gradlew test` -> **660 tests, 0 failures** (67 classes).
+- `./gradlew assembleDebug` -> BUILD SUCCESSFUL, `app/build/outputs/apk/debug/app-debug.apk`
+  (version 0.42.0 / versionCode 42, 19,252,535 bytes / 19.3 MB).
+- **First device pass.** The app was installed and walked on the Android emulator
+  (emulator 37.3.10.0, API 30 x86_64 default image, 1080x1920 @ 480 dpi = **360 dp**, booted with
+  `-no-window -no-snapshot -no-audio -gpu swiftshader_indirect`, no Xvfb needed because the window
+  is disabled). Screens that rendered: first-run welcome, Today, Practice (question, answer,
+  confidence, submitted, graded feedback, session summary), Study workspace, Stats, Reference,
+  Settings, Flashcards (empty and editor), the image-occlusion editor with a picked local image,
+  Data (local notes + study bundle), the FRQ screen and its new-prompt form. Screenshots and the
+  finding/fix table live in [`docs/device-pass.md`](device-pass.md).
+- The pass found and this release fixes four defects: the **Data screen (study-bundle export and
+  import) had no entry point at all**, the bottom-nav **Reference label wrapped to two lines at
+  360 dp**, the **Image occlusion chip wrapped to three lines and clipped**, and the **graded
+  feedback panel sat half hidden behind the fixed Finish button** until the reader scrolled.
+- **Not verified on a device:** the study-bundle **import** could not be completed, because the
+  system file picker lists both bundles but its file rows do not respond to synthetic taps on this
+  emulator while its buttons and chips do; the ZIP parser, restore plan and applier are unit-tested
+  instead. Saving and grading an **FRQ attempt** was not completed for the same class of reason:
+  `adb input text` cannot type the rubric's leading `- [points]` marker, so the form reported
+  "0 criteria" and the save was rejected; scoring and the review interval are unit-tested
+  (`FrqTest`). The **interleaved mixed-review session** needs a due question and a due card at the
+  same time and neither existed on this fresh profile, so its screen was not opened on device.
+  Notification permission/generation, rotation, process death, long-form keyboard behaviour and the
+  Agent send path (no provider is configured) were not run.
 
-Build memory: 4 GB VM, no swap. `gradle.properties` caps Gradle at 1280 MB, the Kotlin daemon at
-1024 MB, disables parallel execution and limits workers to 2. Do not raise these on this host.
+Build memory: `gradle.properties` caps Gradle at 1024 MB, the Kotlin daemon at 1024 MB, disables
+parallel execution and limits workers to 1. The host later reported 7.9 GB, but the caps were kept:
+they are known to complete this build, and raising them is not needed.
 
 ## Architecture
 
@@ -303,14 +297,14 @@ Build memory: 4 GB VM, no swap. `gradle.properties` caps Gradle at 1280 MB, the 
   `welcome_state`, `pomodoro_state`, `whats_new_state`, `daily_quiz_state`, `study_sessions`,
   `focus_session`, `reference_graph_state`, `reference_studio_state`, `study_workspace_state`,
   `assignments`, `assignment_settings`, `flashcards`, `flashcard_settings`, `agent_sessions`,
-  `agent_state`, `imported_notes` and `reading_plans` (schema v25, with migrations through 24→25; 0.39.0, 0.40.0 and 0.41.0 add no table, so the schema stays v25; 0.32.0 adds grades, lectures, time blocks and task
+  `agent_state`, `imported_notes`, `reading_plans`, `frq_prompts` and `frq_attempts` (schema v26, with migrations through 25→26; 0.42.0 adds the two FRQ tables in the real 25→26 migration; 0.39.0, 0.40.0 and 0.41.0 add no table; 0.32.0 adds grades, lectures, time blocks and task
   time/repeat inside the existing JSON row and needs no new migration, just as 0.31.0 added Study
   Flow and Annotations; 0.33.0 adds goals, Cornell notes and the extra lecture fields to the same
   JSON row, so it also needs no Room migration; 0.34.0 adds the `assignments` and
   `assignment_settings` tables in the real 20→21 migration, 0.35.0 adds `flashcards` and
   `flashcard_settings` in the real 21→22 migration, and 0.36.0 adds `agent_sessions` and
   `agent_state` in the real 22→23 migration, 0.37.0 adds `imported_notes` in the real
-  23→24 migration, and 0.38.0 adds `reading_plans` in the real 24→25 migration; 0.39.0, 0.40.0 and 0.41.0 store no new row and need no migration;
+  23→24 migration, 0.38.0 adds `reading_plans` in the real 24→25 migration, and 0.42.0 adds `frq_prompts` and `frq_attempts` in the real 25→26 migration; 0.39.0, 0.40.0 and 0.41.0 store no new row and need no migration;
   8→9 indexes
   the note due date, 9→10 adds the first-run state, 10→11 adds date attempted, 11→12 adds the saved
   Pomodoro clock, 12→13 adds the seen release version, 13→14 keeps the raw source note path, 14→15

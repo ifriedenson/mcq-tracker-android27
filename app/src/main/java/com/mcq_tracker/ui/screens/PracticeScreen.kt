@@ -49,6 +49,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -339,6 +340,15 @@ private fun ActivePanel(
         else -> typed.trim()
     }
 
+    val contentScroll = rememberScrollState()
+    LaunchedEffect(state.verdict, state.awaitingSelfGrade, q.id) {
+        if (state.verdict == null && !state.awaitingSelfGrade) return@LaunchedEffect
+        // The feedback card renders below the question; after grading, scroll it
+        // above the fixed Submit/Next footer instead of leaving it half hidden.
+        repeat(3) { withFrameNanos { } }
+        contentScroll.animateScrollTo(contentScroll.maxValue)
+    }
+
     val matchingComplete = q.questionType != QuestionMode.MATCH || (q.pairs.isNotEmpty() && picks.size == q.pairs.size)
     val canSubmit = !submitted && confidence > 0 && chosen().isNotBlank() && matchingComplete
 
@@ -517,7 +527,7 @@ private fun ActivePanel(
                     Modifier.weight(1f).background(if (contrast) Color.White else Color.Unspecified)
                 ) {
                     Column(
-                        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(McqSpacing.s16),
+                        Modifier.fillMaxSize().verticalScroll(contentScroll).padding(McqSpacing.s16),
                         verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
                     ) {
             if (q.stimulus.isNotBlank() && (tab == 0 || expandPassage)) {

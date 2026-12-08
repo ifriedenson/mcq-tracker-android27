@@ -35,7 +35,11 @@ data class CardDraft(
     val gradingStrictness: String = "",
     val scheduler: String = "",
     val image: String = "",
-    val maskLabel: String = ""
+    val maskLabel: String = "",
+    val maskX: Double = 0.0,
+    val maskY: Double = 0.0,
+    val maskW: Double = 100.0,
+    val maskH: Double = 100.0
 )
 
 data class ReviewSession(
@@ -142,7 +146,11 @@ class FlashcardsViewModel(private val store: FlashcardsStore) : ViewModel() {
                 gradingStrictness = card.gradingStrictness,
                 scheduler = card.scheduler,
                 image = card.image,
-                maskLabel = card.maskLabel
+                maskLabel = card.maskLabel,
+                maskX = card.maskX,
+                maskY = card.maskY,
+                maskW = card.maskW,
+                maskH = card.maskH
             ),
             message = ""
         )
@@ -164,12 +172,14 @@ class FlashcardsViewModel(private val store: FlashcardsStore) : ViewModel() {
                 title = d.title, front = d.front, back = d.back, deck = d.deck, course = d.course,
                 kind = d.kind, cardType = d.cardType, answerMode = d.answerMode,
                 gradingStrictness = d.gradingStrictness, scheduler = d.scheduler,
-                image = d.image, maskLabel = d.maskLabel
+                image = d.image, maskLabel = d.maskLabel,
+                maskX = d.maskX, maskY = d.maskY, maskW = d.maskW, maskH = d.maskH
             )
         } else {
             Flashcards.updateCard(
                 existing, d.title, d.front, d.back, d.deck, d.course, d.kind, d.cardType,
-                d.answerMode, d.gradingStrictness, d.scheduler, d.image, d.maskLabel
+                d.answerMode, d.gradingStrictness, d.scheduler, d.image, d.maskLabel,
+                d.maskX, d.maskY, d.maskW, d.maskH
             )
         }
         if (next == null) {

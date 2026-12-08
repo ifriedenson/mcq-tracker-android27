@@ -17,6 +17,7 @@ import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.Today
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -48,6 +49,8 @@ import com.mcq_tracker.ui.AssignmentsViewModel
 import com.mcq_tracker.ui.ExamViewModel
 import com.mcq_tracker.ui.AgentViewModel
 import com.mcq_tracker.ui.FlashcardsViewModel
+import com.mcq_tracker.ui.FrqViewModel
+import com.mcq_tracker.ui.MixedReviewViewModel
 import com.mcq_tracker.ui.PomodoroViewModel
 import com.mcq_tracker.ui.ReviewCalendarViewModel
 import com.mcq_tracker.ui.ReviewViewModel
@@ -66,6 +69,8 @@ import com.mcq_tracker.ui.screens.AgentScreen
 import com.mcq_tracker.ui.screens.DashboardScreen
 import com.mcq_tracker.ui.screens.ExamScreen
 import com.mcq_tracker.ui.screens.FlashcardsScreen
+import com.mcq_tracker.ui.screens.FrqScreen
+import com.mcq_tracker.ui.screens.MixedReviewScreen
 import com.mcq_tracker.ui.screens.InsightsScreen
 import com.mcq_tracker.ui.screens.PomodoroScreen
 import com.mcq_tracker.ui.screens.ReviewCalendarScreen
@@ -106,7 +111,19 @@ class MainActivity : ComponentActivity() {
         setContent {
             McqTrackerTheme {
                 val trackerFactory = viewModelFactory {
-                    initializer { TrackerViewModel(applicationContext, repo, settingsStore, assignmentsStore, flashcardsStore, studyWorkspaceStore, readingPlanStore, AppContainer.importedNotes(applicationContext)) }
+                    initializer {
+                        TrackerViewModel(
+                            applicationContext,
+                            repo,
+                            settingsStore,
+                            assignmentsStore,
+                            flashcardsStore,
+                            studyWorkspaceStore,
+                            readingPlanStore,
+                            AppContainer.importedNotes(applicationContext),
+                            AppContainer.frq(applicationContext)
+                        )
+                    }
                 }
                 val sessionFactory = viewModelFactory {
                     initializer { SessionViewModel(repo, settingsStore, sessionStore) }
@@ -165,6 +182,12 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                 }
+                val mixedFactory = viewModelFactory {
+                    initializer { MixedReviewViewModel(repo, flashcardsStore, settingsStore) }
+                }
+                val frqFactory = viewModelFactory {
+                    initializer { FrqViewModel(AppContainer.frq(applicationContext)) }
+                }
                 val tracker: TrackerViewModel = viewModel(factory = trackerFactory)
                 val session: SessionViewModel = viewModel(factory = sessionFactory)
                 val filterPicker: FilterViewModel = viewModel(factory = filterFactory)
@@ -182,6 +205,8 @@ class MainActivity : ComponentActivity() {
                 val agent: AgentViewModel = viewModel(factory = agentFactory)
                 val serviceImport: ServiceImportViewModel = viewModel(factory = serviceImportFactory)
                 val data: DataViewModel = viewModel(factory = dataFactory)
+                val mixed: MixedReviewViewModel = viewModel(factory = mixedFactory)
+                val frq: FrqViewModel = viewModel(factory = frqFactory)
                 val trackerState by tracker.state.collectAsState()
                 val readingNotice by tracker.readingNotice.collectAsState()
                 val imports by tracker.imports.collectAsState()
@@ -298,7 +323,14 @@ class MainActivity : ComponentActivity() {
                                     NavigationBarItem(
                                         selected = route == target,
                                         onClick = { nav.navigate(target) { launchSingleTop = true } },
-                                        label = { Text(label) },
+                                        label = {
+                                            Text(
+                                                label,
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                style = MaterialTheme.typography.labelSmall
+                                            )
+                                        },
                                         icon = { Icon(icon, contentDescription = label) }
                                     )
                                 }
@@ -381,8 +413,19 @@ class MainActivity : ComponentActivity() {
                                     tracker.dismissReminder()
                                     Toast.makeText(applicationContext, "Reminder dismissed until tomorrow.", Toast.LENGTH_SHORT).show()
                                 },
-                                onClearReadingNotice = tracker::clearReadingNotice
+                                onClearReadingNotice = tracker::clearReadingNotice,
+                                onMixedReview = {
+                                    mixed.start()
+                                    nav.navigate("mixedreview") { launchSingleTop = true }
+                                },
+                                onOpenFrq = { nav.navigate("frq") { launchSingleTop = true } }
                             )
+                        }
+                        composable("mixedreview") {
+                            MixedReviewScreen(mixed, onClose = { nav.popBackStack() })
+                        }
+                        composable("frq") {
+                            FrqScreen(frq, onBack = { nav.popBackStack() })
                         }
                         composable("practice") {
                             PracticeScreen(
@@ -602,6 +645,7 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onRequestNotificationPermission = requestNotificationPermission,
                                 onReset = { settingsStore.reset() },
+                                onData = { nav.navigate("data") { launchSingleTop = true } },
                                 onBack = { nav.popBackStack() }
                             )
                         }

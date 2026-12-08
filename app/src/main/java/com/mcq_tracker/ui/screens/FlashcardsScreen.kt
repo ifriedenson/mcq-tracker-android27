@@ -7,6 +7,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,12 +37,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.mcq_tracker.domain.CardFormats
+import com.mcq_tracker.domain.CardMarkdown
 import com.mcq_tracker.domain.CardScheduler
 import com.mcq_tracker.domain.Flashcards
+import com.mcq_tracker.domain.ImageOcclusion
 import com.mcq_tracker.ui.CardDraft
 import com.mcq_tracker.ui.FlashcardsMode
 import com.mcq_tracker.ui.FlashcardsUi
 import com.mcq_tracker.ui.FlashcardsViewModel
+import com.mcq_tracker.ui.components.CardMarkdownText
+import com.mcq_tracker.ui.components.OcclusionDiagram
 import com.mcq_tracker.ui.components.SectionCard
 import com.mcq_tracker.ui.components.StatTile
 import com.mcq_tracker.ui.tokens.McqSpacing
@@ -205,7 +211,7 @@ private fun FlashcardBrowse(ui: FlashcardsUi, vm: FlashcardsViewModel, onBack: (
                             style = MaterialTheme.typography.bodySmall
                         )
                         Text(
-                            card.displayBack.replace(Regex("\\s+"), " ").take(180),
+                            CardMarkdown.plain(card.displayBack).take(180),
                             style = MaterialTheme.typography.bodySmall
                         )
                         if (card.sourcePath.isNotBlank()) {
@@ -393,6 +399,18 @@ private fun CardTransferScreen(ui: FlashcardsUi, vm: FlashcardsViewModel, onBack
     }
 }
 
+@Composable
+private fun androidx.compose.foundation.layout.RowScope.MaskField(label: String, value: Double, update: (Double) -> Unit) {
+    OutlinedTextField(
+        value = ImageOcclusion.number(value),
+        onValueChange = { text -> text.toDoubleOrNull()?.let(update) },
+        label = { Text(label) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        modifier = Modifier.weight(1f)
+    )
+}
+
 private fun formatLabel(format: String): String = when (format) {
     "spaced" -> "Spaced Repetition"
     "anki" -> "Anki text"
@@ -424,13 +442,17 @@ private fun FlashcardReview(ui: FlashcardsUi, vm: FlashcardsViewModel, onBack: (
         }
         Text(listOf(card.deck, card.course, card.typeLabel).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.labelMedium)
         if (card.cardType == "image-occlusion") {
-            Text("Image occlusion: ${card.image.ifBlank { "no image path" }}", style = MaterialTheme.typography.bodySmall)
-            Text("Mask ${card.maskX}%, ${card.maskY}%, ${card.maskW}% × ${card.maskH}%")
-            if (ui.revealed) Text(card.maskLabel.ifBlank { card.displayBack }, style = MaterialTheme.typography.titleMedium)
+            OcclusionDiagram(
+                path = card.image,
+                mask = ImageOcclusion.maskOf(card),
+                revealed = ui.revealed,
+                label = ImageOcclusion.revealLabel(card),
+                modifier = Modifier.fillMaxWidth()
+            )
         }
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(McqSpacing.s16), verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-                Text(card.displayFront, style = MaterialTheme.typography.headlineSmall)
+                CardMarkdownText(card.displayFront, style = MaterialTheme.typography.headlineSmall)
             }
         }
         if (!ui.revealed) {
@@ -466,8 +488,11 @@ private fun FlashcardReview(ui: FlashcardsUi, vm: FlashcardsViewModel, onBack: (
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(McqSpacing.s16), verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
                     Text(if (card.isVocab) "Definition" else "Answer", style = MaterialTheme.typography.labelLarge)
-                    Text(card.displayBack, style = MaterialTheme.typography.titleLarge)
-                    if (card.example.isNotBlank()) Text("Example: ${card.example}")
+                    CardMarkdownText(card.displayBack, style = MaterialTheme.typography.titleLarge)
+                    if (card.example.isNotBlank()) {
+                        Text("Example", style = MaterialTheme.typography.labelLarge)
+                        CardMarkdownText(card.example, style = MaterialTheme.typography.bodyMedium)
+                    }
                 }
             }
             if (ui.mother) {
@@ -526,6 +551,7 @@ private fun FlashcardSummary(ui: FlashcardsUi, vm: FlashcardsViewModel, onBack: 
 }
 
 @Composable
+@OptIn(ExperimentalLayoutApi::class)
 private fun FlashcardEditor(ui: FlashcardsUi, draft: CardDraft, vm: FlashcardsViewModel, onBack: () -> Unit) {
     var local by remember(draft) { mutableStateOf(draft) }
     Column(
@@ -542,7 +568,7 @@ private fun FlashcardEditor(ui: FlashcardsUi, draft: CardDraft, vm: FlashcardsVi
         }
         if (local.kind == "card") {
             Text("Card style", style = MaterialTheme.typography.labelLarge)
-            Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
                 Flashcards.CARD_TYPES.forEach { type ->
                     FilterChip(selected = local.cardType == type, onClick = { local = local.copy(cardType = type) }, label = { Text(Flashcards.CARD_TYPE_LABELS.getValue(type)) })
                 }
@@ -561,9 +587,41 @@ private fun FlashcardEditor(ui: FlashcardsUi, draft: CardDraft, vm: FlashcardsVi
         OutlinedTextField(local.deck, { local = local.copy(deck = it) }, label = { Text("Deck") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(local.course, { local = local.copy(course = it) }, label = { Text("Course (optional)") }, modifier = Modifier.fillMaxWidth())
         if (local.cardType == "image-occlusion") {
+            val context = LocalContext.current
+            val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+                if (uri != null) {
+                    runCatching {
+                        context.contentResolver.takePersistableUriPermission(
+                            uri,
+                            android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        )
+                    }
+                    local = local.copy(image = uri.toString())
+                }
+            }
+            Text("Diagram", style = MaterialTheme.typography.labelLarge)
+            OutlinedButton(onClick = { pickImage.launch(arrayOf("image/*")) }, modifier = Modifier.fillMaxWidth()) {
+                Text("Pick a local image")
+            }
             OutlinedTextField(local.image, { local = local.copy(image = it) }, label = { Text("Image path or URL") }, modifier = Modifier.fillMaxWidth())
+            OcclusionDiagram(
+                path = local.image,
+                mask = ImageOcclusion.Mask(local.maskX, local.maskY, local.maskW, local.maskH, local.maskLabel),
+                revealed = true,
+                label = local.maskLabel,
+                editable = true,
+                onMaskChange = { mask ->
+                    local = local.copy(maskX = mask.x, maskY = mask.y, maskW = mask.w, maskH = mask.h)
+                }
+            )
+            Text(ImageOcclusion.HINT, style = MaterialTheme.typography.labelSmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
+                MaskField("x %", local.maskX) { local = local.copy(maskX = it) }
+                MaskField("y %", local.maskY) { local = local.copy(maskY = it) }
+                MaskField("width %", local.maskW) { local = local.copy(maskW = it) }
+                MaskField("height %", local.maskH) { local = local.copy(maskH = it) }
+            }
             OutlinedTextField(local.maskLabel, { local = local.copy(maskLabel = it) }, label = { Text("Hidden label") }, modifier = Modifier.fillMaxWidth())
-            Text("The mask is stored, but Android has no vault image resolver yet; the diagram stays a boundary.", style = MaterialTheme.typography.labelSmall)
         }
         Text("Answer mode", style = MaterialTheme.typography.labelLarge)
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {

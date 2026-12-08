@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mcq_tracker.data.AssignmentsStore
 import com.mcq_tracker.data.FlashcardsStore
+import com.mcq_tracker.data.FrqStore
 import com.mcq_tracker.data.ImportSummary
 import com.mcq_tracker.data.ImportedNoteStore
 import com.mcq_tracker.data.McqRepository
@@ -18,6 +19,7 @@ import com.mcq_tracker.domain.Assignments
 import com.mcq_tracker.domain.DailyQuiz
 import com.mcq_tracker.domain.Flashcards
 import com.mcq_tracker.domain.FocusTimer
+import com.mcq_tracker.domain.Frq
 import com.mcq_tracker.domain.HeatWeek
 import com.mcq_tracker.domain.ImportHealth
 import com.mcq_tracker.domain.OverallStats
@@ -81,7 +83,8 @@ data class TrackerState(
     val assignmentSettings: Assignments.Settings = Assignments.Settings(),
     val workspace: StudyWorkspace.State = StudyWorkspace.State(),
     val readingPlans: List<ReadingPlan.Row> = emptyList(),
-    val importedNotes: List<ImportedNoteStore.Note> = emptyList()
+    val importedNotes: List<ImportedNoteStore.Note> = emptyList(),
+    val frqPrompts: List<Frq.Prompt> = emptyList()
 ) {
     val hiddenCount: Int get() = hidden.size
     val allHidden: Boolean get() = questions.isNotEmpty() && hidden.size == questions.size
@@ -105,7 +108,8 @@ class TrackerViewModel(
     private val flashcardsStore: FlashcardsStore,
     private val workspaceStore: StudyWorkspaceStore,
     private val readingPlanStore: ReadingPlanStore,
-    private val importedNoteStore: ImportedNoteStore
+    private val importedNoteStore: ImportedNoteStore,
+    private val frqStore: FrqStore
 ) : ViewModel() {
     private val importState = MutableStateFlow(ImportUi())
     val imports: StateFlow<ImportUi> = importState.asStateFlow()
@@ -169,7 +173,8 @@ class TrackerViewModel(
         val cardSettings: Flashcards.Settings,
         val workspace: StudyWorkspace.State,
         val readings: List<ReadingPlan.Row>,
-        val importedNotes: List<ImportedNoteStore.Note>
+        val importedNotes: List<ImportedNoteStore.Note>,
+        val frq: List<Frq.Prompt> = emptyList()
     )
 
     private val extrasState = combine(
@@ -190,7 +195,11 @@ class TrackerViewModel(
         )
     }
 
-    val state: StateFlow<TrackerState> = combine(baseState, extrasState) { base, extras ->
+    private val extrasWithFrq = combine(extrasState, frqStore.observePrompts()) { extras, prompts ->
+        extras.copy(frq = prompts)
+    }
+
+    val state: StateFlow<TrackerState> = combine(baseState, extrasWithFrq) { base, extras ->
         base.copy(
             assignments = extras.assignments,
             assignmentSettings = extras.assignmentSettings,
@@ -198,7 +207,8 @@ class TrackerViewModel(
             cardSettings = extras.cardSettings,
             workspace = extras.workspace,
             readingPlans = extras.readings,
-            importedNotes = extras.importedNotes
+            importedNotes = extras.importedNotes,
+            frqPrompts = extras.frq
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TrackerState())
 
