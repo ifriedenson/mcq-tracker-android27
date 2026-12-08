@@ -252,9 +252,9 @@ mirrors, preview tokens).
 
 ## Verified on this VM (2026-12-08)
 
-- `./gradlew test` -> **660 tests, 0 failures** (67 classes).
+- `./gradlew test` -> **660 tests, 0 failures** (70 classes).
 - `./gradlew assembleDebug` -> BUILD SUCCESSFUL, `app/build/outputs/apk/debug/app-debug.apk`
-  (version 0.42.0 / versionCode 42, 19,252,535 bytes / 19.3 MB).
+  (version 0.42.0 / versionCode 42, 20,664,755 bytes / 19.7 MB).
 - **First device pass.** The app was installed and walked on the Android emulator
   (emulator 37.3.10.0, API 30 x86_64 default image, 1080x1920 @ 480 dpi = **360 dp**, booted with
   `-no-window -no-snapshot -no-audio -gpu swiftshader_indirect`, no Xvfb needed because the window

@@ -1,7 +1,7 @@
 # Device pass — first run of the Android build on an emulator
 
 **Date:** 2026-12-08 · **Build:** 0.42.0 (versionCode 42) · **APK:** `app-debug.apk`,
-19,252,535 bytes (19.3 MB)
+20,664,755 bytes (19.7 MB)
 
 ## What it ran on
 
