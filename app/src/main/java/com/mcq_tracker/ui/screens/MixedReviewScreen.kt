@@ -18,8 +18,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.mcq_tracker.R
 import com.mcq_tracker.domain.Flashcards
 import com.mcq_tracker.domain.ImageOcclusion
 import com.mcq_tracker.domain.MixedReview
@@ -28,6 +31,21 @@ import com.mcq_tracker.ui.MixedReviewViewModel
 import com.mcq_tracker.ui.MixedUi
 import com.mcq_tracker.ui.components.CardMarkdownText
 import com.mcq_tracker.ui.tokens.McqSpacing
+
+@Composable
+private fun typeText(type: TodayDashboard.ItemType): String = when (type) {
+    TodayDashboard.ItemType.QUESTION -> stringResource(R.string.mixed_review_type_question)
+    TodayDashboard.ItemType.VOCAB -> stringResource(R.string.mixed_review_type_vocabulary)
+    TodayDashboard.ItemType.CARD -> stringResource(R.string.mixed_review_type_flashcard)
+}
+
+@Composable
+private fun gradeText(key: String): String = when (key) {
+    "again" -> stringResource(R.string.mixed_review_grade_again)
+    "hard" -> stringResource(R.string.mixed_review_grade_hard)
+    "good" -> stringResource(R.string.mixed_review_grade_good)
+    else -> stringResource(R.string.mixed_review_grade_easy)
+}
 
 /**
  * `src/mixed-review.js`: one session over due questions, flashcards and
@@ -42,45 +60,74 @@ fun MixedReviewScreen(vm: MixedReviewViewModel, onClose: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8), modifier = Modifier.fillMaxWidth()) {
-            Text(MixedReview.TITLE, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+            Text(
+                stringResource(R.string.mixed_review_title),
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.weight(1f)
+            )
             if (!ui.done && ui.total > 0) Text(ui.progress, style = MaterialTheme.typography.labelLarge)
-            TextButton(onClick = onClose) { Text("Close") }
+            TextButton(onClick = onClose) { Text(stringResource(R.string.mixed_review_close)) }
         }
         if (ui.loading) {
-            Text("Loading the next item…")
+            Text(stringResource(R.string.mixed_review_loading))
             return@Column
         }
         if (ui.message.isNotBlank()) {
             Text(ui.message, color = MaterialTheme.colorScheme.error)
-            TextButton(onClick = vm::clearMessage) { Text("Dismiss") }
+            TextButton(onClick = vm::clearMessage) { Text(stringResource(R.string.mixed_review_dismiss)) }
         }
         if (ui.queue.isEmpty()) {
-            Text(MixedReview.EMPTY_TITLE, style = MaterialTheme.typography.titleLarge)
-            Text(MixedReview.EMPTY_BODY)
-            OutlinedButton(onClick = vm::start, modifier = Modifier.fillMaxWidth()) { Text(MixedReview.REVIEW_AGAIN) }
+            Text(
+                stringResource(R.string.mixed_review_empty_title),
+                style = MaterialTheme.typography.titleLarge
+            )
+            Text(stringResource(R.string.mixed_review_empty_body))
+            OutlinedButton(onClick = vm::start, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.mixed_review_review_again))
+            }
             return@Column
         }
         if (ui.done) {
-            Text(MixedReview.COMPLETE, style = MaterialTheme.typography.titleLarge)
-            Text(MixedReview.summaryLine(ui.session.reviewed, ui.session.correct))
             Text(
-                MixedReview.gradeLine(
-                    ui.session.again, ui.session.hard, ui.session.good, ui.session.easy
+                stringResource(R.string.mixed_review_complete),
+                style = MaterialTheme.typography.titleLarge
+            )
+            Text(
+                stringResource(
+                    R.string.mixed_review_summary,
+                    ui.session.reviewed,
+                    ui.session.correct
                 )
             )
-            Button(onClick = vm::reviewAgain, modifier = Modifier.fillMaxWidth()) { Text(MixedReview.REVIEW_AGAIN) }
-            OutlinedButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text("Close") }
+            Text(
+                stringResource(
+                    R.string.mixed_review_grade_line,
+                    ui.session.again,
+                    ui.session.hard,
+                    ui.session.good,
+                    ui.session.easy
+                )
+            )
+            Button(onClick = vm::reviewAgain, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.mixed_review_review_again))
+            }
+            OutlinedButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.mixed_review_close))
+            }
             return@Column
         }
         val item = ui.current
         if (item == null) {
-            Text(MixedReview.EMPTY_TITLE, style = MaterialTheme.typography.titleLarge)
+            Text(
+                stringResource(R.string.mixed_review_empty_title),
+                style = MaterialTheme.typography.titleLarge
+            )
             return@Column
         }
         val question = ui.questions.firstOrNull { it.id == item.id }
         val card = ui.cards.firstOrNull { it.id == item.id }
         Text(
-            listOf(MixedReview.typeLabel(item), item.meta).filter { it.isNotBlank() }.joinToString(" · "),
+            listOf(typeText(item.type), item.meta).filter { it.isNotBlank() }.joinToString(" · "),
             style = MaterialTheme.typography.labelMedium
         )
         Text(item.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -95,7 +142,12 @@ fun MixedReviewScreen(vm: MixedReviewViewModel, onClose: () -> Unit) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(McqSpacing.s16), verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
                     Text(question.stem, style = MaterialTheme.typography.headlineSmall)
-                    if (question.hint.isNotBlank()) Text("Hint: ${question.hint}", style = MaterialTheme.typography.bodySmall)
+                    if (question.hint.isNotBlank()) {
+                        Text(
+                            stringResource(R.string.mixed_review_hint, question.hint),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
                 }
             }
         } else if (card != null) {
@@ -103,26 +155,38 @@ fun MixedReviewScreen(vm: MixedReviewViewModel, onClose: () -> Unit) {
                 Column(Modifier.padding(McqSpacing.s16), verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
                     CardMarkdownText(card.displayFront, style = MaterialTheme.typography.headlineSmall)
                     if (card.cardType == "image-occlusion") {
-                        Text(MixedReview.CARD_DIAGRAM, style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            stringResource(R.string.mixed_review_card_diagram),
+                            style = MaterialTheme.typography.bodySmall
+                        )
                         Text(ImageOcclusion.maskOf(card).describe(), style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
         }
         if (!ui.revealed) {
-            Button(onClick = vm::reveal, modifier = Modifier.fillMaxWidth()) { Text("Show answer") }
-            Text(MixedReview.REVEAL_HINT, style = MaterialTheme.typography.bodySmall)
+            Button(onClick = vm::reveal, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.mixed_review_show_answer))
+            }
+            Text(stringResource(R.string.mixed_review_reveal_hint), style = MaterialTheme.typography.bodySmall)
             return@Column
         }
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(McqSpacing.s16), verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-                Text(if (card?.isVocab == true) "Definition" else "Answer", style = MaterialTheme.typography.labelLarge)
+                Text(
+                    if (card?.isVocab == true) stringResource(R.string.mixed_review_definition)
+                    else stringResource(R.string.mixed_review_answer),
+                    style = MaterialTheme.typography.labelLarge
+                )
                 when {
                     question != null -> {
                         if (question.answer.isBlank()) {
-                            Text(MixedReview.NO_ANSWER)
+                            Text(stringResource(R.string.mixed_review_no_answer))
                         } else {
-                            Text("Correct answer: ${question.answer}", style = MaterialTheme.typography.titleLarge)
+                            Text(
+                                stringResource(R.string.mixed_review_correct_answer, question.answer),
+                                style = MaterialTheme.typography.titleLarge
+                            )
                         }
                         if (question.explanation.isNotBlank()) {
                             Text(question.explanation, style = MaterialTheme.typography.bodyMedium)
@@ -136,21 +200,24 @@ fun MixedReviewScreen(vm: MixedReviewViewModel, onClose: () -> Unit) {
                         }
                     }
 
-                    else -> Text(MixedReview.NO_ANSWER)
+                    else -> Text(stringResource(R.string.mixed_review_no_answer))
                 }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8), modifier = Modifier.fillMaxWidth()) {
             MixedReview.GRADES.forEach { grade ->
                 Button(onClick = { vm.rate(grade.key) }, modifier = Modifier.weight(1f)) {
-                    Text(grade.label)
+                    Text(gradeText(grade.key))
                 }
             }
         }
-        Text(MixedReview.RATING_HINT, style = MaterialTheme.typography.bodySmall)
-        Text(MixedReview.SAVE_HINT, style = MaterialTheme.typography.labelSmall)
+        Text(stringResource(R.string.mixed_review_rating_hint), style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.mixed_review_save_hint), style = MaterialTheme.typography.labelSmall)
         if (ui.deferred > 0) {
-            Text("${ui.deferred} item${if (ui.deferred == 1) "" else "s"} held by the daily cap.", style = MaterialTheme.typography.labelSmall)
+            Text(
+                pluralStringResource(R.plurals.mixed_review_deferred, ui.deferred, ui.deferred),
+                style = MaterialTheme.typography.labelSmall
+            )
         }
     }
 }

@@ -64,6 +64,8 @@ workflow now releases only when `versionName` is above the highest existing tag.
 | Timed test | Done: setup, the test, the result card and the item detail read from the table |
 | What's new | Done: the screen text reads from the table; the 32 bundled release notes stay English |
 | Welcome | Done: the steps and buttons read from the table; the example question stays English |
+| Flashcards | Done: the deck, review, form and settings cards read from the table |
+| Mixed review | Done: the session, ratings and hints read from the table |
 
 ## Rules that hold for every batch
 

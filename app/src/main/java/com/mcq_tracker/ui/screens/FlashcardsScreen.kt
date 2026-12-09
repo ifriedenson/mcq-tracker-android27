@@ -1,5 +1,8 @@
 package com.mcq_tracker.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.mcq_tracker.R
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -82,23 +85,28 @@ private fun FlashcardBrowse(ui: FlashcardsUi, vm: FlashcardsViewModel, onBack: (
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(McqSpacing.s16),
         verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
     ) {
-        TopRow("Flashcards", onBack)
+        TopRow(stringResource(R.string.flashcards_title), onBack)
         Text(
-            "Build decks, clear what is due, and keep every flashcard tied to its source note.",
+            stringResource(R.string.flashcards_intro),
             style = MaterialTheme.typography.bodyMedium
         )
         ui.message.takeIf { it.isNotBlank() }?.let {
             Text(it, color = MaterialTheme.colorScheme.primary)
-            TextButton(onClick = vm::clearMessage) { Text("Dismiss") }
+            TextButton(onClick = vm::clearMessage) { Text(stringResource(R.string.flashcards_dismiss)) }
         }
         if (ui.cards.isEmpty()) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(McqSpacing.s16), verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-                    Text("No flashcards yet", style = MaterialTheme.typography.titleLarge)
-                    Text("Create a flashcard or a vocabulary note, or import a deck you already have. Each flashcard is a Markdown note with its own deck, course tag and review history.")
-                    Button(onClick = vm::startNew, modifier = Modifier.fillMaxWidth()) { Text("Create the first flashcard") }
                     Text(
-                        "Android stores this card locally; the Markdown note itself stays a vault boundary.",
+                        stringResource(R.string.flashcards_none_title),
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                    Text(stringResource(R.string.flashcards_none_body))
+                    Button(onClick = vm::startNew, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.flashcards_create_first))
+                    }
+                    Text(
+                        stringResource(R.string.flashcards_boundary),
                         style = MaterialTheme.typography.labelSmall
                     )
                 }
@@ -110,9 +118,9 @@ private fun FlashcardBrowse(ui: FlashcardsUi, vm: FlashcardsViewModel, onBack: (
             Column(Modifier.padding(McqSpacing.s16), verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
                 Text(
                     when {
-                        due > 0 -> "Review queue"
-                        ui.visibleCards.isNotEmpty() -> "Flashcard library"
-                        else -> "Filtered view"
+                        due > 0 -> stringResource(R.string.flashcards_heading_queue)
+                        ui.visibleCards.isNotEmpty() -> stringResource(R.string.flashcards_heading_library)
+                        else -> stringResource(R.string.flashcards_heading_filtered)
                     },
                     style = MaterialTheme.typography.labelLarge
                 )
@@ -120,38 +128,47 @@ private fun FlashcardBrowse(ui: FlashcardsUi, vm: FlashcardsViewModel, onBack: (
                     when {
                         due > 0 -> "$due flashcard${if (due == 1) "" else "s"} ready to review"
                         ui.visibleCards.isNotEmpty() -> "${ui.visibleCards.size} flashcard${if (ui.visibleCards.size == 1) "" else "s"} in this view"
-                        else -> "No flashcards match this view"
+                        else -> stringResource(R.string.flashcards_empty_none)
                     },
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
                     when {
-                        due > 0 -> "Clear the due queue first, then work through any new flashcards."
-                        ui.visibleCards.isNotEmpty() -> "Everything in this view is scheduled ahead. Start a review to browse the deck."
-                        else -> "Clear a deck or course filter, or add a flashcard to this deck."
+                        due > 0 -> stringResource(R.string.flashcards_body_queue)
+                        ui.visibleCards.isNotEmpty() -> stringResource(R.string.flashcards_body_scheduled)
+                        else -> stringResource(R.string.flashcards_body_filter)
                     },
                     style = MaterialTheme.typography.bodySmall
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
                     Button(onClick = { vm.startReview(if (due > 0) "due" else "all") }, enabled = ui.visibleCards.isNotEmpty()) {
-                        Text(if (due > 0) "Start review ($due)" else "Review all flashcards")
+                        Text(
+                            if (due > 0) stringResource(R.string.flashcards_start_review_due, due)
+                            else stringResource(R.string.flashcards_review_all)
+                        )
                     }
                     OutlinedButton(onClick = { vm.startReview("all", cram = true) }, enabled = ui.visibleCards.isNotEmpty()) {
-                        Text("Cram session")
+                        Text(stringResource(R.string.flashcards_cram))
                     }
                 }
                 OutlinedButton(onClick = { vm.startReview("all", mother = true) }, enabled = ui.visibleCards.isNotEmpty()) {
-                    Text("Cram · Know / Do not know")
+                    Text(stringResource(R.string.flashcards_cram_mode))
                 }
-                Text("Cram session ratings: Again 3m · Hard 5m · Good 10m · Easy 1d.", style = MaterialTheme.typography.labelSmall)
-                Text("Cram loops every flashcard until you know it, with only Know and Do not know. It never changes due dates.", style = MaterialTheme.typography.labelSmall)
+                Text(
+                    stringResource(R.string.flashcards_cram_ratings),
+                    style = MaterialTheme.typography.labelSmall
+                )
+                Text(
+                    stringResource(R.string.flashcards_cram_note),
+                    style = MaterialTheme.typography.labelSmall
+                )
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8), modifier = Modifier.fillMaxWidth()) {
-            Button(onClick = vm::startNew) { Text("New flashcard") }
-            OutlinedButton(onClick = onTransfer) { Text("Import / export") }
-            OutlinedButton(onClick = onSettings) { Text("Settings") }
+            Button(onClick = vm::startNew) { Text(stringResource(R.string.flashcards_new)) }
+            OutlinedButton(onClick = onTransfer) { Text(stringResource(R.string.flashcards_transfer)) }
+            OutlinedButton(onClick = onSettings) { Text(stringResource(R.string.flashcards_settings)) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s16)) {
             StatTile("${ui.stats.total}", "flashcards")
@@ -161,47 +178,72 @@ private fun FlashcardBrowse(ui: FlashcardsUi, vm: FlashcardsViewModel, onBack: (
         OutlinedTextField(
             value = ui.query,
             onValueChange = vm::setQuery,
-            label = { Text("Search cards") },
+            label = { Text(stringResource(R.string.flashcards_search)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
-        Text("Deck", style = MaterialTheme.typography.labelLarge)
+        Text(stringResource(R.string.flashcards_deck), style = MaterialTheme.typography.labelLarge)
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8), modifier = Modifier.fillMaxWidth()) {
-            FilterChip(selected = ui.deckFilter.isBlank(), onClick = { vm.selectDeck("") }, label = { Text("All decks") })
+            FilterChip(
+                selected = ui.deckFilter.isBlank(),
+                onClick = { vm.selectDeck("") },
+                label = { Text(stringResource(R.string.flashcards_all_decks)) }
+            )
             ui.decks.take(8).forEach { deck ->
-                FilterChip(selected = ui.deckFilter == deck.name, onClick = { vm.selectDeck(deck.name) }, label = { Text("${deck.name} ${deck.total}") })
+                FilterChip(
+                    selected = ui.deckFilter == deck.name,
+                    onClick = { vm.selectDeck(deck.name) },
+                    label = { Text(stringResource(R.string.flashcards_deck_chip, deck.name, deck.total)) }
+                )
             }
         }
         if (ui.courses.isNotEmpty()) {
-            Text("Course", style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.flashcards_course), style = MaterialTheme.typography.labelLarge)
             Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8), modifier = Modifier.fillMaxWidth()) {
-                FilterChip(selected = ui.courseFilter.isBlank(), onClick = { vm.selectCourse("") }, label = { Text("All courses") })
+                FilterChip(
+                    selected = ui.courseFilter.isBlank(),
+                    onClick = { vm.selectCourse("") },
+                    label = { Text(stringResource(R.string.flashcards_all_courses)) }
+                )
                 ui.courses.take(8).forEach { course ->
                     FilterChip(selected = ui.courseFilter == course, onClick = { vm.selectCourse(course) }, label = { Text(course) })
                 }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-            FilterChip(selected = ui.triageOnly, onClick = vm::toggleTriage, label = { Text("Needs review ${ui.triage.size}") })
-            if (ui.triage.isEmpty()) Text("No duplicates, long fronts, echoed answers or single-cloze cards.", style = MaterialTheme.typography.bodySmall)
+            FilterChip(
+                selected = ui.triageOnly,
+                onClick = vm::toggleTriage,
+                label = { Text(stringResource(R.string.flashcards_triage_chip, ui.triage.size)) }
+            )
+            if (ui.triage.isEmpty()) {
+                Text(
+                    stringResource(R.string.flashcards_triage_none),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
         }
         if (ui.triageOnly) {
-            Text("Needs review", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.flashcards_triage_title), style = MaterialTheme.typography.titleMedium)
             ui.triage.forEach { row ->
                 val card = ui.visibleCards.firstOrNull { it.id == row.id }
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(McqSpacing.s12), verticalArrangement = Arrangement.spacedBy(McqSpacing.s4)) {
                         Text(row.title, fontWeight = FontWeight.SemiBold)
                         Text(row.reasons.joinToString(" · ") { it.label }, style = MaterialTheme.typography.bodySmall)
-                        TextButton(onClick = { card?.let(vm::edit) }) { Text("Fix") }
-                        TextButton(onClick = { vm.delete(row.id) }) { Text("Delete") }
+                        TextButton(onClick = { card?.let(vm::edit) }) {
+                            Text(stringResource(R.string.flashcards_fix))
+                        }
+                        TextButton(onClick = { vm.delete(row.id) }) {
+                            Text(stringResource(R.string.flashcards_delete))
+                        }
                     }
                 }
             }
         } else if (ui.visibleCards.isEmpty()) {
-            Text("No flashcards match this deck and course. Pick another deck or clear the course filter.")
+            Text(stringResource(R.string.flashcards_no_match))
         } else {
-            Text("In this view", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.flashcards_in_view), style = MaterialTheme.typography.titleMedium)
             ui.visibleCards.take(100).forEach { card ->
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(McqSpacing.s12), verticalArrangement = Arrangement.spacedBy(McqSpacing.s4)) {
@@ -215,19 +257,26 @@ private fun FlashcardBrowse(ui: FlashcardsUi, vm: FlashcardsViewModel, onBack: (
                             style = MaterialTheme.typography.bodySmall
                         )
                         if (card.sourcePath.isNotBlank()) {
-                            Text("Source: ${card.sourcePath}", style = MaterialTheme.typography.labelSmall)
+                            Text(
+                                stringResource(R.string.flashcards_source, card.sourcePath),
+                                style = MaterialTheme.typography.labelSmall
+                            )
                         }
                         Text(
                             when {
-                                card.attempts == 0 -> "New"
-                                Flashcards.isDue(card, ui.today, ui.now) -> "Due"
-                                else -> "Due ${card.nextReview}"
+                                card.attempts == 0 -> stringResource(R.string.flashcards_status_new)
+                                Flashcards.isDue(card, ui.today, ui.now) -> stringResource(R.string.flashcards_status_due)
+                                else -> stringResource(R.string.flashcards_status_due_on, card.nextReview)
                             },
                             style = MaterialTheme.typography.labelMedium
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-                            TextButton(onClick = { vm.edit(card) }) { Text("Edit") }
-                            TextButton(onClick = { vm.delete(card.id) }) { Text("Delete") }
+                            TextButton(onClick = { vm.edit(card) }) {
+                                Text(stringResource(R.string.flashcards_edit))
+                            }
+                            TextButton(onClick = { vm.delete(card.id) }) {
+                                Text(stringResource(R.string.flashcards_delete))
+                            }
                         }
                     }
                 }
@@ -253,24 +302,26 @@ private fun CardTransferScreen(ui: FlashcardsUi, vm: FlashcardsViewModel, onBack
         if (uri != null) {
             notice = runCatching {
                 context.contentResolver.openOutputStream(uri)?.use { it.write(exported.toByteArray()) }
-                    ?: error("The selected file could not be opened.")
-                "Archive saved."
-            }.getOrElse { "Could not save the archive: ${it.message.orEmpty()}" }
+                    ?: error(context.getString(R.string.flashcards_open_failed))
+                context.getString(R.string.flashcards_archive_saved)
+            }.getOrElse {
+                context.getString(R.string.flashcards_archive_save_failed, it.message.orEmpty())
+            }
         }
     }
     val openArchive = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             text = runCatching {
                 context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-                    ?: error("The selected file could not be read.")
+                    ?: error(context.getString(R.string.flashcards_read_failed))
             }.getOrElse {
-                notice = "Could not read the archive: ${it.message.orEmpty()}"
+                notice = context.getString(R.string.flashcards_archive_read_failed, it.message.orEmpty())
                 ""
             }
             if (text.isNotBlank()) {
                 mode = "import"
                 format = "archive"
-                notice = "Archive loaded. Review the card count, then Import cards."
+                notice = context.getString(R.string.flashcards_archive_loaded)
             }
         }
     }
@@ -278,39 +329,39 @@ private fun CardTransferScreen(ui: FlashcardsUi, vm: FlashcardsViewModel, onBack
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(McqSpacing.s16),
         verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
     ) {
-        TopRow("Import / export cards", onBack)
+        TopRow(stringResource(R.string.flashcards_transfer_title), onBack)
         Text(
-            "Plain text and JSON stay on the device. Archive JSON uses the plugin card-note format, including image paths, occlusion masks and review history.",
+            stringResource(R.string.flashcards_transfer_intro),
             style = MaterialTheme.typography.bodyMedium
         )
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-            FilterChip(selected = mode == "import", onClick = { mode = "import"; format = "spaced"; notice = "" }, label = { Text("Import") })
-            FilterChip(selected = mode == "export", onClick = { mode = "export"; format = "quizlet"; notice = "" }, label = { Text("Export") })
+            FilterChip(selected = mode == "import", onClick = { mode = "import"; format = "spaced"; notice = "" }, label = { Text(stringResource(R.string.flashcards_import)) })
+            FilterChip(selected = mode == "export", onClick = { mode = "export"; format = "quizlet"; notice = "" }, label = { Text(stringResource(R.string.flashcards_export)) })
         }
-        Text("Format", style = MaterialTheme.typography.labelLarge)
+        Text(stringResource(R.string.flashcards_format), style = MaterialTheme.typography.labelLarge)
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8), modifier = Modifier.fillMaxWidth()) {
             formats.forEach { option ->
                 FilterChip(selected = format == option, onClick = { format = option; notice = "" }, label = { Text(formatLabel(option)) })
             }
         }
         when (format) {
-            "spaced" -> Text("Spaced Repetition blocks: a question, an optional `?` or `??` line, then the answer. `#flashcards/deck` names the deck; `::` and `:::` make inline cards.", style = MaterialTheme.typography.bodySmall)
-            "anki" -> Text("Anki text export. `#separator`, `#html`, `#notetype column`, `#deck column` and `#tags column` headers are read; a plain tab-separated file also works.", style = MaterialTheme.typography.bodySmall)
-            "quizlet" -> Text("Quizlet copied export: tab, comma or spaced dash between term and definition, one card per line or blank-line block.", style = MaterialTheme.typography.bodySmall)
-            "csv", "mdtable" -> Text("A header row with front and back (aliases such as term/definition, question/answer are accepted). Deck, course, tags and type columns are optional.", style = MaterialTheme.typography.bodySmall)
-            "plain" -> Text("Plain Markdown card: front, a standalone `---` line, then back. `~~blank~~` in a single card makes a cloze card.", style = MaterialTheme.typography.bodySmall)
-            "sfc" -> Text("A fenced `sfc-cards` block with Type: basic, reversed, cloze, essay, worked, sprint or source sections. Sections are separated by `---`.", style = MaterialTheme.typography.bodySmall)
-            "archive" -> Text("Portable JSON archive with schema 1, card paths and full card-note text. Existing cards are skipped unless overwrite is on.", style = MaterialTheme.typography.bodySmall)
-            "mochi" -> Text("Mochi import text: an EDN map with decks and card content. The app writes the file text; the Mochi app itself is external.", style = MaterialTheme.typography.bodySmall)
+            "spaced" -> Text(stringResource(R.string.flashcards_help_spaced), style = MaterialTheme.typography.bodySmall)
+            "anki" -> Text(stringResource(R.string.flashcards_help_anki), style = MaterialTheme.typography.bodySmall)
+            "quizlet" -> Text(stringResource(R.string.flashcards_help_quizlet), style = MaterialTheme.typography.bodySmall)
+            "csv", "mdtable" -> Text(stringResource(R.string.flashcards_help_csv), style = MaterialTheme.typography.bodySmall)
+            "plain" -> Text(stringResource(R.string.flashcards_help_plain), style = MaterialTheme.typography.bodySmall)
+            "sfc" -> Text(stringResource(R.string.flashcards_help_sfc), style = MaterialTheme.typography.bodySmall)
+            "archive" -> Text(stringResource(R.string.flashcards_help_archive), style = MaterialTheme.typography.bodySmall)
+            "mochi" -> Text(stringResource(R.string.flashcards_help_mochi), style = MaterialTheme.typography.bodySmall)
         }
         if (format == "archive") {
             if (mode == "import") {
                 OutlinedButton(onClick = { openArchive.launch(arrayOf("application/json", "text/plain")) }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Open archive file")
+                    Text(stringResource(R.string.flashcards_open_archive))
                 }
             } else {
                 OutlinedButton(onClick = { saveArchive.launch(CardFormats.archiveFileName(ui.today)) }, enabled = exported.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
-                    Text("Save archive file")
+                    Text(stringResource(R.string.flashcards_save_archive))
                 }
             }
         }
@@ -318,29 +369,40 @@ private fun CardTransferScreen(ui: FlashcardsUi, vm: FlashcardsViewModel, onBack
             OutlinedTextField(
                 value = deck,
                 onValueChange = { deck = it },
-                label = { Text("Fallback deck") },
+                label = { Text(stringResource(R.string.flashcards_fallback_deck)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
             if (format == "archive") {
-                FilterChip(selected = overwrite, onClick = { overwrite = !overwrite }, label = { Text("Overwrite cards with the same id or path") })
+                FilterChip(selected = overwrite, onClick = { overwrite = !overwrite }, label = { Text(stringResource(R.string.flashcards_overwrite)) })
             }
         }
         OutlinedTextField(
             value = if (mode == "export") exported else text,
             onValueChange = { if (mode == "import") text = it },
-            label = { Text(if (mode == "export") "Exported ${formatLabel(format)}" else "Paste ${formatLabel(format)} text") },
+            label = {
+                Text(
+                    if (mode == "export") {
+                        stringResource(R.string.flashcards_exported, formatName(context, format))
+                    } else {
+                        stringResource(R.string.flashcards_paste, formatName(context, format))
+                    }
+                )
+            },
             minLines = 10,
             readOnly = mode == "export",
             modifier = Modifier.fillMaxWidth()
         )
         if (notice.isNotBlank()) Text(notice, color = MaterialTheme.colorScheme.primary)
         if (mode == "import") {
-            Text("${text.length} characters pasted · ${ui.cards.size} cards already stored", style = MaterialTheme.typography.labelSmall)
+            Text(
+                stringResource(R.string.flashcards_pasted_stats, text.length, ui.cards.size),
+                style = MaterialTheme.typography.labelSmall
+            )
             Button(
                 onClick = {
                     if (text.isBlank()) {
-                        notice = "Paste or open an export first."
+                        notice = context.getString(R.string.flashcards_paste_first)
                     } else if (format == "archive") {
                         val parsed = CardFormats.parseArchive(text)
                         val archive = parsed.archive
@@ -351,14 +413,37 @@ private fun CardTransferScreen(ui: FlashcardsUi, vm: FlashcardsViewModel, onBack
                             val cards = CardFormats.cardsFromArchive(plan.cardsToSave)
                             if (cards.isEmpty()) {
                                 notice = buildString {
-                                    append("Nothing to restore: ${plan.skip.size} already present")
-                                    if (plan.invalid.isNotEmpty()) append(", ${plan.invalid.size} unreadable")
-                                    append(".")
+                                    append(
+                                        context.getString(
+                                            R.string.flashcards_nothing_restore,
+                                            plan.skip.size
+                                        )
+                                    )
+                                    if (plan.invalid.isNotEmpty()) {
+                                        append(
+                                            context.getString(
+                                                R.string.flashcards_unreadable_suffix,
+                                                plan.invalid.size
+                                            )
+                                        )
+                                    }
+                                    append(context.getString(R.string.flashcards_dot))
                                     if (archive.issues.isNotEmpty()) append(" " + archive.issues.first())
                                 }
                             } else {
-                                val success = "Archive: ${plan.create.size} added, ${plan.update.size} overwritten, ${plan.skip.size} skipped" +
-                                    if (plan.invalid.isEmpty()) "." else ", ${plan.invalid.size} unreadable."
+                                val success = context.getString(
+                                    R.string.flashcards_archive_result,
+                                    plan.create.size,
+                                    plan.update.size,
+                                    plan.skip.size
+                                ) + if (plan.invalid.isEmpty()) {
+                                    context.getString(R.string.flashcards_dot)
+                                } else {
+                                    context.getString(
+                                        R.string.flashcards_unreadable_suffix,
+                                        plan.invalid.size
+                                    )
+                                }
                                 vm.importCards(cards, overwrite = true, success = success)
                                 onBack()
                             }
@@ -366,35 +451,46 @@ private fun CardTransferScreen(ui: FlashcardsUi, vm: FlashcardsViewModel, onBack
                     } else {
                         val parsed = CardFormats.parse(format, text, "Imported $format", deck, ui.today)
                         if (parsed.cards.isEmpty()) {
-                            notice = parsed.errors.firstOrNull() ?: "No cards were found in that text."
+                            notice = parsed.errors.firstOrNull()
+                                ?: context.getString(R.string.flashcards_no_cards_found)
                         } else {
                             val suffix = when {
-                                parsed.skipped > 0 -> " ${parsed.skipped} row${if (parsed.skipped == 1) "" else "s"} skipped."
+                                parsed.skipped > 0 -> context.getString(
+                                    R.string.flashcards_skipped_suffix,
+                                    parsed.skipped
+                                )
                                 parsed.errors.isNotEmpty() -> " ${parsed.errors.first()}"
-                                else -> "."
+                                else -> context.getString(R.string.flashcards_dot)
                             }
                             vm.importCards(
                                 parsed.cards,
                                 overwrite = false,
-                                success = "Imported ${parsed.cards.size} card${if (parsed.cards.size == 1) "" else "s"} from ${formatLabel(format)}$suffix"
+                                success = context.getString(
+                                    R.string.flashcards_import_result,
+                                    parsed.cards.size,
+                                    formatName(context, format)
+                                ) + suffix
                             )
                             onBack()
                         }
                     }
                 },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Import cards") }
+            ) { Text(stringResource(R.string.flashcards_import_cards)) }
         } else {
-            Text("${ui.cards.size} cards · ${exported.length} characters", style = MaterialTheme.typography.labelSmall)
+            Text(
+                stringResource(R.string.flashcards_cards_chars, ui.cards.size, exported.length),
+                style = MaterialTheme.typography.labelSmall
+            )
             Button(
                 onClick = {
                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                     clipboard.setPrimaryClip(ClipData.newPlainText("MCQ cards", exported))
-                    notice = "Copied ${formatLabel(format)} to the clipboard."
+                    notice = context.getString(R.string.flashcards_copied, formatName(context, format))
                 },
                 enabled = exported.isNotBlank(),
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Copy export") }
+            ) { Text(stringResource(R.string.flashcards_copy_export)) }
         }
     }
 }
@@ -424,6 +520,18 @@ private fun formatLabel(format: String): String = when (format) {
     else -> format
 }
 
+/** The shown format name; `formatLabel` keeps the English name for stored values. */
+private fun formatName(context: Context, format: String): String = when (format) {
+    "spaced" -> context.getString(R.string.flashcards_format_spaced)
+    "anki" -> context.getString(R.string.flashcards_format_anki)
+    "quizlet" -> context.getString(R.string.flashcards_format_quizlet)
+    "mdtable" -> context.getString(R.string.flashcards_format_mdtable)
+    "plain" -> context.getString(R.string.flashcards_format_plain)
+    "archive" -> context.getString(R.string.flashcards_format_archive)
+    "mochi" -> context.getString(R.string.flashcards_format_mochi)
+    else -> formatLabel(format)
+}
+
 @Composable
 private fun FlashcardReview(ui: FlashcardsUi, vm: FlashcardsViewModel, onBack: () -> Unit) {
     val card = ui.current
@@ -432,12 +540,22 @@ private fun FlashcardReview(ui: FlashcardsUi, vm: FlashcardsViewModel, onBack: (
         verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8), modifier = Modifier.fillMaxWidth()) {
-            TextButton(onClick = onBack) { Text("Decks") }
-            Text(if (ui.mother) "Known ${ui.motherTotal - ui.queue.size} / ${ui.motherTotal}" else "${ui.index + 1} / ${ui.queue.size}")
+            TextButton(onClick = onBack) { Text(stringResource(R.string.flashcards_decks)) }
+            Text(
+                if (ui.mother) {
+                    stringResource(R.string.flashcards_known, ui.motherTotal - ui.queue.size, ui.motherTotal)
+                } else {
+                    stringResource(R.string.flashcards_index, ui.index + 1, ui.queue.size)
+                }
+            )
         }
-        if (ui.mother) Text("Cram · Know / Do not know") else if (ui.cram) Text("Cram · 3m / 5m / 10m / 1d")
+        if (ui.mother) {
+            Text(stringResource(R.string.flashcards_cram_mode))
+        } else if (ui.cram) {
+            Text(stringResource(R.string.flashcards_cram_three))
+        }
         if (card == null) {
-            Text("Loading card…")
+            Text(stringResource(R.string.flashcards_loading_card))
             return@Column
         }
         Text(listOf(card.deck, card.course, card.typeLabel).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.labelMedium)
@@ -463,44 +581,63 @@ private fun FlashcardReview(ui: FlashcardsUi, vm: FlashcardsViewModel, onBack: (
                 OutlinedTextField(
                     value = ui.typedAnswer,
                     onValueChange = { vm.updateTypedAnswer(it) },
-                    label = { Text("Your answer") },
+                    label = { Text(stringResource(R.string.flashcards_your_answer)) },
                     minLines = 3,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Button(onClick = { vm.checkTyped(ui.typedAnswer) }, modifier = Modifier.fillMaxWidth()) { Text("Check answer") }
-                Text("Exact wording is not required at standard strictness; small typos and accepted variants count.")
-                TextButton(onClick = vm::showAnswer) { Text("Show answer and self-grade") }
+                Button(onClick = { vm.checkTyped(ui.typedAnswer) }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.flashcards_check_answer))
+                }
+                Text(stringResource(R.string.flashcards_exact_note))
+                TextButton(onClick = vm::showAnswer) {
+                    Text(stringResource(R.string.flashcards_show_and_grade))
+                }
             } else {
-                Button(onClick = vm::showAnswer, modifier = Modifier.fillMaxWidth()) { Text("Show answer") }
-                Text(if (ui.mother) "Cram: flip the card, then choose Know or Do not know." else "Flip the card to reveal the answer.")
+                Button(onClick = vm::showAnswer, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.flashcards_show_answer))
+                }
+                Text(
+                    if (ui.mother) stringResource(R.string.flashcards_flip_cram)
+                    else stringResource(R.string.flashcards_flip)
+                )
             }
         } else {
             ui.verdict?.let { verdict ->
                 val label = when (verdict.verdict) {
-                    "correct" -> "Correct"
-                    "partial" -> "Partly correct"
-                    else -> "Not yet"
+                    "correct" -> stringResource(R.string.flashcards_result_correct)
+                    "partial" -> stringResource(R.string.flashcards_result_partial)
+                    else -> stringResource(R.string.flashcards_result_else)
                 }
                 Text(label, style = MaterialTheme.typography.titleMedium)
                 Text(verdict.reason, style = MaterialTheme.typography.bodySmall)
-                if (ui.typedAnswer.isNotBlank()) Text("You wrote: ${ui.typedAnswer}")
+                if (ui.typedAnswer.isNotBlank()) {
+                    Text(stringResource(R.string.flashcards_you_wrote, ui.typedAnswer))
+                }
             }
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(McqSpacing.s16), verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-                    Text(if (card.isVocab) "Definition" else "Answer", style = MaterialTheme.typography.labelLarge)
+                    Text(
+                        if (card.isVocab) stringResource(R.string.flashcards_definition)
+                        else stringResource(R.string.flashcards_answer),
+                        style = MaterialTheme.typography.labelLarge
+                    )
                     CardMarkdownText(card.displayBack, style = MaterialTheme.typography.titleLarge)
                     if (card.example.isNotBlank()) {
-                        Text("Example", style = MaterialTheme.typography.labelLarge)
+                        Text(stringResource(R.string.flashcards_example), style = MaterialTheme.typography.labelLarge)
                         CardMarkdownText(card.example, style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             }
             if (ui.mother) {
                 Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-                    Button(onClick = { vm.rateMother(false) }) { Text("Do not know · 1") }
-                    Button(onClick = { vm.rateMother(true) }) { Text("Know · 2") }
+                    Button(onClick = { vm.rateMother(false) }) {
+                        Text(stringResource(R.string.flashcards_dont_know))
+                    }
+                    Button(onClick = { vm.rateMother(true) }) {
+                        Text(stringResource(R.string.flashcards_know))
+                    }
                 }
-                Text("Practice only: this does not change due dates or review history.")
+                Text(stringResource(R.string.flashcards_practice_only))
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8), modifier = Modifier.fillMaxWidth()) {
                     listOf("again", "hard", "good", "easy").forEach { grade ->
@@ -512,12 +649,18 @@ private fun FlashcardReview(ui: FlashcardsUi, vm: FlashcardsViewModel, onBack: (
                         }
                     }
                 }
-                Text("Rate how well you recalled it. 1 = again, 4 = easy.")
+                Text(stringResource(R.string.flashcards_rate_hint))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-                TextButton(onClick = { vm.setStatus(card.id, "suspended") }) { Text("Suspend") }
-                TextButton(onClick = { vm.setStatus(card.id, "excluded") }) { Text("Exclude") }
-                TextButton(onClick = { vm.setStatus(card.id, "active") }) { Text("Keep active") }
+                TextButton(onClick = { vm.setStatus(card.id, "suspended") }) {
+                    Text(stringResource(R.string.flashcards_suspend))
+                }
+                TextButton(onClick = { vm.setStatus(card.id, "excluded") }) {
+                    Text(stringResource(R.string.flashcards_exclude))
+                }
+                TextButton(onClick = { vm.setStatus(card.id, "active") }) {
+                    Text(stringResource(R.string.flashcards_keep_active))
+                }
             }
         }
     }
@@ -530,7 +673,12 @@ private fun FlashcardSummary(ui: FlashcardsUi, vm: FlashcardsViewModel, onBack: 
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(McqSpacing.s16),
         verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
     ) {
-        TopRow(if (ui.mother) "Cram complete" else if (ui.cram) "Cram session complete" else "Review complete", onBack)
+        TopRow(
+            if (ui.mother) stringResource(R.string.flashcards_cram_complete)
+            else if (ui.cram) stringResource(R.string.flashcards_cram_session_complete)
+            else stringResource(R.string.flashcards_review_complete),
+            onBack
+        )
         Text(
             if (ui.mother) {
                 "${ui.motherTotal} card${if (ui.motherTotal == 1) "" else "s"} cleared in ${session.reviewed} answer${if (session.reviewed == 1) "" else "s"}" +
@@ -540,13 +688,27 @@ private fun FlashcardSummary(ui: FlashcardsUi, vm: FlashcardsViewModel, onBack: 
             }
         )
         Text(
-            if (ui.mother) "Known ${session.correct} · Do not know ${session.motherUnknown}"
-            else "Again ${session.again} · Hard ${session.hard} · Good ${session.good} · Easy ${session.easy}"
+            if (ui.mother) {
+                stringResource(R.string.flashcards_cram_summary, session.correct, session.motherUnknown)
+            } else {
+                stringResource(
+                    R.string.flashcards_review_summary,
+                    session.again,
+                    session.hard,
+                    session.good,
+                    session.easy
+                )
+            }
         )
         Button(onClick = { vm.startReview("all", cram = ui.cram, mother = ui.mother) }, modifier = Modifier.fillMaxWidth()) {
-            Text(if (ui.cram || ui.mother) "Cram again" else "Review again")
+            Text(
+                if (ui.cram || ui.mother) stringResource(R.string.flashcards_cram_again)
+                else stringResource(R.string.flashcards_review_again)
+            )
         }
-        OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Back to decks") }
+        OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.flashcards_back_to_decks))
+        }
     }
 }
 
@@ -558,16 +720,20 @@ private fun FlashcardEditor(ui: FlashcardsUi, draft: CardDraft, vm: FlashcardsVi
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(McqSpacing.s16),
         verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)
     ) {
-        TopRow(if (draft.id.isBlank()) "New card" else "Edit card", onBack)
+        TopRow(
+            if (draft.id.isBlank()) stringResource(R.string.flashcards_new_card)
+            else stringResource(R.string.flashcards_edit_card),
+            onBack
+        )
         if (ui.message.isNotBlank()) Text(ui.message, color = MaterialTheme.colorScheme.error)
-        OutlinedTextField(local.title, { local = local.copy(title = it) }, label = { Text("Title (optional)") }, modifier = Modifier.fillMaxWidth())
-        Text("Type", style = MaterialTheme.typography.labelLarge)
+        OutlinedTextField(local.title, { local = local.copy(title = it) }, label = { Text(stringResource(R.string.flashcards_title_optional)) }, modifier = Modifier.fillMaxWidth())
+        Text(stringResource(R.string.flashcards_type), style = MaterialTheme.typography.labelLarge)
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-            FilterChip(selected = local.kind == "card", onClick = { local = local.copy(kind = "card") }, label = { Text("Flashcard") })
-            FilterChip(selected = local.kind == "vocab", onClick = { local = local.copy(kind = "vocab") }, label = { Text("Vocabulary") })
+            FilterChip(selected = local.kind == "card", onClick = { local = local.copy(kind = "card") }, label = { Text(stringResource(R.string.flashcards_flashcard)) })
+            FilterChip(selected = local.kind == "vocab", onClick = { local = local.copy(kind = "vocab") }, label = { Text(stringResource(R.string.flashcards_vocabulary)) })
         }
         if (local.kind == "card") {
-            Text("Card style", style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.flashcards_card_style), style = MaterialTheme.typography.labelLarge)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
                 Flashcards.CARD_TYPES.forEach { type ->
                     FilterChip(selected = local.cardType == type, onClick = { local = local.copy(cardType = type) }, label = { Text(Flashcards.CARD_TYPE_LABELS.getValue(type)) })
@@ -576,16 +742,26 @@ private fun FlashcardEditor(ui: FlashcardsUi, draft: CardDraft, vm: FlashcardsVi
         }
         OutlinedTextField(
             local.front, { local = local.copy(front = it) },
-            label = { Text(if (local.kind == "vocab") "Term" else "Front") },
+            label = {
+                Text(
+                    if (local.kind == "vocab") stringResource(R.string.flashcards_term)
+                    else stringResource(R.string.flashcards_front)
+                )
+            },
             minLines = 3, modifier = Modifier.fillMaxWidth()
         )
         OutlinedTextField(
             local.back, { local = local.copy(back = it) },
-            label = { Text(if (local.kind == "vocab") "Definition" else "Back") },
+            label = {
+                Text(
+                    if (local.kind == "vocab") stringResource(R.string.flashcards_definition)
+                    else stringResource(R.string.flashcards_back)
+                )
+            },
             minLines = 3, modifier = Modifier.fillMaxWidth()
         )
-        OutlinedTextField(local.deck, { local = local.copy(deck = it) }, label = { Text("Deck") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(local.course, { local = local.copy(course = it) }, label = { Text("Course (optional)") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(local.deck, { local = local.copy(deck = it) }, label = { Text(stringResource(R.string.flashcards_deck)) }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(local.course, { local = local.copy(course = it) }, label = { Text(stringResource(R.string.flashcards_course_optional)) }, modifier = Modifier.fillMaxWidth())
         if (local.cardType == "image-occlusion") {
             val context = LocalContext.current
             val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -599,11 +775,11 @@ private fun FlashcardEditor(ui: FlashcardsUi, draft: CardDraft, vm: FlashcardsVi
                     local = local.copy(image = uri.toString())
                 }
             }
-            Text("Diagram", style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.flashcards_diagram), style = MaterialTheme.typography.labelLarge)
             OutlinedButton(onClick = { pickImage.launch(arrayOf("image/*")) }, modifier = Modifier.fillMaxWidth()) {
-                Text("Pick a local image")
+                Text(stringResource(R.string.flashcards_pick_image))
             }
-            OutlinedTextField(local.image, { local = local.copy(image = it) }, label = { Text("Image path or URL") }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(local.image, { local = local.copy(image = it) }, label = { Text(stringResource(R.string.flashcards_image_path)) }, modifier = Modifier.fillMaxWidth())
             OcclusionDiagram(
                 path = local.image,
                 mask = ImageOcclusion.Mask(local.maskX, local.maskY, local.maskW, local.maskH, local.maskLabel),
@@ -621,30 +797,35 @@ private fun FlashcardEditor(ui: FlashcardsUi, draft: CardDraft, vm: FlashcardsVi
                 MaskField("width %", local.maskW) { local = local.copy(maskW = it) }
                 MaskField("height %", local.maskH) { local = local.copy(maskH = it) }
             }
-            OutlinedTextField(local.maskLabel, { local = local.copy(maskLabel = it) }, label = { Text("Hidden label") }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(local.maskLabel, { local = local.copy(maskLabel = it) }, label = { Text(stringResource(R.string.flashcards_hidden_label)) }, modifier = Modifier.fillMaxWidth())
         }
-        Text("Answer mode", style = MaterialTheme.typography.labelLarge)
+        Text(stringResource(R.string.flashcards_answer_mode), style = MaterialTheme.typography.labelLarge)
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
             listOf("flip", "type").forEach { mode ->
                 FilterChip(selected = local.answerMode == mode, onClick = { local = local.copy(answerMode = mode) }, label = { Text(mode.replaceFirstChar { it.uppercase() }) })
             }
         }
-        Text("Typed-answer strictness", style = MaterialTheme.typography.labelLarge)
+        Text(stringResource(R.string.flashcards_strictness), style = MaterialTheme.typography.labelLarge)
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
             Flashcards.GRADING_STRICTNESS.forEach { level ->
                 FilterChip(selected = local.gradingStrictness == level, onClick = { local = local.copy(gradingStrictness = level) }, label = { Text(level.replaceFirstChar { it.uppercase() }) })
             }
         }
-        Text("Scheduler", style = MaterialTheme.typography.labelLarge)
+        Text(stringResource(R.string.flashcards_scheduler), style = MaterialTheme.typography.labelLarge)
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
             listOf("ladder", "sm2", "fsrs").forEach { scheduler ->
                 FilterChip(selected = local.scheduler == scheduler, onClick = { local = local.copy(scheduler = scheduler) }, label = { Text(scheduler.uppercase()) })
             }
         }
         Button(onClick = { vm.updateDraft(local); vm.saveDraft() }, modifier = Modifier.fillMaxWidth()) {
-            Text(if (draft.id.isBlank()) "Create card" else "Save card")
+            Text(
+                if (draft.id.isBlank()) stringResource(R.string.flashcards_create_card)
+                else stringResource(R.string.flashcards_save_card)
+            )
         }
-        OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
+        OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.flashcards_cancel))
+        }
     }
 }
 
@@ -659,36 +840,36 @@ private fun FlashcardSettingsScreen(ui: FlashcardsUi, updater: (Flashcards.Setti
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(McqSpacing.s16),
         verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)
     ) {
-        TopRow("Flashcard settings", onBack)
-        OutlinedTextField(local.defaultDeck, { local = local.copy(defaultDeck = it) }, label = { Text("Default deck") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(local.reviewLimit.toString(), { local = local.copy(reviewLimit = it.toIntOrNull() ?: local.reviewLimit) }, label = { Text("Review limit (1–100)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
-        Text("Order", style = MaterialTheme.typography.labelLarge)
+        TopRow(stringResource(R.string.flashcards_settings_title), onBack)
+        OutlinedTextField(local.defaultDeck, { local = local.copy(defaultDeck = it) }, label = { Text(stringResource(R.string.flashcards_default_deck)) }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(local.reviewLimit.toString(), { local = local.copy(reviewLimit = it.toIntOrNull() ?: local.reviewLimit) }, label = { Text(stringResource(R.string.flashcards_review_limit)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
+        Text(stringResource(R.string.flashcards_order), style = MaterialTheme.typography.labelLarge)
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-            FilterChip(selected = local.order == "due", onClick = { local = local.copy(order = "due") }, label = { Text("Due first") })
-            FilterChip(selected = local.order == "all", onClick = { local = local.copy(order = "all") }, label = { Text("All cards") })
+            FilterChip(selected = local.order == "due", onClick = { local = local.copy(order = "due") }, label = { Text(stringResource(R.string.flashcards_due_first)) })
+            FilterChip(selected = local.order == "all", onClick = { local = local.copy(order = "all") }, label = { Text(stringResource(R.string.flashcards_all_cards)) })
         }
-        Text("Default answer mode", style = MaterialTheme.typography.labelLarge)
+        Text(stringResource(R.string.flashcards_default_mode), style = MaterialTheme.typography.labelLarge)
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
             listOf("flip", "type").forEach { mode ->
                 FilterChip(selected = local.answerMode == mode, onClick = { local = local.copy(answerMode = mode) }, label = { Text(mode.replaceFirstChar { it.uppercase() }) })
             }
         }
-        Text("Strictness", style = MaterialTheme.typography.labelLarge)
+        Text(stringResource(R.string.flashcards_strictness_label), style = MaterialTheme.typography.labelLarge)
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
             Flashcards.GRADING_STRICTNESS.forEach { level ->
                 FilterChip(selected = local.gradingStrictness == level, onClick = { local = local.copy(gradingStrictness = level) }, label = { Text(level.replaceFirstChar { it.uppercase() }) })
             }
         }
-        FilterChip(selected = local.sameDayReviews, onClick = { local = local.copy(sameDayReviews = !local.sameDayReviews) }, label = { Text("Same-day reviews for Again/Hard") })
-        FilterChip(selected = local.adaptiveFrequency, onClick = { local = local.copy(adaptiveFrequency = !local.adaptiveFrequency) }, label = { Text("Adaptive ladder frequency") })
-        OutlinedTextField(local.intervals.joinToString(", "), { text -> local = local.copy(intervals = text.split(",").mapNotNull { it.trim().toIntOrNull() }) }, label = { Text("Ladder intervals (days)") }, modifier = Modifier.fillMaxWidth())
-        Text("Global scheduler", style = MaterialTheme.typography.labelLarge)
+        FilterChip(selected = local.sameDayReviews, onClick = { local = local.copy(sameDayReviews = !local.sameDayReviews) }, label = { Text(stringResource(R.string.flashcards_same_day)) })
+        FilterChip(selected = local.adaptiveFrequency, onClick = { local = local.copy(adaptiveFrequency = !local.adaptiveFrequency) }, label = { Text(stringResource(R.string.flashcards_adaptive)) })
+        OutlinedTextField(local.intervals.joinToString(", "), { text -> local = local.copy(intervals = text.split(",").mapNotNull { it.trim().toIntOrNull() }) }, label = { Text(stringResource(R.string.flashcards_ladder_intervals)) }, modifier = Modifier.fillMaxWidth())
+        Text(stringResource(R.string.flashcards_global_scheduler), style = MaterialTheme.typography.labelLarge)
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-            FilterChip(selected = local.scheduler == "ladder", onClick = { local = local.copy(scheduler = "ladder") }, label = { Text("Ladder") })
+            FilterChip(selected = local.scheduler == "ladder", onClick = { local = local.copy(scheduler = "ladder") }, label = { Text(stringResource(R.string.flashcards_ladder)) })
             FilterChip(selected = local.scheduler == "fsrs", onClick = { local = local.copy(scheduler = "fsrs") }, label = { Text("FSRS") })
         }
-        OutlinedTextField(local.fsrsRetention.toString(), { local = local.copy(fsrsRetention = it.toDoubleOrNull() ?: local.fsrsRetention) }, label = { Text("FSRS retention (0.85–0.95)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
-        Text("Decks", style = MaterialTheme.typography.titleMedium)
+        OutlinedTextField(local.fsrsRetention.toString(), { local = local.copy(fsrsRetention = it.toDoubleOrNull() ?: local.fsrsRetention) }, label = { Text(stringResource(R.string.flashcards_fsrs_retention)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
+        Text(stringResource(R.string.flashcards_decks_section), style = MaterialTheme.typography.titleMedium)
         local.decks.forEach { deck ->
             Text("${deck.name}${if (deck.course.isNotBlank()) " · ${deck.course}" else ""}", fontWeight = FontWeight.SemiBold)
             Text(
@@ -700,10 +881,10 @@ private fun FlashcardSettingsScreen(ui: FlashcardsUi, updater: (Flashcards.Setti
                 style = MaterialTheme.typography.labelSmall
             )
         }
-        OutlinedTextField(deckName, { deckName = it }, label = { Text("New deck name") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(deckCourse, { deckCourse = it }, label = { Text("Deck course") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(deckIntervals, { deckIntervals = it }, label = { Text("Deck intervals") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(deckRetention, { deckRetention = it }, label = { Text("Deck retention") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(deckName, { deckName = it }, label = { Text(stringResource(R.string.flashcards_new_deck_name)) }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(deckCourse, { deckCourse = it }, label = { Text(stringResource(R.string.flashcards_deck_course)) }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(deckIntervals, { deckIntervals = it }, label = { Text(stringResource(R.string.flashcards_deck_intervals)) }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(deckRetention, { deckRetention = it }, label = { Text(stringResource(R.string.flashcards_deck_retention)) }, modifier = Modifier.fillMaxWidth())
         OutlinedButton(
             onClick = {
                 if (deckName.isNotBlank()) {
@@ -718,15 +899,15 @@ private fun FlashcardSettingsScreen(ui: FlashcardsUi, updater: (Flashcards.Setti
                 }
             },
             modifier = Modifier.fillMaxWidth()
-        ) { Text("Add deck") }
-        Button(onClick = { updater(local) }, modifier = Modifier.fillMaxWidth()) { Text("Save settings") }
+        ) { Text(stringResource(R.string.flashcards_add_deck)) }
+        Button(onClick = { updater(local) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.flashcards_save_settings)) }
     }
 }
 
 @Composable
 private fun TopRow(title: String, onBack: () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8), modifier = Modifier.fillMaxWidth()) {
-        TextButton(onClick = onBack) { Text("Back") }
+        TextButton(onClick = onBack) { Text(stringResource(R.string.flashcards_nav_back)) }
         Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
     }
 }
