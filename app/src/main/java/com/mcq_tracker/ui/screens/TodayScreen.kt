@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -25,6 +26,8 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,6 +42,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.mcq_tracker.domain.Assignments
+import com.mcq_tracker.domain.ClassCalendar
 import com.mcq_tracker.domain.FocusTimer
 import com.mcq_tracker.domain.ReadingPlan
 import com.mcq_tracker.domain.Reminder
@@ -50,9 +54,12 @@ import com.mcq_tracker.domain.Frq
 import com.mcq_tracker.ui.components.SectionCard
 import com.mcq_tracker.ui.components.StatTile
 import com.mcq_tracker.ui.tokens.McqSpacing
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.util.Locale
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
@@ -95,7 +102,9 @@ fun TodayScreen(
     onDismissReminder: () -> Unit,
     onClearReadingNotice: () -> Unit,
     onMixedReview: () -> Unit = {},
-    onOpenFrq: () -> Unit = {}
+    onOpenFrq: () -> Unit = {},
+    calendar: ClassCalendar.Settings = ClassCalendar.Settings(),
+    onSaveCalendar: (ClassCalendar.Settings) -> Unit = {}
 ) {
     val overall = state.overall
     val today = state.today
@@ -125,6 +134,7 @@ fun TodayScreen(
         today
     )
     val nextExam = TodayDashboard.nextExam(state.workspace.plans, today)
+    val moreExams = TodayDashboard.upcomingExams(state.workspace.plans, today).drop(1)
     val readingRows = state.readingPlans.filter { it.todayChunk > 0 || it.behindPages > 0 }.take(4)
     val study = state.study
     var course by remember(state.lastCourse) { mutableStateOf(state.lastCourse) }
@@ -132,6 +142,7 @@ fun TodayScreen(
     var showQueue by remember { mutableStateOf(false) }
     var showReadings by remember { mutableStateOf(false) }
     var clockNow by remember { mutableStateOf(System.currentTimeMillis()) }
+    var showCalendar by remember { mutableStateOf(false) }
     var reminderNow by remember { mutableStateOf(LocalDateTime.now()) }
     val activeFocus = state.focus
     val uriHandler = LocalUriHandler.current
@@ -267,6 +278,18 @@ fun TodayScreen(
                 }
                 TextButton(onClick = onStudy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.today_open_planner)) }
             }
+        }
+
+        ClassCalendarCard(calendar, today, onEdit = { showCalendar = true })
+        if (showCalendar) {
+            ClassCalendarDialog(
+                initial = calendar,
+                onDismiss = { showCalendar = false },
+                onSave = {
+                    onSaveCalendar(it)
+                    showCalendar = false
+                }
+            )
         }
 
         if (readingRows.isNotEmpty()) {
@@ -645,6 +668,48 @@ fun TodayScreen(
                     TextButton(onClick = {
                         if (nextExam.resourceUrl.isNotBlank()) uriHandler.openUri(nextExam.resourceUrl)
                     }) { Text(stringResource(R.string.today_open_resource)) }
+                }
+            }
+        }
+
+        if (moreExams.isNotEmpty() || frq.due.isNotEmpty()) {
+            SectionCard(stringResource(R.string.today_exam_carousel)) {
+                moreExams.forEach { exam ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(exam.course, style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                if (exam.daysLeft == 0) stringResource(R.string.today_exam_day_today, exam.examDay)
+                                else pluralStringResource(
+                                    R.plurals.today_exam_day_in,
+                                    exam.daysLeft,
+                                    exam.examDay,
+                                    exam.daysLeft
+                                ),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                        if (exam.resourceUrl.isNotBlank()) {
+                            TextButton(onClick = { uriHandler.openUri(exam.resourceUrl) }) {
+                                Text(stringResource(R.string.today_open_resource))
+                            }
+                        }
+                    }
+                }
+                frq.due.firstOrNull()?.let { entry ->
+                    Text(
+                        stringResource(R.string.today_frq_next, entry.title),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Text(
+                        entry.course.ifBlank { Frq.META },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                    Button(
+                        onClick = onOpenFrq,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+                    ) { Text(stringResource(R.string.today_frq_start)) }
                 }
             }
         }
@@ -1088,3 +1153,172 @@ private fun LogStudyDialog(
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.today_cancel)) } }
     )
 }
+
+/**
+ * The class calendar from `study-plan.js`: the next class, the term overview and
+ * the way in to edit the term, because Android has no school feed to read one from.
+ */
+@Composable
+private fun ClassCalendarCard(
+    settings: ClassCalendar.Settings,
+    today: String,
+    onEdit: () -> Unit
+) {
+    val overview = ClassCalendar.overview(settings, today)
+    SectionCard(stringResource(R.string.today_class_calendar)) {
+        when {
+            overview.total == 0 && !settings.enabled ->
+                Text(stringResource(R.string.today_class_empty), style = MaterialTheme.typography.bodyMedium)
+            overview.total == 0 ->
+                Text(stringResource(R.string.today_class_no_sessions), style = MaterialTheme.typography.bodyMedium)
+            !settings.enabled ->
+                Text(stringResource(R.string.today_class_off), style = MaterialTheme.typography.bodyMedium)
+            else -> {
+                val next = overview.next
+                if (next == null) {
+                    Text(stringResource(R.string.today_class_over), style = MaterialTheme.typography.titleMedium)
+                } else if (next.course.isBlank()) {
+                    Text(
+                        stringResource(R.string.today_class_next, classDayLabel(next.date)),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                } else {
+                    Text(
+                        stringResource(R.string.today_class_next_course, next.course, classDayLabel(next.date)),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                }
+                Text(
+                    stringResource(R.string.today_class_overview, overview.total, overview.remaining, overview.weeksLeft),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
+                if (overview.holidayCount > 0) {
+                    Text(
+                        pluralStringResource(R.plurals.today_class_holidays, overview.holidayCount, overview.holidayCount),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                }
+            }
+        }
+        TextButton(onClick = onEdit, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.today_class_edit))
+        }
+    }
+}
+
+@Composable
+private fun ClassCalendarDialog(
+    initial: ClassCalendar.Settings,
+    onDismiss: () -> Unit,
+    onSave: (ClassCalendar.Settings) -> Unit
+) {
+    var enabled by remember { mutableStateOf(initial.enabled) }
+    var course by remember { mutableStateOf(initial.course) }
+    var start by remember { mutableStateOf(initial.termStart) }
+    var end by remember { mutableStateOf(initial.termEnd) }
+    var days by remember { mutableStateOf(initial.days.toSet()) }
+    var minutes by remember { mutableStateOf(initial.minutes.toString()) }
+    var holidays by remember { mutableStateOf(ClassCalendar.encodeHolidays(initial.holidays)) }
+    val parsedStart = ClassCalendar.parse(start)
+    val parsedEnd = ClassCalendar.parse(end)
+    val badTerm = parsedStart != null && parsedEnd != null && parsedEnd.isBefore(parsedStart)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.today_class_calendar)) },
+        text = {
+            Column(
+                Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.today_class_show), modifier = Modifier.weight(1f))
+                    Switch(checked = enabled, onCheckedChange = { enabled = it })
+                }
+                OutlinedTextField(
+                    value = course,
+                    onValueChange = { course = it },
+                    label = { Text(stringResource(R.string.today_class_course)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = start,
+                    onValueChange = { start = it },
+                    label = { Text(stringResource(R.string.today_class_start)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = end,
+                    onValueChange = { end = it },
+                    label = { Text(stringResource(R.string.today_class_end)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(stringResource(R.string.today_class_days), style = MaterialTheme.typography.labelLarge)
+                Row(
+                    Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)
+                ) {
+                    DayOfWeek.entries.forEach { day ->
+                        val name = day.name
+                        FilterChip(
+                            selected = name in days,
+                            onClick = { days = if (name in days) days - name else days + name },
+                            label = { Text(day.getDisplayName(TextStyle.SHORT, Locale.getDefault())) }
+                        )
+                    }
+                }
+                OutlinedTextField(
+                    value = minutes,
+                    onValueChange = { minutes = it },
+                    label = { Text(stringResource(R.string.today_class_minutes)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = holidays,
+                    onValueChange = { holidays = it },
+                    label = { Text(stringResource(R.string.today_class_holidays_field)) },
+                    minLines = 3,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (badTerm) {
+                    Text(
+                        stringResource(R.string.today_class_bad_term),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = !badTerm,
+                onClick = {
+                    onSave(
+                        ClassCalendar.Settings(
+                            enabled = enabled,
+                            course = course.trim(),
+                            termStart = start.trim(),
+                            termEnd = end.trim(),
+                            days = days.sortedBy { ClassCalendar.parseDay(it)?.value ?: 8 },
+                            minutes = minutes.toIntOrNull() ?: initial.minutes,
+                            holidays = ClassCalendar.parseHolidays(holidays)
+                        )
+                    )
+                }
+            ) { Text(stringResource(R.string.today_class_save)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.today_class_cancel)) }
+        }
+    )
+}
+
+private fun classDayLabel(date: String): String = runCatching {
+    LocalDate.parse(date).format(DateTimeFormatter.ofPattern("EEEE, MMM d"))
+}.getOrDefault(date)

@@ -58,6 +58,7 @@ class StudyWorkspaceStore(private val dao: StudyWorkspaceDao) {
         .put("blocks", JSONArray().apply { state.blocks.forEach { put(encodeBlock(it)) } })
         .put("goals", JSONArray().apply { state.goals.forEach { put(encodeGoal(it)) } })
         .put("cornellNotes", JSONArray().apply { state.cornellNotes.forEach { put(encodeCornellNote(it)) } })
+        .put("recallResults", JSONArray().apply { state.recallResults.forEach { put(encodeRecallResult(it)) } })
         .toString()
 
     private fun decode(source: String): StudyWorkspace.State {
@@ -79,7 +80,8 @@ class StudyWorkspaceStore(private val dao: StudyWorkspaceDao) {
                     lectures = decodeArray(root.optJSONArray("lectures")) { decodeLecture(it) },
                     blocks = decodeArray(root.optJSONArray("blocks")) { decodeBlock(it) },
                     goals = decodeArray(root.optJSONArray("goals")) { decodeGoal(it) },
-                    cornellNotes = decodeArray(root.optJSONArray("cornellNotes")) { decodeCornellNote(it) }
+                    cornellNotes = decodeArray(root.optJSONArray("cornellNotes")) { decodeCornellNote(it) },
+                    recallResults = decodeArray(root.optJSONArray("recallResults")) { decodeRecallResult(it) }
                 )
             )
         }.getOrDefault(StudyWorkspace.State())
@@ -445,6 +447,23 @@ class StudyWorkspaceStore(private val dao: StudyWorkspaceDao) {
             course = source.optString("course", ""),
             source = text,
             createdAt = source.optLong("createdAt", 0L)
+        )
+    }
+
+    private fun encodeRecallResult(row: StudyWorkspace.RecallResult): JSONObject = JSONObject()
+        .put("noteId", row.noteId)
+        .put("index", row.index)
+        .put("grade", row.grade)
+        .put("at", row.at)
+
+    private fun decodeRecallResult(source: JSONObject): StudyWorkspace.RecallResult? {
+        val noteId = source.optString("noteId", "")
+        if (noteId.isBlank()) return null
+        return StudyWorkspace.RecallResult(
+            noteId = noteId,
+            index = source.optInt("index", -1),
+            grade = source.optString("grade", ""),
+            at = source.optLong("at", 0L)
         )
     }
 

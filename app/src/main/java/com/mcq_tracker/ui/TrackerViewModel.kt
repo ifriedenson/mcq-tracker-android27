@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mcq_tracker.data.AssignmentsStore
+import com.mcq_tracker.data.ClassCalendarStore
 import com.mcq_tracker.data.FlashcardsStore
 import com.mcq_tracker.data.FrqStore
 import com.mcq_tracker.data.ImportSummary
@@ -17,6 +18,7 @@ import com.mcq_tracker.data.SettingsStore
 import com.mcq_tracker.data.StudyWorkspaceStore
 import com.mcq_tracker.domain.Analytics
 import com.mcq_tracker.domain.Assignments
+import com.mcq_tracker.domain.ClassCalendar
 import com.mcq_tracker.domain.DailyQuiz
 import com.mcq_tracker.domain.Flashcards
 import com.mcq_tracker.domain.FocusTimer
@@ -111,8 +113,14 @@ class TrackerViewModel(
     private val workspaceStore: StudyWorkspaceStore,
     private val readingPlanStore: ReadingPlanStore,
     private val importedNoteStore: ImportedNoteStore,
-    private val frqStore: FrqStore
+    private val frqStore: FrqStore,
+    private val classCalendarStore: ClassCalendarStore
 ) : ViewModel() {
+    /** The user's own class calendar; kept out of the big combine by design. */
+    val classCalendar: StateFlow<ClassCalendar.Settings> = classCalendarStore.settings
+
+    fun saveClassCalendar(settings: ClassCalendar.Settings) = classCalendarStore.save(settings)
+
     private val importState = MutableStateFlow(ImportUi())
     val imports: StateFlow<ImportUi> = importState.asStateFlow()
 

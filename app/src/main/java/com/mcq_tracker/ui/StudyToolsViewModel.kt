@@ -121,8 +121,21 @@ class StudyToolsViewModel(private val store: StudyWorkspaceStore) : ViewModel() 
 
     fun deleteGoal(id: String) = mutate { state -> state.copy(goals = state.goals.filterNot { it.id == id }) to null }
 
-    fun addLecture(course: String, date: String, title: String, topics: String): Boolean {
-        val lecture = StudyWorkspace.createLecture(course, date, title, topics, System.currentTimeMillis())
+    fun addLecture(
+        course: String,
+        date: String,
+        title: String,
+        topics: String,
+        notePath: String = ""
+    ): Boolean {
+        val lecture = StudyWorkspace.createLecture(
+            course,
+            date,
+            title,
+            topics,
+            System.currentTimeMillis(),
+            notePath
+        )
         if (lecture == null) {
             _state.value = _state.value.copy(message = "Add a course, a real date and a lecture title.")
             return false
@@ -166,7 +179,11 @@ class StudyToolsViewModel(private val store: StudyWorkspaceStore) : ViewModel() 
         state.copy(lectures = state.lectures.filterNot { it.id == id }) to null
     }
 
-    fun createCornellNote(title: String, course: String): Boolean {
+    fun createCornellNote(
+        title: String,
+        course: String,
+        recall: List<Cornell.RecallItem> = emptyList()
+    ): Boolean {
         val cleanTitle = StudyWorkspace.text(title)
         if (cleanTitle.isEmpty()) {
             _state.value = _state.value.copy(message = "Add a title first.")
@@ -178,7 +195,7 @@ class StudyToolsViewModel(private val store: StudyWorkspaceStore) : ViewModel() 
             id = StudyWorkspace.idFor("cornell", listOf(cleanTitle, cleanCourse, now.toString())),
             title = cleanTitle,
             course = cleanCourse,
-            source = Cornell.buildNote(cleanTitle, cleanCourse, LocalDate.now().toString()),
+            source = Cornell.buildNote(cleanTitle, cleanCourse, LocalDate.now().toString(), recall),
             createdAt = now
         )
         mutate { state ->
@@ -186,5 +203,14 @@ class StudyToolsViewModel(private val store: StudyWorkspaceStore) : ViewModel() 
                 "Created ${note.title} in the local Cornell notes list."
         }
         return true
+    }
+
+    /** Records one graded Recall item, so a note keeps what the reader knew. */
+    fun recordRecall(noteId: String, index: Int, grade: String) {
+        mutate { state ->
+            val next = StudyWorkspace.recordRecall(state, noteId, index, grade, System.currentTimeMillis())
+            if (next == state) state to null
+            else next to if (grade == "good") "Marked as recalled." else "Queued to review again."
+        }
     }
 }

@@ -5,6 +5,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.mcq_tracker.R
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,11 +34,13 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.Switch
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,7 +49,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mcq_tracker.data.QuestionEntity
 import com.mcq_tracker.domain.AnswerTypes
+import com.mcq_tracker.domain.CbtExam
 import com.mcq_tracker.domain.Exam
+import com.mcq_tracker.domain.ExamItem
 import com.mcq_tracker.domain.ExamItemResult
 import com.mcq_tracker.domain.ExamSection
 import com.mcq_tracker.domain.ExamSetup
@@ -101,9 +106,11 @@ fun ExamScreen(
             )
             LinearProgressIndicator(progress = { 0f }, modifier = Modifier.fillMaxWidth())
         }
-        ExamPhase.RUNNING -> TakePanel(
-            state, confidenceLabels, onGo, onSelect, onConfidence, onFlag, onNextSection, onRequestFinish
-        )
+        ExamPhase.RUNNING -> if (state.cbt) {
+            CbtPanel(state, confidenceLabels, onGo, onSelect, onConfidence, onFlag, onRequestFinish)
+        } else {
+            TakePanel(state, confidenceLabels, onGo, onSelect, onConfidence, onFlag, onNextSection, onRequestFinish)
+        }
         ExamPhase.FINISHED -> ReviewPanel(state, confidenceLabels, onTagMiss, onNewTest, onBack)
     }
     if (state.confirmFinish) {
@@ -141,6 +148,7 @@ private fun SetupPanel(
     var fromText by remember(state.setup) { mutableStateOf(state.setup.from.toString()) }
     var toText by remember(state.setup) { mutableStateOf(if (state.setup.to > 0) state.setup.to.toString() else "") }
     var mode by remember(state.setup) { mutableStateOf(state.setup.mode) }
+    var cbt by remember(state.setup) { mutableStateOf(state.setup.cbt) }
     var passText by remember(state.setup) {
         mutableStateOf(if (state.setup.passScore > 0) state.setup.passScore.toString() else "")
     }
@@ -340,8 +348,32 @@ private fun SetupPanel(
             }
         }
 
+        SectionCard(stringResource(R.string.exam_cbt_mode_card)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)
+            ) {
+                Text(
+                    stringResource(R.string.exam_cbt_mode),
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.weight(1f)
+                )
+                Switch(checked = cbt, onCheckedChange = { cbt = it })
+            }
+            Text(
+                stringResource(R.string.exam_cbt_mode_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.outline
+            )
+        }
+
         Button(
-            onClick = { onStart(ExamSetup(drafts, from, to, mode, passText.toIntOrNull()?.coerceIn(0, 100) ?: 0)) },
+            onClick = {
+                onStart(
+                    ExamSetup(drafts, from, to, mode, passText.toIntOrNull()?.coerceIn(0, 100) ?: 0, cbt = cbt)
+                )
+            },
             enabled = pool.isNotEmpty(),
             modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
         ) { Text(stringResource(R.string.exam_start)) }
@@ -376,11 +408,6 @@ private fun TakePanel(
         )
     } else {
         stringResource(R.string.exam_meta, state.idx + 1, state.items.size)
-    }
-    var picks by remember(item.question.id, state.idx) {
-        mutableStateOf(Matching.parsePicks(item.sel).let { list ->
-            List(question.pairs.size) { list.getOrElse(it) { -1 } }
-        })
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -419,119 +446,7 @@ private fun TakePanel(
                 style = MaterialTheme.typography.titleMedium
             )
 
-            when (question.questionType) {
-                QuestionMode.MCQ, QuestionMode.MULTI -> {
-                    if (question.choices.isEmpty()) {
-                        OutlinedTextField(
-                            value = item.sel,
-                            onValueChange = onSelect,
-                            singleLine = true,
-                            label = { Text(stringResource(R.string.exam_your_answer)) },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    } else {
-                        val chosen = AnswerTypes.parseChoiceSet(item.sel)
-                        question.choices.forEach { choice ->
-                            Row(
-                                Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                if (question.questionType == QuestionMode.MULTI) {
-                                    Checkbox(
-                                        checked = choice.letter in chosen,
-                                        onCheckedChange = {
-                                            val next = if (choice.letter in chosen) chosen - choice.letter else chosen + choice.letter
-                                            onSelect(AnswerTypes.formatChoiceSet(next))
-                                        }
-                                    )
-                                } else {
-                                    RadioButton(
-                                        selected = choice.letter in chosen,
-                                        onClick = {
-                                            onSelect(if (item.sel == choice.letter) "" else choice.letter)
-                                        }
-                                    )
-                                }
-                                Text("${choice.letter} · ${choice.text}", modifier = Modifier.padding(start = McqSpacing.s8))
-                            }
-                        }
-                        if (question.questionType == QuestionMode.MULTI) {
-                            Text(
-                                stringResource(R.string.exam_select_all),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.outline
-                            )
-                        }
-                    }
-                }
-                QuestionMode.TF -> {
-                    val selected = AnswerTypes.parseChoiceSet(item.sel)
-                    Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-                        AnswerTypes.trueFalseLabels(question.choices).forEach { label ->
-                            FilterChip(
-                                selected = label.letter in selected,
-                                onClick = { onSelect(label.letter) },
-                                label = { Text(label.text) }
-                            )
-                        }
-                    }
-                }
-                QuestionMode.MATCH -> {
-                    val optionOrder = remember(question.id) {
-                        Matching.shuffleForSeed(question.pairs.indices.toList(), question.id)
-                    }
-                    question.pairs.forEachIndexed { index, pair ->
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)
-                        ) {
-                            Text(pair.first, modifier = Modifier.weight(1f))
-                            var open by remember(question.id, index) { mutableStateOf(false) }
-                            Box {
-                                OutlinedButton(
-                                    onClick = { open = true },
-                                    modifier = Modifier.heightIn(min = McqSpacing.touchMin)
-                                ) {
-                                    Text(
-                                        picks.getOrNull(index)?.takeIf { it >= 0 }
-                                            ?.let { question.pairs.getOrNull(it)?.second }
-                                            ?: stringResource(R.string.exam_choose),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                                    optionOrder.forEach { optionIndex ->
-                                        val option = question.pairs.getOrNull(optionIndex) ?: return@forEach
-                                        DropdownMenuItem(
-                                            text = { Text(option.second) },
-                                            onClick = {
-                                                picks = picks.toMutableList().also { it[index] = optionIndex }
-                                                onSelect(
-                                                    picks.joinToString(",", "[", "]") { (it.takeIf { v -> v >= 0 } ?: -1).toString() }
-                                                )
-                                                open = false
-                                            }
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                else -> {
-                    OutlinedTextField(
-                        value = item.sel,
-                        onValueChange = onSelect,
-                        singleLine = true,
-                        label = { Text(stringResource(R.string.exam_your_answer)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-
+            AnswerArea(question, item, onSelect)
             Text(stringResource(R.string.exam_how_sure), style = MaterialTheme.typography.labelLarge)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
                 confidenceLabels.take(3).forEachIndexed { index, label ->
@@ -952,5 +867,333 @@ private fun ItemDetail(
                 }
             }
         }
+    }
+}
+
+/** The answer controls shared by the timed layout and the computer-based one. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AnswerArea(question: QuestionEntity, item: ExamItem, onSelect: (String) -> Unit) {
+    var picks by remember(item.question.id) {
+        mutableStateOf(Matching.parsePicks(item.sel).let { list ->
+            List(question.pairs.size) { list.getOrElse(it) { -1 } }
+        })
+    }
+    when (question.questionType) {
+            QuestionMode.MCQ, QuestionMode.MULTI -> {
+                if (question.choices.isEmpty()) {
+                    OutlinedTextField(
+                        value = item.sel,
+                        onValueChange = onSelect,
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.exam_your_answer)) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                } else {
+                    val chosen = AnswerTypes.parseChoiceSet(item.sel)
+                    question.choices.forEach { choice ->
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (question.questionType == QuestionMode.MULTI) {
+                                Checkbox(
+                                    checked = choice.letter in chosen,
+                                    onCheckedChange = {
+                                        val next = if (choice.letter in chosen) chosen - choice.letter else chosen + choice.letter
+                                        onSelect(AnswerTypes.formatChoiceSet(next))
+                                    }
+                                )
+                            } else {
+                                RadioButton(
+                                    selected = choice.letter in chosen,
+                                    onClick = {
+                                        onSelect(if (item.sel == choice.letter) "" else choice.letter)
+                                    }
+                                )
+                            }
+                            Text("${choice.letter} · ${choice.text}", modifier = Modifier.padding(start = McqSpacing.s8))
+                        }
+                    }
+                    if (question.questionType == QuestionMode.MULTI) {
+                        Text(
+                            stringResource(R.string.exam_select_all),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.outline
+                        )
+                    }
+                }
+            }
+            QuestionMode.TF -> {
+                val selected = AnswerTypes.parseChoiceSet(item.sel)
+                Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
+                    AnswerTypes.trueFalseLabels(question.choices).forEach { label ->
+                        FilterChip(
+                            selected = label.letter in selected,
+                            onClick = { onSelect(label.letter) },
+                            label = { Text(label.text) }
+                        )
+                    }
+                }
+            }
+            QuestionMode.MATCH -> {
+                val optionOrder = remember(question.id) {
+                    Matching.shuffleForSeed(question.pairs.indices.toList(), question.id)
+                }
+                question.pairs.forEachIndexed { index, pair ->
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)
+                    ) {
+                        Text(pair.first, modifier = Modifier.weight(1f))
+                        var open by remember(question.id, index) { mutableStateOf(false) }
+                        Box {
+                            OutlinedButton(
+                                onClick = { open = true },
+                                modifier = Modifier.heightIn(min = McqSpacing.touchMin)
+                            ) {
+                                Text(
+                                    picks.getOrNull(index)?.takeIf { it >= 0 }
+                                        ?.let { question.pairs.getOrNull(it)?.second }
+                                        ?: stringResource(R.string.exam_choose),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                                optionOrder.forEach { optionIndex ->
+                                    val option = question.pairs.getOrNull(optionIndex) ?: return@forEach
+                                    DropdownMenuItem(
+                                        text = { Text(option.second) },
+                                        onClick = {
+                                            picks = picks.toMutableList().also { it[index] = optionIndex }
+                                            onSelect(
+                                                picks.joinToString(",", "[", "]") { (it.takeIf { v -> v >= 0 } ?: -1).toString() }
+                                            )
+                                            open = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            else -> {
+                OutlinedTextField(
+                    value = item.sel,
+                    onValueChange = onSelect,
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.exam_your_answer)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+
+}
+
+/**
+ * `cbt-exam.js`: the computer-based layout. One question at a time, a grid over
+ * the whole test, and a review screen. It drives the same items, clock and
+ * grading as the timed layout, so nothing is scored twice.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CbtPanel(
+    state: ExamUi,
+    confidenceLabels: List<String>,
+    onGo: (Int) -> Unit,
+    onSelect: (String) -> Unit,
+    onConfidence: (Int) -> Unit,
+    onFlag: () -> Unit,
+    onRequestFinish: () -> Unit
+) {
+    val item = state.items.getOrNull(state.idx) ?: return
+    val question = item.question
+    val left = ((state.deadline - state.now) / 1000L).coerceAtLeast(0L)
+    val summary = CbtExam.summary(state.items)
+    val last = state.idx >= state.items.size - 1
+    var review by rememberSaveable(state.startedAt) { mutableStateOf(false) }
+
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = McqSpacing.s16, vertical = McqSpacing.s8),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                stringResource(R.string.exam_cbt_label),
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                ResultDetails.clock(left.toInt()),
+                style = MaterialTheme.typography.titleMedium,
+                color = if (left <= 300) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+            )
+            TextButton(onClick = { review = !review }) {
+                Text(
+                    stringResource(
+                        if (review) R.string.exam_cbt_back_to_test else R.string.exam_review
+                    )
+                )
+            }
+        }
+
+        if (review) {
+            CbtReview(
+                state = state,
+                summary = summary,
+                onGo = { index ->
+                    review = false
+                    onGo(index)
+                },
+                onRequestFinish = onRequestFinish
+            )
+        } else {
+            Column(
+                Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(McqSpacing.s16),
+                verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
+            ) {
+                state.notice?.let {
+                    Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                }
+                Text(
+                    stringResource(R.string.exam_cbt_progress, summary.answered, summary.total),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.outline
+                )
+                if (question.stimulus.isNotBlank()) {
+                    Text(question.stimulus, style = MaterialTheme.typography.bodyLarge)
+                }
+                Text(
+                    question.stem.ifBlank {
+                        stringResource(R.string.exam_question_fallback, question.id)
+                    },
+                    style = MaterialTheme.typography.titleMedium
+                )
+
+                AnswerArea(question, item, onSelect)
+
+                Text(stringResource(R.string.exam_how_sure), style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
+                    confidenceLabels.take(3).forEachIndexed { index, label ->
+                        val value = index + 1
+                        FilterChip(
+                            selected = item.confidence == value,
+                            onClick = { onConfidence(value) },
+                            label = { Text(label) }
+                        )
+                    }
+                }
+                OutlinedButton(onClick = onFlag, modifier = Modifier.heightIn(min = McqSpacing.touchMin)) {
+                    Text(
+                        if (item.flagged) stringResource(R.string.exam_marked)
+                        else stringResource(R.string.exam_mark_review)
+                    )
+                }
+            }
+
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(McqSpacing.s4),
+                verticalArrangement = Arrangement.spacedBy(McqSpacing.s4),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = McqSpacing.s16)
+            ) {
+                state.items.forEachIndexed { index, row ->
+                    val answered = CbtExam.isAnswered(row)
+                    FilterChip(
+                        selected = index == state.idx,
+                        onClick = { onGo(index) },
+                        label = {
+                            Text((if (answered) "\u2713 " else "") + (index + 1) + (if (row.flagged) " \u2022" else ""))
+                        }
+                    )
+                }
+            }
+
+            Row(
+                Modifier.fillMaxWidth().padding(McqSpacing.s16),
+                horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)
+            ) {
+                OutlinedButton(
+                    onClick = { onGo(CbtExam.back(CbtExam.Nav(state.idx), state.items.size).index) },
+                    enabled = state.idx > 0,
+                    modifier = Modifier.weight(1f).heightIn(min = McqSpacing.touchMin)
+                ) { Text(stringResource(R.string.exam_previous)) }
+                Button(
+                    onClick = {
+                        if (last) review = true
+                        else onGo(CbtExam.next(CbtExam.Nav(state.idx), state.items.size).index)
+                    },
+                    modifier = Modifier.weight(1f).heightIn(min = McqSpacing.touchMin)
+                ) {
+                    Text(
+                        stringResource(
+                            if (last) R.string.exam_review else R.string.exam_next
+                        )
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** The CBT review screen: every question with its state, and the submit step. */
+@Composable
+private fun CbtReview(
+    state: ExamUi,
+    summary: CbtExam.Summary,
+    onGo: (Int) -> Unit,
+    onRequestFinish: () -> Unit
+) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(McqSpacing.s16),
+        verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)
+    ) {
+        Text(stringResource(R.string.exam_cbt_grid), style = MaterialTheme.typography.titleMedium)
+        Text(
+            stringResource(R.string.exam_cbt_progress, summary.answered, summary.total) + " · " +
+                stringResource(R.string.exam_cbt_flagged, summary.flagged),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.outline
+        )
+        Text(
+            stringResource(R.string.exam_cbt_review_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.outline
+        )
+        state.items.forEachIndexed { index, row ->
+            val answered = CbtExam.isAnswered(row)
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin).clickable { onGo(index) },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)
+            ) {
+                Text((index + 1).toString(), style = MaterialTheme.typography.labelLarge)
+                Text(
+                    row.question.stem.ifBlank {
+                        stringResource(R.string.exam_question_fallback, row.question.id)
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    when {
+                        row.flagged -> stringResource(R.string.exam_marked_word)
+                        !answered -> stringResource(R.string.exam_cbt_no_answer)
+                        else -> stringResource(R.string.exam_cbt_answered_row)
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
+            }
+        }
+        Button(
+            onClick = onRequestFinish,
+            modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+        ) { Text(stringResource(R.string.exam_cbt_submit)) }
     }
 }

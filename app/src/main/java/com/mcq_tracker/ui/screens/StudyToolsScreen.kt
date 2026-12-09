@@ -28,9 +28,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import com.mcq_tracker.domain.Cornell
@@ -45,7 +48,11 @@ import java.time.LocalDate
 
 /** `study-tools-view.js`: Overview, Goals, Lectures and Cornell notes. */
 @Composable
-fun StudyToolsScreen(vm: StudyToolsViewModel, onBack: () -> Unit) {
+fun StudyToolsScreen(
+    vm: StudyToolsViewModel,
+    onBack: () -> Unit,
+    onGeneratePractice: (String) -> Unit = {}
+) {
     val ui by vm.state.collectAsState()
     Column(Modifier.fillMaxSize().padding(McqSpacing.s16)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -79,7 +86,7 @@ fun StudyToolsScreen(vm: StudyToolsViewModel, onBack: () -> Unit) {
             when (ui.tab) {
                 StudyToolTab.OVERVIEW -> Overview(ui.workspace) { vm.selectTab(it) }
                 StudyToolTab.GOALS -> Goals(ui.workspace, vm)
-                StudyToolTab.LECTURES -> Lectures(ui.workspace, ui.issues, vm)
+                StudyToolTab.LECTURES -> Lectures(ui.workspace, ui.issues, vm, onGeneratePractice)
                 StudyToolTab.CORNELL -> CornellNotes(ui.workspace, vm)
             }
         }
@@ -318,14 +325,17 @@ private fun Goals(workspace: StudyWorkspace.State, vm: StudyToolsViewModel) {
 private fun Lectures(
     workspace: StudyWorkspace.State,
     issues: List<String>,
-    vm: StudyToolsViewModel
+    vm: StudyToolsViewModel,
+    onGeneratePractice: (String) -> Unit
 ) {
     val today = LocalDate.now().toString()
     var course by remember { mutableStateOf("") }
     var date by remember { mutableStateOf(today) }
     var title by remember { mutableStateOf("") }
     var topics by remember { mutableStateOf("") }
+    var notePath by remember { mutableStateOf("") }
     var bulk by remember { mutableStateOf("") }
+    val context = LocalContext.current
 
     SectionCard(stringResource(R.string.study_tools_log_lecture)) {
         Field(
@@ -347,10 +357,16 @@ private fun Lectures(
             { topics = it },
             stringResource(R.string.study_tools_topics_hint)
         )
+        Field(
+            stringResource(R.string.study_tools_note_path_label),
+            notePath,
+            { notePath = it },
+            stringResource(R.string.study_tools_note_path_hint)
+        )
         Button(
             onClick = {
-                if (vm.addLecture(course, date, title, topics)) {
-                    course = ""; title = ""; topics = ""; date = today
+                if (vm.addLecture(course, date, title, topics, notePath)) {
+                    course = ""; title = ""; topics = ""; notePath = ""; date = today
                 }
             },
             modifier = Modifier.heightIn(min = McqSpacing.touchMin)
@@ -413,6 +429,21 @@ private fun Lectures(
                 color = MaterialTheme.colorScheme.outline
             )
             Row {
+                if (lecture.notePath.isNotBlank()) {
+                    if (lecture.topicList.isEmpty()) {
+                        Text(
+                            stringResource(R.string.study_tools_generate_empty),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.outline
+                        )
+                    } else {
+                        TextButton(onClick = {
+                            onGeneratePractice(lecturePracticeText(context, lecture))
+                        }) {
+                            Text(stringResource(R.string.study_tools_generate_practice))
+                        }
+                    }
+                }
                 TextButton(onClick = { vm.deleteLecture(lecture.id) }) {
                     Text(stringResource(R.string.study_tools_delete))
                 }
@@ -425,7 +456,26 @@ private fun Lectures(
 private fun CornellNotes(workspace: StudyWorkspace.State, vm: StudyToolsViewModel) {
     var title by remember { mutableStateOf("") }
     var course by remember { mutableStateOf("") }
+    var recallText by remember { mutableStateOf("") }
+    var saving by remember { mutableStateOf<StudyWorkspace.CornellNote?>(null) }
+    var saveStatus by remember { mutableStateOf("") }
+    var recallNoteId by remember { mutableStateOf("") }
+    var recallIndex by remember { mutableStateOf(0) }
+    var revealed by remember { mutableStateOf(false) }
     val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
+
+    val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/markdown")) { uri ->
+        val note = saving
+        saving = null
+        if (uri == null || note == null) return@rememberLauncherForActivityResult
+        saveStatus = runCatching {
+            val stream = context.contentResolver.openOutputStream(uri, "wt")
+                ?: error("no stream")
+            stream.use { it.write(note.source.toByteArray(Charsets.UTF_8)) }
+            context.getString(R.string.study_tools_saved_file)
+        }.getOrElse { context.getString(R.string.study_tools_save_failed) }
+    }
 
     SectionCard(stringResource(R.string.study_tools_create_cornell_card)) {
         Field(
@@ -440,8 +490,22 @@ private fun CornellNotes(workspace: StudyWorkspace.State, vm: StudyToolsViewMode
             { course = it },
             stringResource(R.string.study_tools_course_hint)
         )
+        OutlinedTextField(
+            recallText,
+            { recallText = it },
+            label = { Text(stringResource(R.string.study_tools_recall_label)) },
+            placeholder = { Text(stringResource(R.string.study_tools_recall_hint)) },
+            minLines = 3,
+            modifier = Modifier.fillMaxWidth()
+        )
         Button(
-            onClick = { if (vm.createCornellNote(title, course)) { title = ""; course = "" } },
+            onClick = {
+                if (vm.createCornellNote(title, course, Cornell.parseRecallLines(recallText))) {
+                    title = ""
+                    course = ""
+                    recallText = ""
+                }
+            },
             modifier = Modifier.heightIn(min = McqSpacing.touchMin)
         ) { Text(stringResource(R.string.study_tools_create_note)) }
         Text(
@@ -449,6 +513,13 @@ private fun CornellNotes(workspace: StudyWorkspace.State, vm: StudyToolsViewMode
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline
         )
+        if (saveStatus.isNotEmpty()) {
+            Text(
+                saveStatus,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
     }
 
     SectionCard(stringResource(R.string.study_tools_block_format)) {
@@ -474,12 +545,108 @@ private fun CornellNotes(workspace: StudyWorkspace.State, vm: StudyToolsViewMode
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline
                 )
-                TextButton(onClick = { clipboard.setText(AnnotatedString(note.source)) }) {
-                    Text(stringResource(R.string.study_tools_copy_note))
+                Row {
+                    TextButton(onClick = { clipboard.setText(AnnotatedString(note.source)) }) {
+                        Text(stringResource(R.string.study_tools_copy_note))
+                    }
+                    TextButton(onClick = {
+                        saving = note
+                        saver.launch("${note.title.take(60)}.md")
+                    }) {
+                        Text(stringResource(R.string.study_tools_save_note_file))
+                    }
+                    TextButton(onClick = {
+                        recallNoteId = note.id
+                        recallIndex = 0
+                        revealed = false
+                    }) {
+                        Text(stringResource(R.string.study_tools_read_back))
+                    }
                 }
             }
         }
     }
+
+    val recallNote = notes.firstOrNull { it.id == recallNoteId }
+    if (recallNote != null) {
+        val parsed = Cornell.parseRecall(recallNote.source)
+        SectionCard(stringResource(R.string.study_tools_read_back)) {
+            val items = parsed.items
+            if (items.isEmpty()) {
+                Text(
+                    stringResource(R.string.study_tools_recall_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.outline
+                )
+            } else {
+                val index = recallIndex.coerceIn(0, items.size - 1)
+                val item = items[index]
+                val grades = StudyWorkspace.recallFor(workspace, recallNote.id)
+                Text(
+                    stringResource(R.string.study_tools_recall_title, index + 1, items.size),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
+                Text(item.question, style = MaterialTheme.typography.titleMedium)
+                if (revealed) {
+                    Text(item.answer, style = MaterialTheme.typography.bodyMedium)
+                }
+                val advance = {
+                    if (index + 1 < items.size) {
+                        recallIndex = index + 1
+                        revealed = false
+                    } else {
+                        recallNoteId = ""
+                    }
+                }
+                Row {
+                    if (!revealed) {
+                        TextButton(onClick = { revealed = true }) {
+                            Text(stringResource(R.string.study_tools_show_answer))
+                        }
+                    } else {
+                        TextButton(onClick = {
+                            vm.recordRecall(recallNote.id, index, "again")
+                            advance()
+                        }) { Text(stringResource(R.string.study_tools_grade_again)) }
+                        TextButton(onClick = {
+                            vm.recordRecall(recallNote.id, index, "good")
+                            advance()
+                        }) { Text(stringResource(R.string.study_tools_grade_good)) }
+                    }
+                    TextButton(onClick = { recallNoteId = "" }) {
+                        Text(stringResource(R.string.study_tools_recall_close))
+                    }
+                }
+                if (grades.size >= items.size) {
+                    Text(
+                        stringResource(R.string.study_tools_recall_done, items.size),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+            if (parsed.issues.isNotEmpty()) {
+                Text(
+                    pluralStringResource(
+                        R.plurals.study_tools_recall_issues,
+                        parsed.issues.size,
+                        parsed.issues.size
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        }
+    }
+}
+
+/** The lecture's topics as Quick add text, so the existing import path makes the questions. */
+private fun lecturePracticeText(context: android.content.Context, lecture: StudyWorkspace.Lecture): String {
+    val items = lecture.topicList.map { topic ->
+        Cornell.RecallItem(context.getString(R.string.study_tools_lecture_question, topic), topic)
+    }
+    return Cornell.practiceText(items, lecture.course, lecture.title)
 }
 
 @Composable

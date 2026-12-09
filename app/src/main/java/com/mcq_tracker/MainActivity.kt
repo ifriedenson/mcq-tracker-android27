@@ -126,7 +126,8 @@ class MainActivity : ComponentActivity() {
                             studyWorkspaceStore,
                             readingPlanStore,
                             AppContainer.importedNotes(applicationContext),
-                            AppContainer.frq(applicationContext)
+                            AppContainer.frq(applicationContext),
+                            AppContainer.classCalendar(applicationContext)
                         )
                     }
                 }
@@ -233,6 +234,7 @@ class MainActivity : ComponentActivity() {
                 val mixed: MixedReviewViewModel = viewModel(factory = mixedFactory)
                 val frq: FrqViewModel = viewModel(factory = frqFactory)
                 val trackerState by tracker.state.collectAsState()
+                val classCalendar by tracker.classCalendar.collectAsState()
                 val readingNotice by tracker.readingNotice.collectAsState()
                 val imports by tracker.imports.collectAsState()
                 val sessionState by session.state.collectAsState()
@@ -444,7 +446,9 @@ class MainActivity : ComponentActivity() {
                                     mixed.start()
                                     nav.navigate("mixedreview") { launchSingleTop = true }
                                 },
-                                onOpenFrq = { nav.navigate("frq") { launchSingleTop = true } }
+                                onOpenFrq = { nav.navigate("frq") { launchSingleTop = true } },
+                                calendar = classCalendar,
+                                onSaveCalendar = tracker::saveClassCalendar
                             )
                         }
                         composable("mixedreview") {
@@ -484,7 +488,14 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                         composable("studytools") {
-                            StudyToolsScreen(vm = studyTools, onBack = { nav.popBackStack() })
+                            StudyToolsScreen(
+                                vm = studyTools,
+                                onBack = { nav.popBackStack() },
+                                onGeneratePractice = { text ->
+                                    tracker.importQuickAdd(text)
+                                    nav.navigate("import") { launchSingleTop = true }
+                                }
+                            )
                         }
                         composable("studystats") {
                             StudyStatsScreen(vm = studyStats, onBack = { nav.popBackStack() })

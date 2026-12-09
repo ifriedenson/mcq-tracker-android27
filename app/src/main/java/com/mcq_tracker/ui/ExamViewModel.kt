@@ -21,6 +21,7 @@ import com.mcq_tracker.domain.PackedExam
 import com.mcq_tracker.domain.PackedItem
 import com.mcq_tracker.domain.QuestionMode
 import com.mcq_tracker.domain.QuestionQueue
+import com.mcq_tracker.domain.SectionSpec
 import com.mcq_tracker.domain.SessionMode
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -50,7 +51,9 @@ data class ExamUi(
     val confirmFinish: Boolean = false,
     val notice: String? = null,
     val outcome: ExamSummary? = null,
-    val recorded: Int = 0
+    val recorded: Int = 0,
+    /** `cbt-exam.js`: the computer-based layout over the same items and clock. */
+    val cbt: Boolean = false
 )
 
 /**
@@ -104,7 +107,14 @@ class ExamViewModel(
                 return@launch
             }
             val started = System.currentTimeMillis()
-            val sections = Exam.buildSections(queue.size, setup.sections, started)
+            // A CBT session has no section lock: one section covers the whole test,
+            // so the clock runs to the summed minutes and nothing jumps the index.
+            val specs = if (setup.cbt) {
+                listOf(SectionSpec("CBT", queue.size, Exam.totalMinutes(setup.sections)))
+            } else {
+                setup.sections
+            }
+            val sections = Exam.buildSections(queue.size, specs, started)
             val items = queue.mapIndexed { index, question ->
                 ExamItem(question, Exam.sectionAt(sections, index))
             }
@@ -121,7 +131,8 @@ class ExamViewModel(
                 allowedSeconds = ((sections.last().endAt - started) / 1000).toInt().coerceAtLeast(1),
                 now = started,
                 blueprints = _state.value.blueprints,
-                notice = null
+                notice = null,
+                cbt = setup.cbt
             )
             persist()
             startTicker()
@@ -404,7 +415,14 @@ class ExamViewModel(
             shownAt = now
             _state.value = ExamUi(
                 phase = ExamPhase.RUNNING,
-                setup = ExamSetup(packed.specs, packed.from, packed.to, packed.mode, packed.passScore),
+                setup = ExamSetup(
+                    packed.specs,
+                    packed.from,
+                    packed.to,
+                    packed.mode,
+                    packed.passScore,
+                    cbt = _state.value.setup.cbt
+                ),
                 items = assigned,
                 sections = sections,
                 sectionIdx = sectionIdx,
@@ -414,7 +432,8 @@ class ExamViewModel(
                 allowedSeconds = packed.allowedSeconds,
                 now = now,
                 blueprints = _state.value.blueprints,
-                notice = "Picked your timed test back up."
+                notice = "Picked your timed test back up.",
+                cbt = _state.value.setup.cbt
             )
             if (now >= packed.deadline) {
                 finish(true)

@@ -54,6 +54,9 @@ object AppContainer {
     private var agent: AgentStore? = null
 
     @Volatile
+    private var classCalendar: ClassCalendarStore? = null
+
+    @Volatile
     private var importedNotes: ImportedNoteStore? = null
 
     @Volatile
@@ -196,6 +199,12 @@ object AppContainer {
     fun review(context: Context): ReviewStore {
         return review ?: synchronized(this) {
             review ?: ReviewStore(context).also { review = it }
+        }
+    }
+
+    fun classCalendar(context: Context): ClassCalendarStore {
+        return classCalendar ?: synchronized(this) {
+            classCalendar ?: ClassCalendarStore(context).also { classCalendar = it }
         }
     }
 

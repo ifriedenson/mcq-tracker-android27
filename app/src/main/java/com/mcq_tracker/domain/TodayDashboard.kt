@@ -318,19 +318,29 @@ object TodayDashboard {
     fun nextExam(
         plans: List<StudyWorkspace.Plan>,
         today: String
-    ): NextExam? {
-        val plan = nextPlan(plans, today) ?: return null
-        val examDay = plan.examDate.take(10)
-        val course = plan.course.trim().ifEmpty { "Your exam" }
-        val resource = apResourceForCourse(course)
-        return NextExam(
-            course = course,
-            examDay = examDay,
-            daysLeft = daysBetween(today, examDay) ?: 0,
-            resourceTitle = resource?.title.orEmpty(),
-            resourceUrl = resource?.url.orEmpty()
-        )
-    }
+    ): NextExam? = upcomingExams(plans, today).firstOrNull()
+
+    /** The exam carousel from `study-plan.js`: the nearest exams, each with its resource. */
+    fun upcomingExams(
+        plans: List<StudyWorkspace.Plan>,
+        today: String,
+        limit: Int = 3
+    ): List<NextExam> = plans
+        .filter { it.examDate.length >= 10 && it.examDate.take(10) >= today }
+        .sortedWith(compareBy<StudyWorkspace.Plan> { it.examDate.take(10) }.thenBy { it.course.lowercase() })
+        .map { plan ->
+            val examDay = plan.examDate.take(10)
+            val course = plan.course.trim().ifEmpty { "Your exam" }
+            val resource = apResourceForCourse(course)
+            NextExam(
+                course = course,
+                examDay = examDay,
+                daysLeft = daysBetween(today, examDay) ?: 0,
+                resourceTitle = resource?.title.orEmpty(),
+                resourceUrl = resource?.url.orEmpty()
+            )
+        }
+        .take(limit.coerceAtLeast(0))
 
     fun nextPlan(plans: List<StudyWorkspace.Plan>, today: String): StudyWorkspace.Plan? =
         plans.filter { it.examDate.length >= 10 && it.examDate.take(10) >= today }

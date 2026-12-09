@@ -34,7 +34,9 @@ data class ExamSetup(
     val from: Int = 1,
     val to: Int = 0,
     val mode: SessionMode = SessionMode.SMART,
-    val passScore: Int = 0
+    val passScore: Int = 0,
+    /** `cbt-exam.js`: the computer-based layout, not a second exam engine. */
+    val cbt: Boolean = false
 )
 
 data class PackedItem(

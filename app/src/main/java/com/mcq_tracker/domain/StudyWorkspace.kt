@@ -31,6 +31,7 @@ object StudyWorkspace {
     const val MAX_GOAL_MINUTES = 100000
     const val MAX_LECTURE_TOPICS = 1000
     const val MAX_CORNELL = 200
+    const val MAX_RECALL_RESULTS = 400
     const val MAX_SOCRATIC = 100
     const val MAX_VOCAB = 1000
 
@@ -123,6 +124,14 @@ object StudyWorkspace {
         val course: String = "",
         val source: String,
         val createdAt: Long = 0L
+    )
+
+    /** One graded item of a Recall pass: `again` or `good`, kept per note and item. */
+    data class RecallResult(
+        val noteId: String,
+        val index: Int,
+        val grade: String,
+        val at: Long = 0L
     )
 
     data class GoalSummary(
@@ -381,7 +390,8 @@ object StudyWorkspace {
         val lectures: List<Lecture> = emptyList(),
         val blocks: List<TimeBlock> = emptyList(),
         val goals: List<StudyGoal> = emptyList(),
-        val cornellNotes: List<CornellNote> = emptyList()
+        val cornellNotes: List<CornellNote> = emptyList(),
+        val recallResults: List<RecallResult> = emptyList()
     )
 
     data class PlanDay(val date: String, val topics: List<String>)
@@ -576,7 +586,14 @@ object StudyWorkspace {
         )
     }
 
-    fun createLecture(course: String, date: String, title: String, topics: String, now: Long): Lecture? {
+    fun createLecture(
+        course: String,
+        date: String,
+        title: String,
+        topics: String,
+        now: Long,
+        notePath: String = ""
+    ): Lecture? {
         val name = text(course)
         val on = day(date)
         val item = text(title)
@@ -589,9 +606,29 @@ object StudyWorkspace {
             title = item,
             topics = cleanTopics,
             topicList = parseTopicList(cleanTopics),
+            notePath = notePath.trim().take(500),
             createdAt = now
         )
     }
+
+    /**
+     * Records one graded Recall item. A note and item index keep one result, the
+     * newest, so grading the same item twice updates it instead of adding a row.
+     */
+    fun recordRecall(state: State, noteId: String, index: Int, grade: String, now: Long): State {
+        val note = text(noteId, 200)
+        val mark = grade.trim().lowercase()
+        if (note.isEmpty() || index < 0 || mark !in setOf("again", "good")) return state
+        val row = RecallResult(note, index, mark, now)
+        return state.copy(
+            recallResults = (state.recallResults.filterNot { it.noteId == note && it.index == index } + row)
+                .takeLast(MAX_RECALL_RESULTS)
+        )
+    }
+
+    /** The results of one note, by item index. */
+    fun recallFor(state: State, noteId: String): Map<Int, String> =
+        state.recallResults.filter { it.noteId == noteId }.associate { it.index to it.grade }
 
     fun parseTopicList(value: String): List<String> {
         val out = ArrayList<String>()
@@ -1654,6 +1691,10 @@ object StudyWorkspace {
                     course = text(note.course),
                     source = note.source.take(MAX_TEXT)
                 )
-            }
+            },
+        recallResults = state.recallResults
+            .filter { it.noteId.isNotBlank() && it.index >= 0 && it.grade in setOf("again", "good") }
+            .distinctBy { it.noteId to it.index }
+            .takeLast(MAX_RECALL_RESULTS)
     )
 }
