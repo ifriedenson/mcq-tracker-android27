@@ -2493,4 +2493,38 @@
         <item quantity="other">%1$d respuestas esperan para guardarse.</item>
     </plurals>
     <string name="practice_pending_retry">Reintentar ahora</string>
+    <string name="practice_tool_break_label">Tomar un descanso</string>
+    <string name="practice_open_note">Abrir nota</string>
+    <string name="practice_open_note_failed">Ninguna app de este dispositivo puede abrir la nota de origen.</string>
+    <string name="practice_no_source_note">Esta pregunta no guarda la nota de origen.</string>
+    <string name="practice_break_title">Descanso</string>
+    <string name="practice_break_body">El reloj está en pausa y no se usa ninguna pregunta. Reanuda cuando quieras.</string>
+    <string name="practice_break_resume">Reanudar</string>
+    <string name="practice_navigator_filter_visited">El menú muestra las preguntas que abriste.</string>
+    <string name="practice_navigator_filter_all">El menú muestra toda la cola.</string>
+    <string name="practice_navigator_show_all">Mostrar toda la cola</string>
+    <string name="practice_navigator_show_visited">Mostrar solo las preguntas abiertas</string>
+    <string name="practice_navigator_none_visited">Todavía no abriste ninguna pregunta. Muestra toda la cola para elegir una.</string>
+    <string name="assignments_import_note">Importar desde una nota</string>
+    <string name="assignments_import_empty">Esa nota no tiene líneas de casilla, así que no se importó nada.</string>
+    <string name="assignments_import_failed">No se pudo leer la nota elegida.</string>
+    <string name="assignments_note_updated">Marcada como hecha. La nota se actualizó.</string>
+    <string name="assignments_note_local">Marcada como hecha. Esta fila no tiene nota, así que el cambio es local.</string>
+    <string name="assignments_note_missing">Marcada como hecha, pero no se pudo leer la nota. El cambio es local.</string>
+    <string name="assignments_note_failed">Marcada como hecha, pero no se pudo guardar la nota. El cambio es local.</string>
+    <string name="assignments_open_note">Abrir nota</string>
+    <string name="assignments_open_failed">Ninguna app de este dispositivo puede abrir la nota de origen.</string>
+    <string name="assignments_module_off_title">Tareas desactivadas</string>
+    <string name="assignments_module_off_body">El módulo está desactivado, así que el libro de notas, la carga de trabajo y las tarjetas de curso están ocultos. No se borra nada.</string>
+    <string name="assignments_module_on">Activar tareas</string>
+    <string name="assignments_module_title">Módulo</string>
+    <string name="assignments_module_switch">Módulo de tareas</string>
+    <string name="assignments_module_switch_body">Cuando está desactivado, el libro de notas y la carga de trabajo se ocultan e Insights deja fuera las tareas.</string>
+    <string name="assignments_folder">Carpeta de notas</string>
+    <string name="assignments_folder_note">La carpeta se guarda para el explorador de notas; esta versión abre una nota elegida cada vez, así que la carpeta todavía no se usa para navegar.</string>
+
+    <plurals name="assignments_imported_count">
+        <item quantity="one">%1 tarea se importó de la nota.</item>
+        <item quantity="other">%1 tareas se importaron de la nota.</item>
+    </plurals>
 </resources>

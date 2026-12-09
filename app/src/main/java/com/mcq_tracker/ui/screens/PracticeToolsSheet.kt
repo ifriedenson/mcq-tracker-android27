@@ -25,11 +25,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.remember
+import android.content.Intent
+import android.net.Uri
 import com.mcq_tracker.R
 import com.mcq_tracker.data.QuestionEntity
 import com.mcq_tracker.domain.PracticeMiniReference
@@ -163,8 +167,29 @@ internal fun PracticeToolsSheet(
     currentIndex: Int,
     onJump: (Int) -> Unit,
     calculator: PracticeCalculatorState,
+    onBreak: () -> Unit,
+    visited: Set<String>,
+    showAllQuestions: Boolean,
+    onToggleAllQuestions: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val context = LocalContext.current
+    var openError by remember { mutableStateOf("") }
+    val openFailed = stringResource(R.string.practice_open_note_failed)
+
+    fun openNote(uriText: String) {
+        openError = ""
+        val uri = Uri.parse(uriText)
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, context.contentResolver.getType(uri) ?: "text/plain")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        try {
+            context.startActivity(intent)
+        } catch (e: Exception) {
+            openError = openFailed
+        }
+    }
     ModalBottomSheet(onDismissRequest = onClose, sheetState = sheetState) {
         Column(
             Modifier.fillMaxWidth()
@@ -216,6 +241,36 @@ internal fun PracticeToolsSheet(
                 }
             }
 
+            // The plugin's unscheduled break sits with the tools, not in an overflow menu,
+            // and it never spends a question from the queue.
+            OutlinedButton(
+                onClick = onBreak,
+                modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+            ) {
+                Text(stringResource(R.string.practice_tool_break_label))
+            }
+            if (question.sourceUri.isBlank()) {
+                Text(
+                    stringResource(R.string.practice_no_source_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
+            } else {
+                OutlinedButton(
+                    onClick = { openNote(question.sourceUri) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+                ) {
+                    Text(stringResource(R.string.practice_open_note))
+                }
+            }
+            if (openError.isNotBlank()) {
+                Text(
+                    openError,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+
             if (tool != null) {
                 HorizontalDivider(Modifier.padding(vertical = McqSpacing.s8))
                 ToolPanel(
@@ -230,7 +285,10 @@ internal fun PracticeToolsSheet(
                     questions = questions,
                     currentIndex = currentIndex,
                     onJump = onJump,
-                    calculator = calculator
+                    calculator = calculator,
+                    visited = visited,
+                    showAllQuestions = showAllQuestions,
+                    onToggleAllQuestions = onToggleAllQuestions
                 )
             }
         }
@@ -251,6 +309,9 @@ private fun ToolPanel(
     currentIndex: Int,
     onJump: (Int) -> Unit,
     calculator: PracticeCalculatorState,
+    visited: Set<String>,
+    showAllQuestions: Boolean,
+    onToggleAllQuestions: () -> Unit,
 ) {
     when (tool) {
         "eliminator" -> {
@@ -285,7 +346,14 @@ private fun ToolPanel(
         }
         "calculator" -> CalculatorPanel(calculator)
         "reference" -> ReferencePanel(question)
-        "navigator" -> NavigatorPanel(questions, currentIndex, onJump)
+        "navigator" -> NavigatorPanel(
+            questions = questions,
+            currentIndex = currentIndex,
+            onJump = onJump,
+            visited = visited,
+            showAllQuestions = showAllQuestions,
+            onToggleAllQuestions = onToggleAllQuestions
+        )
         "zoom" -> {
             Text(
                 stringResource(R.string.practice_zoom_size, zoom),
@@ -430,6 +498,9 @@ private fun NavigatorPanel(
     questions: List<QuestionEntity>,
     currentIndex: Int,
     onJump: (Int) -> Unit,
+    visited: Set<String>,
+    showAllQuestions: Boolean,
+    onToggleAllQuestions: () -> Unit,
 ) {
     val answered = questions.count { it.attempts > 0 }
     val skipped = questions.indices.count { it != currentIndex && questions[it].attempts == 0 }
@@ -438,9 +509,30 @@ private fun NavigatorPanel(
         stringResource(R.string.practice_navigator_counts, answered, flagged, skipped, questions.size),
         style = MaterialTheme.typography.bodySmall
     )
-    questions.forEachIndexed { index, item ->
-        val status = when {
-            item.attempts > 0 -> stringResource(R.string.practice_navigator_answered)
+    // The plugin's menu lists the paths the user opened; the whole queue is one tap away.
+    Text(
+        stringResource(
+            if (showAllQuestions) R.string.practice_navigator_filter_all
+            else R.string.practice_navigator_filter_visited
+        ),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.outline
+    )
+    TextButton(onClick = onToggleAllQuestions) {
+        Text(
+            stringResource(
+                if (showAllQuestions) R.string.practice_navigator_show_visited
+                else R.string.practice_navigator_show_all
+            )
+        )
+    }
+    val visible = PracticeTools.visibleIndexes(questions.map { it.id }, visited, showAllQuestions)
+    if (visible.isEmpty()) {
+        Text(stringResource(R.string.practice_navigator_none_visited), style = MaterialTheme.typography.bodySmall)
+    }
+    visible.forEach { index ->
+        val item = questions[index]
+        val status = when {            item.attempts > 0 -> stringResource(R.string.practice_navigator_answered)
             index == currentIndex -> stringResource(R.string.practice_navigator_now)
             else -> stringResource(R.string.practice_navigator_skipped)
         }

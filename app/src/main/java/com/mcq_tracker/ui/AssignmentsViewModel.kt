@@ -2,7 +2,9 @@ package com.mcq_tracker.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.mcq_tracker.data.AssignmentNoteStore
 import com.mcq_tracker.data.AssignmentsStore
+import com.mcq_tracker.domain.AssignmentNotes
 import com.mcq_tracker.domain.Assignments
 import java.time.LocalDate
 import java.util.UUID
@@ -27,7 +29,13 @@ data class AssignmentsUi(
     val filter: AssignmentFilter = AssignmentFilter.OPEN,
     val editingId: String? = null,
     val editorCourse: String = "",
-    val message: String = ""
+    val message: String = "",
+    /** Assignment id to the note it came from; a row without an entry is local only. */
+    val notes: Map<String, String> = emptyMap(),
+    /** How many tasks the last note import added; -1 until an import runs. */
+    val importedCount: Int = -1,
+    /** `updated`, `local`, `missing` or `failed` after a done toggle that had a note. */
+    val noteState: String = ""
 ) {
     val stats: Assignments.Stats
         get() = Assignments.stats(assignments, settings, LocalDate.now().toString())
@@ -40,11 +48,23 @@ data class AssignmentsUi(
 }
 
 /** `assignments-view.js` and the local halves of `assignments.js`. */
-class AssignmentsViewModel(private val store: AssignmentsStore) : ViewModel() {
+class AssignmentsViewModel(
+    private val store: AssignmentsStore,
+    private val noteStore: AssignmentNoteStore? = null,
+    /** Reads the note behind a kept URI; the screen supplies the content resolver. */
+    private val readNote: (String) -> String? = { null },
+    /** Writes the rewritten note back through the kept URI; true when it was saved. */
+    private val writeNote: (String, String) -> Boolean = { _, _ -> false }
+) : ViewModel() {
     private val _state = MutableStateFlow(AssignmentsUi())
     val state: StateFlow<AssignmentsUi> = _state.asStateFlow()
     private val saveLock = Mutex()
     private val newId = "new"
+
+    private companion object {
+        /** The course name used when an imported note names none. */
+        const val UNNAMED_COURSE = "Imported notes"
+    }
 
     init {
         viewModelScope.launch {
@@ -54,7 +74,8 @@ class AssignmentsViewModel(private val store: AssignmentsStore) : ViewModel() {
                 _state.value = _state.value.copy(
                     loading = false,
                     assignments = assignments,
-                    settings = settings
+                    settings = settings,
+                    notes = noteStore?.all().orEmpty()
                 )
             }
         }
@@ -77,7 +98,51 @@ class AssignmentsViewModel(private val store: AssignmentsStore) : ViewModel() {
     }
 
     fun clearMessage() {
-        _state.value = _state.value.copy(message = "")
+        _state.value = _state.value.copy(message = "", importedCount = -1, noteState = "")
+    }
+
+    fun noteUri(id: String): String = _state.value.notes[id].orEmpty()
+
+    /**
+     * Row #35: a picked Markdown note becomes one assignment per checkbox line, and
+     * every row keeps the note's URI so a later done toggle can be written back.
+     */
+    fun importFromNote(uri: String, text: String) {
+        val tasks = AssignmentNotes.parseTasks(text)
+        if (tasks.isEmpty()) {
+            _state.value = _state.value.copy(importedCount = 0, noteState = "empty")
+            return
+        }
+        val course = AssignmentNotes.noteCourse(text)
+            .ifBlank { AssignmentNotes.noteTitle(text) }
+            .ifBlank { UNNAMED_COURSE }
+        viewModelScope.launch {
+            saveLock.withLock {
+                val now = System.currentTimeMillis()
+                val seen = _state.value.assignments
+                    .map { it.title.trim().lowercase() to it.course.trim().lowercase() }
+                    .toMutableSet()
+                var added = 0
+                for (task in tasks) {
+                    if (!seen.add(task.title.trim().lowercase() to course.trim().lowercase())) continue
+                    val row = Assignments.createAssignment(
+                        task.title, course, "homework", task.due,
+                        if (task.done) "submitted" else "todo",
+                        "", "", "1", "",
+                        id = "a-${now.toString(36)}-${(added).toString(36)}-${UUID.randomUUID().toString().take(4)}",
+                        now = now
+                    ) ?: continue
+                    store.saveAssignment(row)
+                    noteStore?.put(row.id, uri)
+                    added++
+                }
+                _state.value = _state.value.copy(
+                    notes = noteStore?.all().orEmpty(),
+                    importedCount = added,
+                    noteState = ""
+                )
+            }
+        }
     }
 
     fun save(
@@ -148,7 +213,32 @@ class AssignmentsViewModel(private val store: AssignmentsStore) : ViewModel() {
         viewModelScope.launch {
             saveLock.withLock {
                 store.saveAssignment(next)
-                _state.value = _state.value.copy(message = "Marked submitted.")
+                val uri = noteStore?.uriFor(id).orEmpty()
+                val state = when {
+                    uri.isBlank() -> "local"
+                    else -> {
+                        val original = readNote(uri)
+                        val rewritten = original?.let { AssignmentNotes.rewriteDone(it, assignment.title, true) }
+                        when {
+                            original == null -> "missing"
+                            rewritten == null -> "local"
+                            writeNote(uri, rewritten) -> "updated"
+                            else -> "failed"
+                        }
+                    }
+                }
+                _state.value = _state.value.copy(message = "", noteState = state)
+            }
+        }
+    }
+
+    /** Row #36: the module switch writes through the same settings row as the weights. */
+    fun setEnabled(enabled: Boolean) {
+        val next = _state.value.settings.copy(enabled = enabled)
+        viewModelScope.launch {
+            saveLock.withLock {
+                store.saveSettings(next)
+                _state.value = _state.value.copy(settings = next)
             }
         }
     }

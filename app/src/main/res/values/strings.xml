@@ -2493,4 +2493,38 @@
         <item quantity="other">%1$d answers wait to be saved.</item>
     </plurals>
     <string name="practice_pending_retry">Retry now</string>
+    <string name="practice_tool_break_label">Take a break</string>
+    <string name="practice_open_note">Open note</string>
+    <string name="practice_open_note_failed">No app on this device can open the source note.</string>
+    <string name="practice_no_source_note">No source note was kept for this question.</string>
+    <string name="practice_break_title">Break</string>
+    <string name="practice_break_body">The clock is paused and no question is used. Resume when you are ready.</string>
+    <string name="practice_break_resume">Resume</string>
+    <string name="practice_navigator_filter_visited">The menu lists the questions you opened.</string>
+    <string name="practice_navigator_filter_all">The menu lists the whole queue.</string>
+    <string name="practice_navigator_show_all">Show the whole queue</string>
+    <string name="practice_navigator_show_visited">Show only the opened questions</string>
+    <string name="practice_navigator_none_visited">No question has been opened yet. Show the whole queue to pick one.</string>
+    <string name="assignments_import_note">Import from a note</string>
+    <string name="assignments_import_empty">That note has no checkbox lines, so nothing was imported.</string>
+    <string name="assignments_import_failed">The picked note could not be read.</string>
+    <string name="assignments_note_updated">Marked done. The note was updated.</string>
+    <string name="assignments_note_local">Marked done. This row has no note, so the change is local.</string>
+    <string name="assignments_note_missing">Marked done, but the note could not be read. The change is local.</string>
+    <string name="assignments_note_failed">Marked done, but the note could not be saved. The change is local.</string>
+    <string name="assignments_open_note">Open note</string>
+    <string name="assignments_open_failed">No app on this device can open the source note.</string>
+    <string name="assignments_module_off_title">Assignments are off</string>
+    <string name="assignments_module_off_body">The module is off, so the gradebook, workload and course cards are hidden. Nothing is deleted.</string>
+    <string name="assignments_module_on">Turn assignments on</string>
+    <string name="assignments_module_title">Module</string>
+    <string name="assignments_module_switch">Assignments module</string>
+    <string name="assignments_module_switch_body">When it is off, the gradebook and the workload are hidden and Insights leaves assignments out.</string>
+    <string name="assignments_folder">Note folder</string>
+    <string name="assignments_folder_note">The folder is kept for the note browser; this build opens one picked note at a time, so the folder is not used to browse yet.</string>
+
+    <plurals name="assignments_imported_count">
+        <item quantity="one">%1 assignment was imported from the note.</item>
+        <item quantity="other">%1 assignments were imported from the note.</item>
+    </plurals>
 </resources>

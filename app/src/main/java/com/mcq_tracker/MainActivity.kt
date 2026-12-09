@@ -40,7 +40,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import android.net.Uri
 import com.mcq_tracker.data.AppContainer
+import com.mcq_tracker.data.AssignmentNoteStore
 import com.mcq_tracker.data.NoteWriter
 import com.mcq_tracker.domain.PracticeTools
 import com.mcq_tracker.domain.Reminder
@@ -163,7 +165,25 @@ class MainActivity : ComponentActivity() {
                     initializer { StudyStatsViewModel(repo) }
                 }
                 val assignmentsFactory = viewModelFactory {
-                    initializer { AssignmentsViewModel(assignmentsStore) }
+                    initializer {
+                        val context = applicationContext
+                        AssignmentsViewModel(
+                            assignmentsStore,
+                            AssignmentNoteStore(context),
+                            readNote = { uri ->
+                                runCatching {
+                                    context.contentResolver.openInputStream(Uri.parse(uri))
+                                        ?.use { it.readBytes().toString(Charsets.UTF_8) }
+                                }.getOrNull()
+                            },
+                            writeNote = { uri, text ->
+                                runCatching {
+                                    context.contentResolver.openOutputStream(Uri.parse(uri), "wt")
+                                        ?.use { out -> out.write(text.toByteArray()) } != null
+                                }.getOrDefault(false)
+                            }
+                        )
+                    }
                 }
                 val flashcardsFactory = viewModelFactory {
                     initializer { FlashcardsViewModel(flashcardsStore) }

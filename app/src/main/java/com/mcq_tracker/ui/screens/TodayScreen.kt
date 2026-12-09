@@ -396,8 +396,13 @@ fun TodayScreen(
                         }
                     }
                 }
-                val work = TodayDashboard.workload(state.assignments, today)
-                if (work.total > 0) {
+                // Row #36: the module switch hides the workload line too.
+                val work = if (state.assignmentSettings.enabled) {
+                    TodayDashboard.workload(state.assignments, today)
+                } else {
+                    null
+                }
+                if (work != null && work.total > 0) {
                     Text(
                         stringResource(
                             R.string.today_workload,

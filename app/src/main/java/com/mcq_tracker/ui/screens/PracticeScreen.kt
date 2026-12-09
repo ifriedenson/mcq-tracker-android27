@@ -55,6 +55,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
@@ -100,6 +101,7 @@ import com.mcq_tracker.ui.text.modeLabel
 import com.mcq_tracker.ui.text.sessionLabel
 import com.mcq_tracker.ui.text.summaryLine
 import com.mcq_tracker.ui.text.trueFalseLabel
+import com.mcq_tracker.data.VisitedQuestionsStore
 import com.mcq_tracker.ui.tokens.McqSpacing
 import kotlin.math.roundToInt
 
@@ -364,6 +366,17 @@ private fun ActivePanel(
     val focusRequester = remember { FocusRequester() }
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
     var activeTool by rememberSaveable { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val visitedStore = remember(context) { VisitedQuestionsStore(context) }
+    var visited by remember { mutableStateOf(visitedStore.load()) }
+    var showAllQuestions by rememberSaveable { mutableStateOf(false) }
+    var breaking by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(q.id) {
+        if (!visited.contains(q.id)) {
+            visitedStore.add(q.id)
+            visited = visited + q.id
+        }
+    }
     var timerHidden by rememberSaveable { mutableStateOf(false) }
     var eliminator by rememberSaveable { mutableStateOf(false) }
     var zoom by rememberSaveable { mutableStateOf(100) }
@@ -406,6 +419,12 @@ private fun ActivePanel(
     val matchingComplete = q.questionType != QuestionMode.MATCH || (q.pairs.isNotEmpty() && picks.size == q.pairs.size)
     val canSubmit = !submitted && confidence > 0 && chosen().isNotBlank() && matchingComplete
 
+    // An unscheduled break pauses the clock and keeps the queue where it is.
+    fun takeBreak() {
+        breaking = true
+        if (!state.paused) onPause()
+    }
+
     fun runShortcut(action: String) {
         when (action) {
             "help" -> {
@@ -429,8 +448,10 @@ private fun ActivePanel(
         }
     }
 
+
     fun pickTool(id: String) {
         when (id) {
+            "break" -> takeBreak()
             "timer" -> timerHidden = !timerHidden
             "review" -> onFlag()
             "contrast" -> contrast = !contrast
@@ -566,6 +587,26 @@ private fun ActivePanel(
             )
         }
         PendingWritesLine(pendingWrites, onRetryWrites)
+
+        if (breaking) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = McqSpacing.s16),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.practice_break_title), style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        stringResource(R.string.practice_break_body),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                }
+                TextButton(onClick = {
+                    breaking = false
+                    if (state.paused) onPause()
+                }) { Text(stringResource(R.string.practice_break_resume)) }
+            }
+        }
 
         if (q.stimulus.isNotBlank() && !expandPassage) {
             TabRow(selectedTabIndex = tab) {
@@ -932,7 +973,15 @@ private fun ActivePanel(
                 sheetOpen = false
                 activeTool = null
             },
-            calculator = calculator
+            calculator = calculator,
+            onBreak = {
+                sheetOpen = false
+                activeTool = null
+                takeBreak()
+            },
+            visited = visited,
+            showAllQuestions = showAllQuestions,
+            onToggleAllQuestions = { showAllQuestions = !showAllQuestions }
         )
     }
 

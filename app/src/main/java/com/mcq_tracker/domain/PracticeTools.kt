@@ -148,4 +148,21 @@ object PracticeTools {
      * rotation or process death cannot strand the chrome hidden on another screen.
      */
     fun fullscreen(hasQuestion: Boolean, finished: Boolean): Boolean = hasQuestion && !finished
+
+    /**
+     * The plugin's unscheduled break is its own row (`break-<time>`), never a
+     * scheduled question, so taking one cannot spend a question from the queue.
+     */
+    const val BREAK_TOOL = "break"
+
+    fun breakId(now: Long): String = "break-$now"
+
+    fun isBreak(id: String): Boolean = id.startsWith("break-")
+
+    /**
+     * The question menu lists the questions the user opened, like
+     * `practice-tools.js` does; asking for the whole queue shows every row.
+     */
+    fun visibleIndexes(ids: List<String>, visited: Set<String>, showAll: Boolean): List<Int> =
+        if (showAll) ids.indices.toList() else ids.indices.filter { ids[it] in visited }
 }

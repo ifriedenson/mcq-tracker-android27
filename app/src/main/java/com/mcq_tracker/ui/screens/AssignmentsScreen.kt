@@ -3,6 +3,8 @@ package com.mcq_tracker.ui.screens
 import androidx.compose.ui.res.stringResource
 import com.mcq_tracker.R
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -23,6 +25,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,6 +37,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.mcq_tracker.domain.Assignments
@@ -44,9 +48,12 @@ import com.mcq_tracker.domain.Assignments.Settings
 import com.mcq_tracker.ui.AssignmentFilter
 import com.mcq_tracker.ui.AssignmentsUi
 import com.mcq_tracker.ui.AssignmentsViewModel
+import androidx.compose.ui.res.pluralStringResource
 import com.mcq_tracker.ui.components.SectionCard
 import com.mcq_tracker.ui.components.StatTile
 import com.mcq_tracker.ui.tokens.McqSpacing
+import android.content.Intent
+import android.net.Uri
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
@@ -81,6 +88,40 @@ fun AssignmentsScreen(vm: AssignmentsViewModel, onBack: () -> Unit) {
     Gradebook(ui, vm, onBack, onSettings = { settingsOpen = true })
 }
 
+/** Row #35: opens the note an assignment came from, through the kept URI. */
+private fun openNote(context: android.content.Context, uriText: String, onFailed: () -> Unit) {
+    val uri = Uri.parse(uriText)
+    val mime = runCatching { context.contentResolver.getType(uri) }.getOrNull()
+    val view = Intent(Intent.ACTION_VIEW).apply {
+        setDataAndType(uri, mime ?: "text/plain")
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    if (runCatching { context.startActivity(view) }.isFailure) onFailed()
+}
+
+/** The status line under the header that explains the last import or write-back. */
+@Composable
+private fun NoteStateLine(ui: AssignmentsUi) {
+    val text = when (ui.noteState) {
+        "empty" -> stringResource(R.string.assignments_import_empty)
+        "updated" -> stringResource(R.string.assignments_note_updated)
+        "local" -> stringResource(R.string.assignments_note_local)
+        "missing" -> stringResource(R.string.assignments_note_missing)
+        "failed" -> stringResource(R.string.assignments_note_failed)
+        else -> ""
+    }
+    if (ui.importedCount >= 0 && ui.noteState.isEmpty()) {
+        Text(
+            pluralStringResource(R.plurals.assignments_imported_count, ui.importedCount, ui.importedCount),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.primary
+        )
+    }
+    if (text.isNotEmpty()) {
+        Text(text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+    }
+}
+
 @Composable
 private fun Gradebook(
     ui: AssignmentsUi,
@@ -90,6 +131,20 @@ private fun Gradebook(
 ) {
     val stats = ui.stats
     val empty = stats.summary.total == 0 && stats.courses.isEmpty()
+    val context = LocalContext.current
+    var localIssue by remember { mutableStateOf("") }
+    val importFailed = stringResource(R.string.assignments_import_failed)
+    val openFailed = stringResource(R.string.assignments_open_failed)
+    val notePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        runCatching {
+            context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        val text = runCatching {
+            context.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
+        }.getOrNull()
+        if (text == null) localIssue = importFailed else vm.importFromNote(uri.toString(), text)
+    }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(McqSpacing.s16),
         verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
@@ -115,6 +170,22 @@ private fun Gradebook(
             }
             TextButton(onClick = onBack) { Text(stringResource(R.string.assignments_back)) }
         }
+        // Row #36: the module switch hides the gradebook but never deletes a row.
+        if (!ui.settings.enabled) {
+            SectionCard(stringResource(R.string.assignments_module_off_title)) {
+                Text(
+                    stringResource(R.string.assignments_module_off_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.outline
+                )
+                Button(
+                    onClick = { vm.setEnabled(true) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+                ) { Text(stringResource(R.string.assignments_module_on)) }
+                TextButton(onClick = onSettings) { Text(stringResource(R.string.assignments_settings)) }
+            }
+            return@Column
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
             Button(
                 onClick = { vm.startNew() },
@@ -125,6 +196,23 @@ private fun Gradebook(
                 modifier = Modifier.weight(1f).heightIn(min = McqSpacing.touchMin)
             ) { Text(stringResource(R.string.assignments_settings)) }
         }
+        // Row #35: a picked Markdown note becomes assignments and keeps its URI.
+        OutlinedButton(
+            onClick = { notePicker.launch(arrayOf("text/*", "text/markdown", "application/octet-stream")) },
+            modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+        ) { Text(stringResource(R.string.assignments_import_note)) }
+        if (localIssue.isNotEmpty()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    localIssue,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.error
+                )
+                TextButton(onClick = { localIssue = "" }) { Text(stringResource(R.string.assignments_dismiss)) }
+            }
+        }
+        NoteStateLine(ui)
         if (ui.message.isNotEmpty()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(ui.message, modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
@@ -204,8 +292,10 @@ private fun Gradebook(
                 TaskCard(
                     assignment,
                     state,
+                    noteText = ui.notes[assignment.id].orEmpty(),
                     onDone = { vm.markSubmitted(assignment.id) },
-                    onEdit = { vm.edit(assignment.id) }
+                    onEdit = { vm.edit(assignment.id) },
+                    onOpenNote = { uri -> openNote(context, uri) { localIssue = openFailed } }
                 )
             }
         }
@@ -290,8 +380,10 @@ private fun CourseCard(course: CourseResult, onAdd: () -> Unit) {
 private fun TaskCard(
     assignment: Assignment,
     state: Assignments.DueState,
+    noteText: String,
     onDone: () -> Unit,
-    onEdit: () -> Unit
+    onEdit: () -> Unit,
+    onOpenNote: (String) -> Unit
 ) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(McqSpacing.s12), verticalArrangement = Arrangement.spacedBy(McqSpacing.s4)) {
@@ -312,6 +404,11 @@ private fun TaskCard(
             )
             Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s4)) {
                 if (assignment.open) TextButton(onClick = onDone) { Text(stringResource(R.string.assignments_mark_done)) }
+                if (noteText.isNotEmpty()) {
+                    TextButton(onClick = { onOpenNote(noteText) }) {
+                        Text(stringResource(R.string.assignments_open_note))
+                    }
+                }
                 TextButton(onClick = onEdit) { Text(if (assignment.percent == null) "Grade" else "Edit grade") }
             }
         }
@@ -349,6 +446,22 @@ private fun AssignmentEditor(ui: AssignmentsUi, vm: AssignmentsViewModel, onBack
         }
         Field("Title", title, { title = it }, "e.g. Unit 4 problem set")
         Field("Course", course, { course = it }, "e.g. BIOL 201")
+        // Row #36: the optional course registry feeds the picker beside the typed value.
+        val knownCourses = (ui.settings.courses.map { it.name } + ui.assignments.map { it.course })
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinctBy { it.lowercase() }
+        if (knownCourses.isNotEmpty()) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s4)) {
+                knownCourses.forEach { name ->
+                    FilterChip(
+                        selected = course.equals(name, ignoreCase = true),
+                        onClick = { course = name },
+                        label = { Text(name) }
+                    )
+                }
+            }
+        }
         Text(stringResource(R.string.assignments_type), style = MaterialTheme.typography.labelMedium)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s4)) {
             Assignments.TYPES.forEach { row ->
@@ -429,6 +542,8 @@ private fun AssignmentSettingsScreen(
         mutableStateOf(settings.courses.associate { it.name to (it.finalWeight?.let(::number) ?: "") })
     }
     var newCourse by remember { mutableStateOf("") }
+    var enabled by remember(settings) { mutableStateOf(settings.enabled) }
+    var folder by remember(settings) { mutableStateOf(settings.folder) }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(McqSpacing.s16),
@@ -440,6 +555,26 @@ private fun AssignmentSettingsScreen(
         }
         if (message.isNotEmpty()) {
             Text(message, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+        }
+        // Row #36: the module switch and the note folder this build keeps but does not browse.
+        SectionCard(stringResource(R.string.assignments_module_title)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.assignments_module_switch), style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        stringResource(R.string.assignments_module_switch_body),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                }
+                Switch(checked = enabled, onCheckedChange = { enabled = it })
+            }
+            Field(stringResource(R.string.assignments_folder), folder, { folder = it }, "Assignments")
+            Text(
+                stringResource(R.string.assignments_folder_note),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.outline
+            )
         }
         SectionCard(stringResource(R.string.assignments_grading)) {
             Text(
@@ -536,6 +671,8 @@ private fun AssignmentSettingsScreen(
                 }
                 onSave(
                     settings.copy(
+                        enabled = enabled,
+                        folder = folder.trim().ifEmpty { "Assignments" },
                         targetGrade = target.toDoubleOrNull() ?: settings.targetGrade,
                         finalWeight = finalWeight.toDoubleOrNull() ?: settings.finalWeight,
                         categories = categories,
