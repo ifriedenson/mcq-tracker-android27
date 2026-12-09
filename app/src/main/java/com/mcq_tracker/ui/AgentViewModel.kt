@@ -56,7 +56,13 @@ data class AgentUi(
     /** Provider presets that have a key saved on this device. A key is never put in the state. */
     val savedKeys: Set<String> = emptySet(),
     /** Tokens the last provider reply reported, or an estimate when it reported none. */
-    val usage: ProviderUsage? = null
+    val usage: ProviderUsage? = null,
+    /** Stable code for [notice], with its file name and count when the sentence needs them. */
+    val noticeCode: String = "",
+    val noticeArg: String = "",
+    val noticeCount: Int = 0,
+    /** The file name an error code names, for example a refused PDF. */
+    val errorArg: String = ""
 ) {
     /**
      * Note path to kept document URI. A citation or an `update_section` proposal
@@ -104,6 +110,7 @@ data class AgentUi(
             if (settings.context.includeSelection && note.selection.isNotBlank()) parts += "selection" to note.selection
             if (settings.context.includeMemory) parts += "memory" to Agent.factBlock(settings.memory)
             if (settings.context.includeSkills) parts += "skills" to Agent.skillBlock(settings.skills)
+            if (settings.pdfs.isNotEmpty()) parts += "pdfs" to Agent.pdfBlock(settings.pdfs)
             if (passages.isNotEmpty()) parts += "excerpts" to Agent.excerptBlock(passages)
             return Agent.budgetState(parts)
         }
@@ -130,7 +137,9 @@ class AgentViewModel(
     /** Reads a kept note through its URI; null when the platform has no resolver yet. */
     private val noteRead: (suspend (String) -> String?)? = null,
     /** Writes a kept note through its URI; returns false when the write failed. */
-    private val noteWrite: (suspend (String, String) -> Boolean)? = null
+    private val noteWrite: (suspend (String, String) -> Boolean)? = null,
+    /** Reads the text of a PDF the user picked; null when the platform has no reader. */
+    private val pdfRead: (suspend (ByteArray) -> Agent.PdfRead)? = null
 ) : ViewModel() {
     private val _state = MutableStateFlow(AgentUi())
     val state: StateFlow<AgentUi> = _state.asStateFlow()
@@ -313,7 +322,8 @@ class AgentViewModel(
             current.settings.context,
             passages = passages,
             skillBlock = if (current.settings.context.includeSkills) Agent.skillBlock(current.settings.skills) else "",
-            memoryBlock = if (current.settings.context.includeMemory) Agent.factBlock(current.settings.memory) else ""
+            memoryBlock = if (current.settings.context.includeMemory) Agent.factBlock(current.settings.memory) else "",
+            pdfBlock = Agent.pdfBlock(current.settings.pdfs)
         )
         val history = Agent.normalizeHistory(current.messages + Agent.Message("user", text, System.currentTimeMillis()))
         val budget = Agent.budgetState(
@@ -649,6 +659,74 @@ class AgentViewModel(
     }
 
     fun removeSkill(path: String) = updateSettings { it.copy(skills = it.skills.filterNot { skill -> skill.path == path }) }
+
+    /**
+     * Fills the skill notes from one picked Markdown file. A second import
+     * replaces the notes, because the file is the source of truth for them.
+     */
+    fun importSkills(name: String, text: String) {
+        val skills = Agent.skillsFromNote(name, text)
+        if (skills.isEmpty()) {
+            _state.value = _state.value.copy(error = Agent.pdfReason("skills_empty"), errorCode = "skills_empty")
+            return
+        }
+        updateSettings { it.copy(skills = skills) }
+        _state.value = _state.value.copy(
+            notice = "Read ${skills.size} skill note${if (skills.size == 1) "" else "s"} from $name.",
+            noticeCode = "skills_imported",
+            noticeArg = name,
+            noticeCount = skills.size,
+            error = "",
+            errorCode = ""
+        )
+    }
+
+    fun removePdf(path: String) = updateSettings { it.copy(pdfs = it.pdfs.filterNot { pdf -> pdf.path == path }) }
+
+    /** The screen could not even open the picked bytes, so no reader ran. */
+    fun reportPdfUnreadable(name: String) {
+        _state.value = _state.value.copy(
+            error = Agent.pdfReason("pdf_unreadable"),
+            errorCode = "pdf_unreadable",
+            errorArg = name
+        )
+    }
+
+    /**
+     * Attaches a picked PDF through the injected reader. A refused file keeps a
+     * code and the file name, so the screen can say which PDF and why.
+     */
+    fun attachPdf(name: String, bytes: ByteArray) {
+        if (_state.value.settings.pdfs.size >= Agent.MAX_PDFS) {
+            _state.value = _state.value.copy(error = Agent.pdfReason("pdf_limit"), errorCode = "pdf_limit")
+            return
+        }
+        val reader = pdfRead
+        if (reader == null) {
+            _state.value = _state.value.copy(error = Agent.pdfReason("pdf_no_reader"), errorCode = "pdf_no_reader")
+            return
+        }
+        viewModelScope.launch {
+            val read = runCatching { reader(bytes) }.getOrElse { Agent.PdfRead("pdf_unreadable") }
+            val code = if (read.ok) "" else read.code.ifBlank { "pdf_unreadable" }
+            val attach = if (code.isEmpty()) Agent.attachPdf(name, read.pages) else Agent.PdfAttach(code)
+            if (!attach.ok) {
+                val failed = attach.code.ifBlank { code }
+                _state.value = _state.value.copy(error = Agent.pdfReason(failed), errorCode = failed, errorArg = name)
+                return@launch
+            }
+            val pdf = attach.attachment ?: return@launch
+            updateSettings { settings -> settings.copy(pdfs = Agent.normalizePdfs(settings.pdfs + pdf)) }
+            _state.value = _state.value.copy(
+                notice = "Attached $name, ${pdf.pages} page${if (pdf.pages == 1) "" else "s"}.",
+                noticeCode = "pdf_attached",
+                noticeArg = name,
+                noticeCount = pdf.pages,
+                error = "",
+                errorCode = ""
+            )
+        }
+    }
 
     fun compactChat() {
         val current = _state.value

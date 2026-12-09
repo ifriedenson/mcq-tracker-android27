@@ -142,13 +142,15 @@ class DocumentImportTest {
     }
 
     @Test
-    fun pdfIsAnExplicitTextEngineBoundary() {
+    fun aPdfWithNoPageObjectsSaysItCannotReadTheFile() {
+        // Row #52 replaced the "needs a PDF text engine" boundary with PdfText.
+        // A header and nothing else is still unreadable, so the reader must say
+        // which reason it could not use, not report empty pages.
         try {
             DocumentImport.readPagesForSource("%PDF-1.4".toByteArray(), "paper.pdf")
-            fail("PDF text extraction must not be guessed")
-        } catch (e: DocumentImport.PdfTextUnavailable) {
-            assertTrue(e.message.orEmpty().contains("PDF text extraction needs a PDF text engine"))
-            assertTrue(e.message.orEmpty().contains("PdfRenderer"))
+            fail("A file with no page objects must not become pages")
+        } catch (e: DocumentImport.DocumentReadException) {
+            assertTrue(e.message.orEmpty().contains("can't be read as a PDF"))
         }
     }
 

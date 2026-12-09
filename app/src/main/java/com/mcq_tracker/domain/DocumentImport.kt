@@ -12,11 +12,11 @@ import java.util.zip.ZipInputStream
  * `src/importer.js`.
  *
  * Word, PowerPoint, OpenDocument, text, Markdown, CSV, HTML and RTF are read
- * locally. A PDF's text layer needs Android's `PdfRenderer` (which renders
- * pages, not text) or a PDF text library, so PDF extraction stays behind the
- * named boundary and is never guessed from images. Turning pages into question
- * notes needs an AI provider; the exact request and reply parsing live here,
- * behind [AgentProvider], and are not faked.
+ * locally, and a PDF's text layer is read by [PdfText], which parses the file
+ * itself because `PdfRenderer` draws pages but not their text. A page with no
+ * text layer (a scan) is reported as such, never guessed from its images.
+ * Turning pages into question notes needs an AI provider; the exact request and
+ * reply parsing live here, behind [AgentProvider], and are not faked.
  */
 object DocumentImport {
     const val MAX_SOURCE_BYTES = 80L * 1024 * 1024
@@ -68,12 +68,6 @@ object DocumentImport {
     )
 
     class DocumentReadException(message: String) : IllegalArgumentException(message)
-
-    class PdfTextUnavailable :
-        IllegalStateException(
-            "PDF text extraction needs a PDF text engine. Android's PdfRenderer can draw pages but " +
-                "does not expose their text layer, and this app ships no PDF.js or PDF text library."
-        )
 
     fun extensionOf(name: String): String =
         Regex("\\.([a-z0-9]+)$", RegexOption.IGNORE_CASE).find(name)?.groupValues?.get(1)
@@ -345,7 +339,7 @@ object DocumentImport {
                     "Use a PDF, PowerPoint, Word, OpenDocument, HTML, RTF, Markdown, CSV or text file."
             )
         }
-        if (kind == "pdf") throw DocumentReadException("PDFs are read by readPdfPages, not readDocumentPages.")
+        if (kind == "pdf") return readPdf(bytes, name, spec, progress)
         val label = documentLabel(name)
         val pages = when (kind) {
             "pptx", "pptm", "ppsx" -> pptxPages(bytes)
@@ -362,11 +356,56 @@ object DocumentImport {
         return ReadResult(picked, pages.size, kind = kind)
     }
 
-    /** PDFs are routed to the named boundary rather than parsed as text. */
     fun readPagesForSource(bytes: ByteArray, name: String, spec: String = ""): ReadResult {
         assertSourceSize(bytes.size.toLong())
-        if (documentKind(name) == "pdf") throw PdfTextUnavailable()
         return readDocumentPages(bytes, name, spec)
+    }
+
+    /**
+     * A PDF through [PdfText], the app's own reader. A file with no text layer, an
+     * encrypted file and a file the reader does not understand each name their own
+     * reason instead of pretending the pages were empty.
+     */
+    private fun readPdf(
+        bytes: ByteArray,
+        name: String,
+        spec: String,
+        progress: ((String) -> Unit)?
+    ): ReadResult {
+        val read = PdfText.read(bytes)
+        when (read.code) {
+            PdfText.CODE_ENCRYPTED -> throw DocumentReadException(
+                "This PDF is encrypted, so its text can't be read. Remove the password and try again."
+            )
+            PdfText.CODE_UNSUPPORTED -> throw DocumentReadException(
+                "This file can't be read as a PDF. Open it once in a PDF viewer and save a new copy, then try again."
+            )
+            PdfText.CODE_EMPTY -> throw DocumentReadException("This PDF has no readable text.")
+            PdfText.CODE_SCANNED -> throw DocumentReadException(unreadableMessage("pdf", "PDF"))
+        }
+        val pages = read.pages.map { Page(it.n, it.text) }
+        val total = pages.size
+        val wanted = pdfPageRange(spec, total)
+        val picked = wanted.mapNotNull { pages.getOrNull(it - 1) }
+        progress?.invoke("Read ${picked.size} of $total ${if (total == 1) "PDF page" else "PDF pages"}.")
+        return ReadResult(picked, total, kind = "pdf")
+    }
+
+    /**
+     * The plugin refuses a range that reaches past the document. The other formats
+     * clamp inside [parsePageRange]; a PDF says which page was asked for and how
+     * many it has.
+     */
+    fun pdfPageRange(spec: String, total: Int): List<Int> {
+        val source = spec.trim()
+        if (source.isEmpty()) return (1..total).toList()
+        val asked = Regex("\\d+").findAll(source).mapNotNull { it.value.toIntOrNull() }.maxOrNull()
+        if (asked != null && asked > total) {
+            throw DocumentReadException(
+                "You asked for page $asked, but this PDF has $total page${if (total == 1) "" else "s"}."
+            )
+        }
+        return parsePageRange(source, total)
     }
 
     /* ------------------------------------------------------- preflight */

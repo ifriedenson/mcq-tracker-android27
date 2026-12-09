@@ -336,7 +336,7 @@ class AgentViewModelTest {
     }
 }
 
-private class FakeAgentDao : AgentDao {
+internal class FakeAgentDao : AgentDao {
     val sessions = MutableStateFlow<List<AgentSessionEntity>>(emptyList())
     val state = MutableStateFlow<AgentStateEntity?>(null)
 
@@ -355,7 +355,7 @@ private class FakeAgentDao : AgentDao {
     }
 }
 
-private class AgentFakeFlashcardDao : FlashcardDao {
+internal class AgentFakeFlashcardDao : FlashcardDao {
     val cards = MutableStateFlow<List<FlashcardEntity>>(emptyList())
     private val settings = MutableStateFlow<FlashcardSettingsEntity?>(null)
 
@@ -374,7 +374,7 @@ private class AgentFakeFlashcardDao : FlashcardDao {
     }
 }
 
-private class FakeQuestionDao : QuestionDao {
+internal class FakeQuestionDao : QuestionDao {
     val questions = MutableStateFlow<List<QuestionEntity>>(emptyList())
     private val attempts = MutableStateFlow<List<AttemptEntity>>(emptyList())
 

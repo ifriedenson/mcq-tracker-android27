@@ -53,7 +53,8 @@ fun ImportScreen(
     onCancel: () -> Unit,
     onScan: () -> Unit,
     onStarterPack: (String) -> Unit,
-    onServiceImport: () -> Unit
+    onServiceImport: () -> Unit,
+    onOcr: () -> Unit = {}
 ) {
     var showPaste by remember { mutableStateOf(false) }
     var showQuickAdd by remember { mutableStateOf(false) }
@@ -180,6 +181,17 @@ fun ImportScreen(
             }
         }
 
+        SectionCard(stringResource(R.string.ocr_entry_title)) {
+            Text(
+                stringResource(R.string.ocr_entry_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.outline
+            )
+            OutlinedButton(
+                onClick = onOcr,
+                modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+            ) { Text(stringResource(R.string.ocr_entry_action)) }
+        }
         SectionCard(stringResource(R.string.import_other_app_title)) {
             Text(
                 stringResource(R.string.import_other_app_body),

@@ -1,9 +1,14 @@
 package com.mcq_tracker.ui.screens
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.mcq_tracker.R
 
@@ -87,7 +92,7 @@ fun AgentScreen(vm: AgentViewModel, onBack: () -> Unit) {
         ui.notice.takeIf { it.isNotBlank() }?.let { message ->
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(McqSpacing.s12), verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-                    Text(message, color = MaterialTheme.colorScheme.primary)
+                    Text(agentNoticeText(ui), color = MaterialTheme.colorScheme.primary)
                     TextButton(onClick = vm::clearMessage) { Text(stringResource(R.string.agent_dismiss)) }
                 }
             }
@@ -476,10 +481,31 @@ private fun AgentActions(ui: AgentUi, vm: AgentViewModel, onSettings: () -> Unit
 
 @Composable
 private fun AgentSettings(ui: AgentUi, vm: AgentViewModel, onBack: () -> Unit) {
+    val context = LocalContext.current
     var fact by rememberSaveable { mutableStateOf("") }
     var project by rememberSaveable { mutableStateOf("") }
     var skillTitle by rememberSaveable { mutableStateOf("") }
     var skillText by rememberSaveable { mutableStateOf("") }
+    // The PDF bytes are read here, because only the screen holds the resolver, and
+    // the view model turns them into pages through the injected reader.
+    val pdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            val name = displayName(context, uri)
+            val bytes = runCatching {
+                context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            }.getOrNull()
+            if (bytes == null) vm.reportPdfUnreadable(name) else vm.attachPdf(name, bytes)
+        }
+    }
+    val skillPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            val name = displayName(context, uri)
+            val text = runCatching {
+                context.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
+            }.getOrNull()
+            if (text == null) vm.reportPdfUnreadable(name) else vm.importSkills(name, text)
+        }
+    }
     // A saved key is never put back into a field, so this only holds what was just typed.
     var keyDraft by rememberSaveable { mutableStateOf("") }
     Column(
@@ -596,6 +622,10 @@ private fun AgentSettings(ui: AgentUi, vm: AgentViewModel, onBack: () -> Unit) {
         }
         SectionCard(stringResource(R.string.agent_skills)) {
             Text(stringResource(R.string.agent_skills_body, Agent.MAX_SKILLS))
+            OutlinedButton(
+                onClick = { skillPicker.launch("text/*") },
+                modifier = Modifier.heightIn(min = McqSpacing.touchMin)
+            ) { Text(stringResource(R.string.agent_import_skills)) }
             OutlinedTextField(value = skillTitle, onValueChange = { skillTitle = it }, label = { Text(stringResource(R.string.agent_skill_title)) }, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(value = skillText, onValueChange = { skillText = it }, label = { Text(stringResource(R.string.agent_skill_text)) }, modifier = Modifier.fillMaxWidth(), minLines = 3)
             Button(onClick = { vm.addSkill(skillTitle, skillText); skillTitle = ""; skillText = "" }, modifier = Modifier.heightIn(min = McqSpacing.touchMin)) { Text(stringResource(R.string.agent_add_skill)) }
@@ -615,6 +645,24 @@ private fun AgentSettings(ui: AgentUi, vm: AgentViewModel, onBack: () -> Unit) {
                 ),
                 style = MaterialTheme.typography.bodySmall
             )
+            OutlinedButton(
+                onClick = { pdfPicker.launch("application/pdf") },
+                modifier = Modifier.heightIn(min = McqSpacing.touchMin)
+            ) { Text(stringResource(R.string.agent_attach_pdf)) }
+            if (ui.settings.pdfs.isEmpty()) {
+                Text(stringResource(R.string.agent_pdf_empty), style = MaterialTheme.typography.bodySmall)
+            } else {
+                ui.settings.pdfs.forEach { pdf ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
+                        Text(
+                            pluralStringResource(R.plurals.agent_pdf_attached, pdf.pages, pdf.path, pdf.pages),
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        TextButton(onClick = { vm.removePdf(pdf.path) }) { Text(stringResource(R.string.agent_remove)) }
+                    }
+                }
+            }
         }
         SectionCard(stringResource(R.string.agent_journal)) {
             if (ui.settings.journal.isEmpty()) {
@@ -677,7 +725,44 @@ private fun agentErrorText(ui: AgentUi): String = when (ui.errorCode) {
     "note_unreadable" -> stringResource(R.string.agent_note_unreadable)
     "note_section_missing" -> stringResource(R.string.agent_note_section_missing)
     "note_write_failed" -> stringResource(R.string.agent_note_write_failed)
+    "pdf_no_reader" -> stringResource(R.string.agent_error_pdf_no_reader)
+    "pdf_no_name" -> stringResource(R.string.agent_error_pdf_no_name)
+    "pdf_no_pages" -> stringResource(R.string.agent_error_pdf_no_pages)
+    "pdf_too_many_pages" -> stringResource(R.string.agent_error_pdf_too_many_pages)
+    "pdf_no_text" -> stringResource(R.string.agent_error_pdf_no_text)
+    "pdf_too_large" -> stringResource(R.string.agent_error_pdf_too_large)
+    "pdf_limit" -> stringResource(R.string.agent_error_pdf_limit)
+    "pdf_unreadable" -> stringResource(R.string.agent_error_pdf_unreadable)
+    "skills_empty" -> stringResource(R.string.agent_error_skills_empty)
     else -> providerBlockerText(ui.error)
+}
+
+/** The PDF and skill notices keep their file name and count on the stored value. */
+@Composable
+private fun agentNoticeText(ui: AgentUi): String = when (ui.noticeCode) {
+    "pdf_attached" -> pluralStringResource(
+        R.plurals.agent_pdf_attached,
+        ui.noticeCount,
+        ui.noticeArg,
+        ui.noticeCount
+    )
+    "skills_imported" -> pluralStringResource(
+        R.plurals.agent_skills_imported,
+        ui.noticeCount,
+        ui.noticeCount,
+        ui.noticeArg
+    )
+    else -> ui.notice
+}
+
+/** The picked file's own name, which a content URI does not carry in its path. */
+private fun displayName(context: Context, uri: Uri): String {
+    val fallback = uri.lastPathSegment?.substringAfterLast('/').orEmpty().ifBlank { "document" }
+    return runCatching {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0).orEmpty().ifBlank { fallback } else fallback
+        } ?: fallback
+    }.getOrDefault(fallback)
 }
 
 /**

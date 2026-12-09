@@ -5,17 +5,27 @@ mcq-tracker Obsidian plugin at **1.310.0**. That document holds the evidence; th
 open rows in one build order and names the Android file each row would change.
 
 **Counted 2026-12-09, after batch 1.** The worst-first table in `parity-gaps.md` holds 52 numbered
-rows. 44 are done, closed or removed at source, and **8 are open**:
+rows. 47 are done, closed or removed at source, and **5 are open**:
 
 ```
-12 41 43 50 52 53 59 62
+41 62 43 59 12
 ```
 
-**Size split:** 2 S, 0 M, 7 L.
+**Size split:** 1 S, 0 M, 4 L.
 
 The tracker's summary paragraph once said "35 open gaps" while its table listed 34; batch 1 closed
 two of those, and the summary now says 32. The gap numbering also skips 21–31 (those rows were
 closed and deleted in earlier batches), which is why the list jumps from 20 to 32.
+
+## Batch 11 (done)
+
+| Row | Size | What shipped |
+| --- | --- | --- |
+| #52 | L | A real PDF text reader. `domain/PdfText.kt` (new, no dependency) finds the objects, takes page order from the `/Pages` tree, reads `/Contents` singly or as an array, inflates `FlateDecode`, handles `Tj`, `TJ`, `'` and `"`, treats the positioning operators as line and word breaks, and honours a `/ToUnicode` CMap with a Latin-1 fallback. It never throws: it returns `ok`, `empty`, `scanned`, `encrypted` or `unsupported`. `DocumentImport.kt` drops the old `PdfTextUnavailable` boundary and routes a PDF through the same page range, gate, chunking and prompt as the other formats, and a page range past the end is refused with its own sentence instead of being clamped. |
+| #50 | L | A PDF can be attached to an agent message and the skill notes can come from a picked file. `domain/Agent.kt` adds `PdfRead`, `PdfAttach`, `attachPdf` with the plugin's bounds (name, pages, forty pages, empty text, 12,000 characters, four attachments), `pdfReason` sentences and `skillsFromNote`, which splits a picked Markdown file at its headings. The PDF text reaches the request through a boxed block that marks it as study material, never instructions. `ui/AgentViewModel.kt` takes an injected `pdfRead`, and `MainActivity.kt` wires it to `PdfText.read`. The screen gains **Attach PDF** with the system picker, an attachment row with its page count, **Remove**, and **Import skill notes**. A file name is read through `OpenableColumns`, because a content URI does not carry one. |
+| #53 | L | A page can be photographed and read. `domain/OcrImport.kt` gains the image bounds, the short codes and `visionCall`, which builds an Anthropic image block or an OpenAI `image_url` data URL through `ProviderRequest.build` so the key stays on that path. `ui/screens/OcrCaptureScreen.kt` and `ui/OcrViewModel.kt`: **Take photo** through the system camera on a `FileProvider` URI, four crop sliders, rotate left and right, **Read the page** through the configured provider, an editable text box, **Build a note** into the existing import path, and **Open the import box**. The manifest gains the `FileProvider` with a cache-only path, and the Import screen gains the entry card. There is no on-device OCR engine and the screen says so: recognition needs a provider key. |
+
+Tests: `PdfTextTest` (12), `AgentPdfTest` (14), `OcrScanTest` (9), `DocumentImportTest` (14).
 
 ## Batch 10 (done)
 
@@ -172,14 +182,11 @@ waits on a vault, a network transport or an AI provider.
 
 | Order | Row | Size | What the plugin does | What Android does now | File that needs the change |
 | --- | --- | --- | --- | --- | --- |
-| 1 | #50 | L | `chat-pdf.js` extracts PDF pages as attachments; `chat-skills.js` reads skill notes from a vault folder. | Branches, compaction, memory redaction, projects and the PDF bounds ship; no PDF extraction and no vault skill folder. | `domain/Agent.kt`, `domain/DocumentImport.kt`, `ui/screens/AgentScreen.kt` |
-| 2 | #53 | L | `ocr.js`, `ocr-modal.js` and `paper-scanner.js` capture paper, crop and rotate it, ask a vision model for the text and build a note. | The vision prompt, OCR prompt, cleanup, JPEG validation, crop/rotate maths and the JPEG-backed PDF writer ship; no OCR engine, no vision provider and no camera screen. | `domain/OcrImport.kt`, `domain/PaperScanner.kt`, new `ui/screens/OcrCaptureScreen.kt` |
-| 3 | #52 | L | `pdf.js` and `documents.js` read PDF, Word, PowerPoint and ODF, then extract questions through the provider. | Word, PowerPoint, ODF, text, Markdown, CSV, HTML and RTF are read locally with the page ranges, readability gate, chunking and prompt; PDF has no text engine and no provider is configured. | new `domain/PdfText.kt`, `domain/DocumentImport.kt`, `ui/screens/ImportScreen.kt` |
-| 4 | #41 | L | `cards-import.js` reads 18 formats and `apkg-export.js` writes APKG plus the other export shapes. | Seven text importers, six exporters and the schema-1 archive round-trip. APKG/ZIP, PDF printouts, GIFT/Moodle XML and external-app formats are absent. | `domain/CardFormats.kt`, `ui/screens/FlashcardsScreen.kt` |
-| 5 | #62 | L | `qti-archive.js` and the remaining `cards-import.js` readers take Anki, Quizlet, CSV, JSON and QTI question sources. | Nothing beyond the #41 formats. | `domain/CardFormats.kt`, new `domain/QtiArchive.kt`, `ui/screens/ImportScreen.kt` |
-| 6 | #43 | L | `anki-connect.js` talks to a local Anki add-on and `couchdb-sync.js` syncs card state, with conflict handling. | No network sync at all. | new `domain/CardSync.kt`, `data/FlashcardsStore.kt`, `ui/screens/SettingsScreen.kt` |
-| 7 | #59 | L | `couchdb-sync.js` syncs review state and `study-bundle.js` moves a study bundle. | The study bundle is real: stored ZIP, plugin manifest, restore preview, identical/conflict handling. CouchDB has no transport. | new `domain/CouchSync.kt`, `data/McqRepository.kt`, `ui/screens/DataScreen.kt` |
-| 8 | #12 | S | `analytics-embed.js` renders a dashboard block inside a note. | Nothing: there is no note renderer to host an embed. | none until a note renderer exists — keep this row as a stated boundary |
+| 1 | #41 | L | `cards-import.js` reads 18 formats and `apkg-export.js` writes APKG plus the other export shapes. | Seven text importers, six exporters and the schema-1 archive round-trip. APKG/ZIP, PDF printouts, GIFT/Moodle XML and external-app formats are absent. | `domain/CardFormats.kt`, `ui/screens/FlashcardsScreen.kt` |
+| 2 | #62 | L | `qti-archive.js` and the remaining `cards-import.js` readers take Anki, Quizlet, CSV, JSON and QTI question sources. | Nothing beyond the #41 formats. | `domain/CardFormats.kt`, new `domain/QtiArchive.kt`, `ui/screens/ImportScreen.kt` |
+| 3 | #43 | L | `anki-connect.js` talks to a local Anki add-on and `couchdb-sync.js` syncs card state, with conflict handling. | No network sync at all. | new `domain/CardSync.kt`, `data/FlashcardsStore.kt`, `ui/screens/SettingsScreen.kt` |
+| 4 | #59 | L | `couchdb-sync.js` syncs review state and `study-bundle.js` moves a study bundle. | The study bundle is real: stored ZIP, plugin manifest, restore preview, identical/conflict handling. CouchDB has no transport. | new `domain/CouchSync.kt`, `data/McqRepository.kt`, `ui/screens/DataScreen.kt` |
+| 5 | #12 | S | `analytics-embed.js` renders a dashboard block inside a note. | Nothing: there is no note renderer to host an embed. | none until a note renderer exists — keep this row as a stated boundary |
 
 ## Gates that move several rows at once
 

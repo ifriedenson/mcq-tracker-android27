@@ -45,7 +45,9 @@ import com.mcq_tracker.data.AppContainer
 import com.mcq_tracker.data.AssignmentNoteStore
 import com.mcq_tracker.data.ExamResourceStore
 import com.mcq_tracker.data.NoteWriter
+import com.mcq_tracker.domain.Agent
 import com.mcq_tracker.domain.GenerationClient
+import com.mcq_tracker.domain.PdfText
 import com.mcq_tracker.domain.PracticeTools
 import com.mcq_tracker.domain.Reminder
 import com.mcq_tracker.domain.SessionMode
@@ -59,6 +61,8 @@ import com.mcq_tracker.ui.AgentViewModel
 import com.mcq_tracker.ui.FlashcardsViewModel
 import com.mcq_tracker.ui.FrqViewModel
 import com.mcq_tracker.ui.MixedReviewViewModel
+import com.mcq_tracker.ui.OcrProvider
+import com.mcq_tracker.ui.OcrViewModel
 import com.mcq_tracker.ui.PomodoroViewModel
 import com.mcq_tracker.ui.ReviewCalendarViewModel
 import com.mcq_tracker.ui.ReviewViewModel
@@ -80,6 +84,7 @@ import com.mcq_tracker.ui.screens.FlashcardsScreen
 import com.mcq_tracker.ui.screens.FrqScreen
 import com.mcq_tracker.ui.screens.MixedReviewScreen
 import com.mcq_tracker.ui.screens.InsightsScreen
+import com.mcq_tracker.ui.screens.OcrCaptureScreen
 import com.mcq_tracker.ui.screens.PomodoroScreen
 import com.mcq_tracker.ui.screens.ReviewCalendarScreen
 import com.mcq_tracker.ui.screens.ReviewScreen
@@ -98,6 +103,7 @@ import com.mcq_tracker.ui.screens.StudyScreen
 import com.mcq_tracker.ui.screens.StudyStatsScreen
 import com.mcq_tracker.ui.screens.StudyToolsScreen
 import com.mcq_tracker.ui.screens.TodayScreen
+import com.mcq_tracker.ui.screens.cropAndRotateJpeg
 import com.mcq_tracker.ui.tokens.McqTrackerTheme
 
 class MainActivity : ComponentActivity() {
@@ -227,6 +233,15 @@ class MainActivity : ComponentActivity() {
                                     }
                                     true
                                 }.getOrDefault(false)
+                            },
+                            // The local PDF reader from row #52; a code the screen
+                            // already has a sentence for travels back unchanged.
+                            pdfRead = { bytes ->
+                                val read = PdfText.read(bytes)
+                                Agent.PdfRead(
+                                    code = read.code,
+                                    pages = if (read.ok) read.pages.map { it.text } else emptyList()
+                                )
                             }
                         )
                     }
@@ -268,6 +283,30 @@ class MainActivity : ComponentActivity() {
                 val assignments: AssignmentsViewModel = viewModel(factory = assignmentsFactory)
                 val flashcards: FlashcardsViewModel = viewModel(factory = flashcardsFactory)
                 val agent: AgentViewModel = viewModel(factory = agentFactory)
+                // Row #53: the scan screen reads the page through the vision provider
+                // and hands the finished note to the existing Quick add import.
+                val ocrFactory = viewModelFactory {
+                    initializer {
+                        OcrViewModel(
+                            transport = HttpProviderTransport(),
+                            keyFor = { id -> ProviderKeyStore(applicationContext).key(id) },
+                            provider = {
+                                val settings = agent.state.value.settings.provider
+                                OcrProvider(
+                                    preset = settings.preset,
+                                    baseUrl = settings.baseUrl,
+                                    model = settings.model,
+                                    backend = settings.backend
+                                )
+                            },
+                            transform = { bytes, crop, rotation ->
+                                cropAndRotateJpeg(bytes, crop, rotation)
+                            },
+                            onBuildNote = { text -> tracker.importQuickAdd(text) }
+                        )
+                    }
+                }
+                val ocr: OcrViewModel = viewModel(factory = ocrFactory)
                 val serviceImport: ServiceImportViewModel = viewModel(factory = serviceImportFactory)
                 val data: DataViewModel = viewModel(factory = dataFactory)
                 val mixed: MixedReviewViewModel = viewModel(factory = mixedFactory)
@@ -573,6 +612,13 @@ class MainActivity : ComponentActivity() {
                         composable("agent") {
                             AgentScreen(vm = agent, onBack = { nav.popBackStack() })
                         }
+                        composable("ocr") {
+                            OcrCaptureScreen(
+                                vm = ocr,
+                                onBack = { nav.popBackStack() },
+                                onOpenImport = { nav.navigate("import") { launchSingleTop = true } }
+                            )
+                        }
                         composable("import") {
                             ImportScreen(
                                 imports = imports,
@@ -586,7 +632,8 @@ class MainActivity : ComponentActivity() {
                                 onCancel = tracker::cancelImport,
                                 onScan = tracker::scanBrokenNotes,
                                 onStarterPack = tracker::importStarterPack,
-                                onServiceImport = { nav.navigate("serviceimport") { launchSingleTop = true } }
+                                onServiceImport = { nav.navigate("serviceimport") { launchSingleTop = true } },
+                                onOcr = { nav.navigate("ocr") { launchSingleTop = true } }
                             )
                         }
                         composable("serviceimport") {
