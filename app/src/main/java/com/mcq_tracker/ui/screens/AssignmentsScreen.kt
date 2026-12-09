@@ -75,7 +75,7 @@ fun AssignmentsScreen(vm: AssignmentsViewModel, onBack: () -> Unit) {
     if (settingsOpen) {
         AssignmentSettingsScreen(
             settings = ui.settings,
-            message = ui.message,
+            message = assignmentsMessage(ui.messageCode, ui.message),
             onSave = { vm.saveSettings(it); settingsOpen = false },
             onBack = { settingsOpen = false }
         )
@@ -215,7 +215,12 @@ private fun Gradebook(
         NoteStateLine(ui)
         if (ui.message.isNotEmpty()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(ui.message, modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                Text(
+                    assignmentsMessage(ui.messageCode, ui.message),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
                 TextButton(onClick = vm::clearMessage) { Text(stringResource(R.string.assignments_dismiss)) }
             }
         }
@@ -351,7 +356,10 @@ private fun CourseCard(course: CourseResult, onAdd: () -> Unit) {
                     Text(numberText(category.percent), style = MaterialTheme.typography.bodySmall)
                     if (category.graded < category.assignments) {
                         Text(
-                            "  ${category.assignments - category.graded} ungraded",
+                            "  " + stringResource(
+                                R.string.assignments_ungraded,
+                                category.assignments - category.graded
+                            ),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.outline
                         )
@@ -362,13 +370,30 @@ private fun CourseCard(course: CourseResult, onAdd: () -> Unit) {
             val targetColor = MaterialTheme.colorScheme.onSurfaceVariant
             when {
                 course.current != null && course.neededFinal == null ->
-                    targetText = "Target ${number(course.target)}% · set a final weight below 100% to calculate the final score."
+                    targetText = stringResource(
+                        R.string.assignments_target_no_final,
+                        number(course.target)
+                    )
                 course.neededFinal != null && course.neededFinal <= 0 ->
-                    targetText = "Target ${number(course.target)}% already secured. Current ${numberText(course.current)} with a final worth ${number(course.finalWeight)}%."
+                    targetText = stringResource(
+                        R.string.assignments_target_secured,
+                        number(course.target),
+                        numberText(course.current),
+                        number(course.finalWeight)
+                    )
                 course.neededFinal != null ->
-                    targetText = "Target ${number(course.target)}% · final worth ${number(course.finalWeight)}% · you need ${numberText(course.neededFinal)} on the final."
+                    targetText = stringResource(
+                        R.string.assignments_target_needed,
+                        number(course.target),
+                        number(course.finalWeight),
+                        numberText(course.neededFinal)
+                    )
                 else ->
-                    targetText = "Target ${number(course.target)}% · final worth ${number(course.finalWeight)}% · add a graded assignment to see what you need."
+                    targetText = stringResource(
+                        R.string.assignments_target_pending,
+                        number(course.target),
+                        number(course.finalWeight)
+                    )
             }
             Text(targetText, style = MaterialTheme.typography.labelSmall, color = targetColor)
             TextButton(onClick = onAdd) { Text(stringResource(R.string.assignments_add)) }
@@ -442,7 +467,11 @@ private fun AssignmentEditor(ui: AssignmentsUi, vm: AssignmentsViewModel, onBack
             TextButton(onClick = onBack) { Text(stringResource(R.string.assignments_cancel)) }
         }
         if (ui.message.isNotEmpty()) {
-            Text(ui.message, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
+            Text(
+                assignmentsMessage(ui.messageCode, ui.message),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.error
+            )
         }
         Field("Title", title, { title = it }, "e.g. Unit 4 problem set")
         Field("Course", course, { course = it }, "e.g. BIOL 201")
@@ -683,4 +712,20 @@ private fun AssignmentSettingsScreen(
             modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
         ) { Text(stringResource(R.string.assignments_save)) }
     }
+}
+
+/**
+ * The view model keeps the English sentence on the stored value, so the screen
+ * swaps in the table's sentence for each known code and falls back otherwise.
+ */
+@Composable
+private fun assignmentsMessage(code: String, english: String): String = when (code) {
+    "title" -> stringResource(R.string.assignments_msg_title)
+    "course" -> stringResource(R.string.assignments_msg_course)
+    "save_failed" -> stringResource(R.string.assignments_msg_save_failed)
+    "added" -> stringResource(R.string.assignments_msg_added)
+    "saved" -> stringResource(R.string.assignments_msg_saved)
+    "deleted" -> stringResource(R.string.assignments_msg_deleted)
+    "settings_saved" -> stringResource(R.string.assignments_msg_settings_saved)
+    else -> english
 }

@@ -1,5 +1,6 @@
 package com.mcq_tracker.ui.screens
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.mcq_tracker.R
 
@@ -46,6 +47,12 @@ import kotlin.math.roundToInt
 
 fun pct(value: Double?): String =
     value?.let { "${(it * 100).roundToInt()}%" } ?: "—"
+
+/** A card interval in days, to one decimal at most, so a deck row stays short. */
+private fun intervalText(days: Double): String {
+    val rounded = (days * 10).roundToInt() / 10.0
+    return if (rounded == rounded.toLong().toDouble()) "${rounded.toLong()}d" else "${rounded}d"
+}
 
 private fun median(value: Double?, key: String): String {
     if (value == null || !value.isFinite()) return "—"
@@ -109,6 +116,7 @@ fun StudyStatsScreen(vm: StudyStatsViewModel, onBack: () -> Unit) {
             Heatmap(report, selectedHeat) { selectedHeat = if (selectedHeat == it) "" else it }
             Retention(report)
             Memory(report)
+            CardMaturity(report)
             Distributions(report)
             Weekday(report)
             Decks(report)
@@ -284,7 +292,11 @@ private fun Memory(report: Report) {
         } else {
             Text(pct(report.metrics.memoryNow), style = MaterialTheme.typography.headlineSmall)
             Text(
-                "${report.metrics.memoryCards} FSRS card${if (report.metrics.memoryCards == 1) "" else "s"} with a stability estimate.",
+                pluralStringResource(
+                    R.plurals.stats_memory_cards,
+                    report.metrics.memoryCards,
+                    report.metrics.memoryCards
+                ),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
@@ -293,6 +305,35 @@ private fun Memory(report: Report) {
                 modifier = Modifier.fillMaxWidth().height(8.dp)
             )
         }
+    }
+}
+
+@Composable
+private fun CardMaturity(report: Report) {
+    SectionCard(stringResource(R.string.stats_card_maturity)) {
+        if (report.totals.cards == 0) {
+            Text(
+                stringResource(R.string.stats_no_cards),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.outline
+            )
+            return@SectionCard
+        }
+        TableHeader(
+            listOf(
+                stringResource(R.string.stats_maturity_column),
+                stringResource(R.string.stats_cards_column)
+            )
+        )
+        StudyStats.MATURITY_ORDER.forEach { id ->
+            val count = report.cardMaturity[id] ?: 0
+            TableRow(listOf(StudyStats.MATURITY_LABELS.getValue(id), count.toString()))
+        }
+        Text(
+            stringResource(R.string.stats_card_maturity_note),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.outline
+        )
     }
 }
 
@@ -389,10 +430,28 @@ private fun Decks(report: Report) {
     SectionCard(stringResource(R.string.stats_per_deck)) {
         if (report.decks.isEmpty()) {
             Text(
-                "No cards yet, so there is no deck to compare.",
+                stringResource(R.string.stats_no_decks),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.outline
             )
+            return@SectionCard
+        }
+        report.decks.forEach { deck ->
+            Column(Modifier.fillMaxWidth()) {
+                Text(deck.deck, style = MaterialTheme.typography.titleSmall)
+                val cardsText = pluralStringResource(R.plurals.stats_deck_cards, deck.cards, deck.cards)
+                Text(
+                    stringResource(
+                        R.string.stats_deck_line,
+                        cardsText,
+                        deck.reviews,
+                        deck.due,
+                        deck.averageInterval?.let { intervalText(it) } ?: "—"
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
+            }
         }
     }
 }

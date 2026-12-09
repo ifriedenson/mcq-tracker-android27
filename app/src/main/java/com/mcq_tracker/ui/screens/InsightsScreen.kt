@@ -965,6 +965,13 @@ private fun KnowledgeRecordCard(
             )
             record.weak.forEach { concept ->
                 Text(concept.label, style = MaterialTheme.typography.bodyMedium)
+                if (concept.source == "question") {
+                    Text(
+                        stringResource(R.string.insights_from_question_note),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                }
                 Text(
                     stringResource(R.string.insights_right, concept.correct, concept.attempts) +
                         (if (concept.lastError.isNotBlank()) " · " + tagText(concept.lastError).lowercase() else ""),

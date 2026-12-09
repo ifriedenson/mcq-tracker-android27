@@ -1944,8 +1944,8 @@
     <string name="insights_concept_untried">%1$d questions · not tried yet</string>
     <string name="insights_mastery_note">Mastery is practice accuracy, not a grade. A note with no attempts stays visible but sits at the end. Source notes are not stored in the app, so a row cannot open one.</string>
     <string name="insights_record_title">Knowledge record</string>
-    <string name="insights_record_body">What your stored notes teach, linked to the practice you have done. Built locally from headings, terms and error tags.</string>
-    <string name="insights_record_empty">No stored note bodies to index. Import a service export on the Data screen; the app does not keep vault source notes, so those cannot be read here.</string>
+    <string name="insights_record_body">What your stored notes teach, linked to the practice you have done. Built locally from headings, terms, formulas and error tags.</string>
+    <string name="insights_record_empty">No stored note bodies to index. Import a service export or a question note on the Data screen; the app does not keep vault source notes, so those cannot be read here.</string>
     <string name="insights_notes">Notes</string>
     <string name="insights_concepts_stat">Concepts</string>
     <string name="insights_known">Known</string>
@@ -1956,7 +1956,7 @@
     <string name="insights_miss_line">Misses %1$d · notes %2$d</string>
     <string name="insights_revisit_title">Concepts to revisit</string>
     <string name="insights_right">%1$d/%2$d right</string>
-    <string name="insights_record_note">This index is built from service-export notes stored on this phone, not a vault. A concept\'s due date is projected from its linked questions; rebuilds are deterministic.</string>
+    <string name="insights_record_note">This index is built from service-export notes and the note text kept with imported questions, on this phone, not from a vault. A concept\'s due date is projected from its linked questions; rebuilds are deterministic.</string>
     <string name="insights_error_empty">No missed questions yet. When you miss one, pick why on the result screen and it will be grouped here.</string>
     <string name="insights_error_body">Questions whose latest attempt was a miss, grouped by the reason you gave.</string>
     <string name="insights_export_sheet">Export due review sheet</string>
@@ -2158,7 +2158,7 @@
     <string name="stats_again_rate">Again rate %1$s across %2$d rated reviews.</string>
     <string name="stats_no_recall">No item has recorded a recall day yet.</string>
     <string name="stats_recall_note">Durable recall needs the plugin\'s recall-day log. Android histories do not store it, so this stays empty.</string>
-    <string name="stats_maturity_note">Card maturity is not available on Android, so all three buckets are empty. The plugin fills them from card intervals only.</string>
+    <string name="stats_maturity_note">Question reviews carry no card interval, so this table stays empty. The card maturity split is in the Card maturity panel above.</string>
     <string name="stats_fsrs_note">No FSRS card state yet. Review a card with FSRS to estimate recall.</string>
     <string name="stats_slow_note">Set a target time on a question to flag slow answers; timed reviews are counted even without a target.</string>
     <string name="stats_tile_reviews">reviews</string>
@@ -2527,4 +2527,40 @@
         <item quantity="one">%1 assignment was imported from the note.</item>
         <item quantity="other">%1 assignments were imported from the note.</item>
     </plurals>
+    <plurals name="import_note_cards_added">
+        <item quantity="one">%1$d card added from a note block.</item>
+        <item quantity="other">%1$d cards added from note blocks.</item>
+    </plurals>
+    <plurals name="import_note_card_issue">
+        <item quantity="one">%1$d card block could not be read.</item>
+        <item quantity="other">%1$d card blocks could not be read.</item>
+    </plurals>
+    <string name="stats_card_maturity">Card maturity</string>
+    <string name="stats_maturity_column">Maturity</string>
+    <string name="stats_cards_column">Cards</string>
+    <string name="stats_card_maturity_note">Card maturity comes from each card\'s stored interval: under a day is learning, under 21 days is young, and 21 days or more is mature.</string>
+    <string name="stats_no_cards">No cards yet. Add a card in Flashcards to fill this panel.</string>
+    <string name="stats_no_decks">No cards yet, so there is no deck to compare.</string>
+    <string name="stats_deck_line">%1$s · %2$d reviews · %3$d due · average %4$s</string>
+    <plurals name="stats_memory_cards">
+        <item quantity="one">%1$d FSRS card with a stability estimate.</item>
+        <item quantity="other">%1$d FSRS cards with a stability estimate.</item>
+    </plurals>
+    <plurals name="stats_deck_cards">
+        <item quantity="one">%1$d card</item>
+        <item quantity="other">%1$d cards</item>
+    </plurals>
+    <string name="insights_from_question_note">from the question note</string>
+    <string name="assignments_target_no_final">Target %1$s%% · set a final weight below 100%% to calculate the final score.</string>
+    <string name="assignments_target_secured">Target %1$s%% already secured. Current %2$s with a final worth %3$s%%.</string>
+    <string name="assignments_target_needed">Target %1$s%% · final worth %2$s%% · you need %3$s on the final.</string>
+    <string name="assignments_target_pending">Target %1$s%% · final worth %2$s%% · add a graded assignment to see what you need.</string>
+    <string name="assignments_ungraded">%1$d ungraded</string>
+    <string name="assignments_msg_title">Give the assignment a title.</string>
+    <string name="assignments_msg_course">Add a course so the grade can be calculated.</string>
+    <string name="assignments_msg_save_failed">Could not save the assignment. Check the title and course.</string>
+    <string name="assignments_msg_added">Assignment added.</string>
+    <string name="assignments_msg_saved">Assignment saved.</string>
+    <string name="assignments_msg_deleted">Assignment deleted.</string>
+    <string name="assignments_msg_settings_saved">Assignment settings saved.</string>
 </resources>

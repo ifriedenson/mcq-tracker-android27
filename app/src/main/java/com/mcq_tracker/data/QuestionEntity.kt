@@ -75,6 +75,7 @@ data class QuestionEntity(
     val firstAttempted: String? = null,
     val path: String = "", // the note's path at import time, for export
     val sourceUri: String = "", // the picked document URI kept at import, for write-back
+    val noteBody: String = "", // the imported note text, indexed by the knowledge record
     val sourcePath: String = "", // source_note/source_pdf/... grouped by the Concepts tab
     val sourceNote: String = "", // the note's source_note, an adaptive mastery facet
     val sourceLabel: String = "", // provenance label used by the results CSV

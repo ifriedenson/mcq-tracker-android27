@@ -445,6 +445,10 @@ class TrackerViewModel(
             try {
                 val gate = withContext(Dispatchers.IO) {
                     ImportPreflight.writeIfCleanSuspending(pending, label) { repo.importNotes(it) }
+                        .also { done ->
+                            // Cards found in a note's fenced blocks go to the card store.
+                            done.result?.cards?.forEach { card -> flashcardsStore.saveCard(card) }
+                        }
                 }
                 importState.value = if (gate.result == null) {
                     ImportUi(report = gate.report, error = gate.report.message.ifBlank { null })

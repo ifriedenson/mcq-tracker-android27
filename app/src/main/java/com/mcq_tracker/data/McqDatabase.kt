@@ -32,7 +32,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         FrqPromptEntity::class,
         FrqAttemptEntity::class
     ],
-    version = 27,
+    version = 28,
     exportSchema = false
 )
 abstract class McqDatabase : RoomDatabase() {
@@ -57,6 +57,13 @@ abstract class McqDatabase : RoomDatabase() {
     abstract fun frqDao(): FrqDao
 
     companion object {
+        /** Keeps the imported note text so the knowledge record can index the note behind a question. */
+        val MIGRATION_27_28 = object : Migration(27, 28) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `questions` ADD COLUMN `noteBody` TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         /** Keeps the picked document URI per question so the source note can be updated in place. */
         val MIGRATION_26_27 = object : Migration(26, 27) {
             override fun migrate(db: SupportSQLiteDatabase) {

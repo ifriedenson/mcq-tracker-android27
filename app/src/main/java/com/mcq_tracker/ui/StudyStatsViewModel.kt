@@ -2,6 +2,7 @@ package com.mcq_tracker.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.mcq_tracker.data.FlashcardsStore
 import com.mcq_tracker.data.McqRepository
 import com.mcq_tracker.domain.StudyStats
 import java.time.LocalDate
@@ -17,22 +18,28 @@ data class StudyStatsUi(
     val report: StudyStats.Report = StudyStats.build(emptyList(), emptyList(), LocalDate.now().toString())
 )
 
-class StudyStatsViewModel(private val repository: McqRepository) : ViewModel() {
+class StudyStatsViewModel(
+    private val repository: McqRepository,
+    private val flashcards: FlashcardsStore
+) : ViewModel() {
     private val _state = MutableStateFlow(StudyStatsUi())
     val state: StateFlow<StudyStatsUi> = _state.asStateFlow()
 
     init {
         viewModelScope.launch {
-            combine(repository.observeQuestions(), repository.observeNoteReviews()) { questions, notes ->
-                questions to notes
-            }.collect { (questions, notes) ->
-                val today = LocalDate.now().toString()
-                _state.value = StudyStatsUi(
-                    loading = false,
-                    today = today,
-                    report = StudyStats.build(questions, notes, today)
-                )
-            }
+            combine(
+                repository.observeQuestions(),
+                repository.observeNoteReviews(),
+                flashcards.observeCards()
+            ) { questions, notes, cards -> Triple(questions, notes, cards) }
+                .collect { (questions, notes, cards) ->
+                    val today = LocalDate.now().toString()
+                    _state.value = StudyStatsUi(
+                        loading = false,
+                        today = today,
+                        report = StudyStats.build(questions, notes, today, cards = cards)
+                    )
+                }
         }
     }
 }

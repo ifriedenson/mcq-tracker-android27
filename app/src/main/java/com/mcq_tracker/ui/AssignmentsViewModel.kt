@@ -30,6 +30,8 @@ data class AssignmentsUi(
     val editingId: String? = null,
     val editorCourse: String = "",
     val message: String = "",
+    /** Stable code for [message]; the English sentence stays in it for tests and exports. */
+    val messageCode: String = "",
     /** Assignment id to the note it came from; a row without an entry is local only. */
     val notes: Map<String, String> = emptyMap(),
     /** How many tasks the last note import added; -1 until an import runs. */
@@ -157,11 +159,11 @@ class AssignmentsViewModel(
         estimate: String
     ) {
         if (title.trim().isEmpty()) {
-            _state.value = _state.value.copy(message = "Give the assignment a title.")
+            _state.value = _state.value.copy(message = "Give the assignment a title.", messageCode = "title")
             return
         }
         if (course.trim().isEmpty()) {
-            _state.value = _state.value.copy(message = "Add a course so the grade can be calculated.")
+            _state.value = _state.value.copy(message = "Add a course so the grade can be calculated.", messageCode = "course")
             return
         }
         val current = _state.value
@@ -179,7 +181,10 @@ class AssignmentsViewModel(
             )
         }
         if (next == null) {
-            _state.value = current.copy(message = "Could not save the assignment. Check the title and course.")
+            _state.value = current.copy(
+                message = "Could not save the assignment. Check the title and course.",
+                messageCode = "save_failed"
+            )
             return
         }
         viewModelScope.launch {
@@ -188,7 +193,8 @@ class AssignmentsViewModel(
                 _state.value = _state.value.copy(
                     editingId = null,
                     editorCourse = "",
-                    message = if (existing == null) "Assignment added." else "Assignment saved."
+                    message = if (existing == null) "Assignment added." else "Assignment saved.",
+                    messageCode = if (existing == null) "added" else "saved"
                 )
             }
         }
@@ -201,7 +207,8 @@ class AssignmentsViewModel(
                 _state.value = _state.value.copy(
                     editingId = null,
                     editorCourse = "",
-                    message = "Assignment deleted."
+                    message = "Assignment deleted.",
+                    messageCode = "deleted"
                 )
             }
         }
@@ -247,7 +254,7 @@ class AssignmentsViewModel(
         viewModelScope.launch {
             saveLock.withLock {
                 store.saveSettings(settings)
-                _state.value = _state.value.copy(message = "Assignment settings saved.")
+                _state.value = _state.value.copy(message = "Assignment settings saved.", messageCode = "settings_saved")
             }
         }
     }

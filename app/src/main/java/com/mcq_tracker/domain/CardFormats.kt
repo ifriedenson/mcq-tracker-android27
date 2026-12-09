@@ -295,6 +295,80 @@ object CardFormats {
         return Parsed(listOfNotNull(card), 0, if (card == null) listOf("A plain card needs both a front and a back.") else emptyList(), source, "plain")
     }
 
+    /* ---- Fenced card blocks inside a note (plain-cards.js, sfc-cards.js) ---- */
+
+    /** The three fence names the plugin's note surface looks for. */
+    val NOTE_BLOCK_TAGS = listOf("flashcard", "flashcards", "simple-flashcards", "sfc-cards")
+
+    /** One fenced block found in a note; [body] is the text between the fences. */
+    data class NoteBlock(val tag: String, val line: Int, val body: String)
+
+    /** A block that produced no card, or a card the parser dropped, as a stable code. */
+    data class NoteBlockIssue(val code: String, val block: Int, val tag: String, val message: String)
+
+    data class NoteCards(val cards: List<Flashcards.Card>, val issues: List<NoteBlockIssue>, val blocks: Int)
+
+    /** Every `flashcard`, `simple-flashcards` and `sfc-cards` block, in note order. */
+    fun noteBlocks(note: String): List<NoteBlock> {
+        val lines = note.replace("\r\n", "\n").split("\n")
+        val out = ArrayList<NoteBlock>()
+        val open = Regex("^\\s*```\\s*([A-Za-z0-9_-]+)\\s*$")
+        val close = Regex("^\\s*```\\s*$")
+        var index = 0
+        while (index < lines.size) {
+            val match = open.find(lines[index])
+            if (match == null) {
+                index++
+                continue
+            }
+            val tag = match.groupValues[1].lowercase()
+            val start = index
+            if (tag !in NOTE_BLOCK_TAGS) {
+                index++
+                continue
+            }
+            index++
+            val body = ArrayList<String>()
+            while (index < lines.size && !close.matches(lines[index])) {
+                body += lines[index]
+                index++
+            }
+            index++
+            out += NoteBlock(tag, start + 1, body.joinToString("\n"))
+        }
+        return out
+    }
+
+    /**
+     * Cards from the fenced blocks of one note. A broken block is reported once with
+     * a stable code and never stops the blocks after it.
+     */
+    fun noteCards(note: String, source: String, deck: String, today: String = LocalDate.now().toString()): NoteCards {
+        val blocks = noteBlocks(note)
+        val cards = ArrayList<Flashcards.Card>()
+        val issues = ArrayList<NoteBlockIssue>()
+        for ((index, block) in blocks.withIndex()) {
+            val parsed = if (block.tag == "sfc-cards") {
+                parseSfc(block.body, source, deck, today)
+            } else {
+                parsePlain(block.body, source, deck, today)
+            }
+            parsed.errors.forEach { message ->
+                issues += NoteBlockIssue(
+                    code = codeFor(message).ifBlank { "block" },
+                    block = index + 1,
+                    tag = block.tag,
+                    message = message
+                )
+            }
+            if (parsed.cards.isEmpty() && parsed.errors.isEmpty()) {
+                issues += NoteBlockIssue("block", index + 1, block.tag, "The block has no card.")
+            }
+            cards += parsed.cards
+        }
+        return NoteCards(cards, issues, blocks.size)
+    }
+
     /* ---- SFC fenced cards ---- */
 
     fun parseSfcBlock(source: String): List<Pair<String, String>> {

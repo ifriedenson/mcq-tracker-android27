@@ -1944,8 +1944,8 @@
     <string name="insights_concept_untried">%1$d preguntas · sin probar</string>
     <string name="insights_mastery_note">El dominio es el porcentaje de aciertos de práctica, no una calificación. Una nota sin intentos sigue visible pero queda al final. Las notas de origen no se guardan en la app, así que una fila no puede abrir ninguna.</string>
     <string name="insights_record_title">Registro de conocimiento</string>
-    <string name="insights_record_body">Lo que enseñan tus notas guardadas, vinculado a la práctica que has hecho. Se construye en local con títulos, términos y etiquetas de error.</string>
-    <string name="insights_record_empty">No hay cuerpos de notas guardados que indexar. Importa una exportación de servicio en la pantalla Datos; la app no guarda las notas de origen de la bóveda, así que aquí no se pueden leer.</string>
+    <string name="insights_record_body">Lo que enseñan tus notas guardadas, vinculado a la práctica que has hecho. Se construye en local con títulos, términos, fórmulas y etiquetas de error.</string>
+    <string name="insights_record_empty">No hay cuerpos de notas guardados que indexar. Importa una exportación de servicio o una nota de pregunta en la pantalla Datos; la app no guarda las notas de origen de la bóveda, así que aquí no se pueden leer.</string>
     <string name="insights_notes">Notas</string>
     <string name="insights_concepts_stat">Conceptos</string>
     <string name="insights_known">Sabidos</string>
@@ -1956,7 +1956,7 @@
     <string name="insights_miss_line">Fallos %1$d · notas %2$d</string>
     <string name="insights_revisit_title">Conceptos a repasar</string>
     <string name="insights_right">%1$d/%2$d correctas</string>
-    <string name="insights_record_note">Este índice se construye con las notas de la exportación guardadas en este teléfono, no con una bóveda. La fecha de repaso de un concepto se proyecta desde sus preguntas vinculadas; las reconstrucciones son deterministas.</string>
+    <string name="insights_record_note">Este índice se construye con las notas de la exportación de servicio y el texto guardado con las preguntas importadas, en este teléfono, no con una bóveda. La fecha de repaso de un concepto se proyecta desde sus preguntas vinculadas; las reconstrucciones son deterministas.</string>
     <string name="insights_error_empty">Aún no hay preguntas falladas. Cuando falles una, elige el motivo en la pantalla de resultado y se agrupará aquí.</string>
     <string name="insights_error_body">Preguntas cuyo último intento fue un fallo, agrupadas por el motivo que indicaste.</string>
     <string name="insights_export_sheet">Exportar hoja de repaso pendiente</string>
@@ -2158,7 +2158,7 @@
     <string name="stats_again_rate">Tasa de Otra vez %1$s en %2$d repasos valorados.</string>
     <string name="stats_no_recall">Ningún elemento ha registrado aún un día de recuerdo.</string>
     <string name="stats_recall_note">El recuerdo duradero necesita el registro de días de recuerdo del plugin. Los historiales de Android no lo guardan, así que esto queda vacío.</string>
-    <string name="stats_maturity_note">La madurez de tarjetas no está disponible en Android, así que los tres grupos están vacíos. El plugin solo los rellena con los intervalos de tarjetas.</string>
+    <string name="stats_maturity_note">Los repasos de preguntas no guardan un intervalo de tarjeta, así que esta tabla queda vacía. El desglose por madurez está en el panel de madurez de las tarjetas.</string>
     <string name="stats_fsrs_note">Aún no hay estado de tarjeta FSRS. Repasa una tarjeta con FSRS para estimar el recuerdo.</string>
     <string name="stats_slow_note">Pon un tiempo objetivo en una pregunta para marcar respuestas lentas; los repasos cronometrados cuentan aunque no haya objetivo.</string>
     <string name="stats_tile_reviews">repasos</string>
@@ -2527,4 +2527,40 @@
         <item quantity="one">%1 tarea se importó de la nota.</item>
         <item quantity="other">%1 tareas se importaron de la nota.</item>
     </plurals>
+    <plurals name="import_note_cards_added">
+        <item quantity="one">%1$d tarjeta añadida desde un bloque de la nota.</item>
+        <item quantity="other">%1$d tarjetas añadidas desde bloques de la nota.</item>
+    </plurals>
+    <plurals name="import_note_card_issue">
+        <item quantity="one">%1$d bloque de tarjetas no se pudo leer.</item>
+        <item quantity="other">%1$d bloques de tarjetas no se pudieron leer.</item>
+    </plurals>
+    <string name="insights_from_question_note">de la nota de la pregunta</string>
+    <string name="stats_card_maturity">Madurez de las tarjetas</string>
+    <string name="stats_maturity_column">Madurez</string>
+    <string name="stats_cards_column">Tarjetas</string>
+    <string name="stats_card_maturity_note">La madurez viene del intervalo guardado de cada tarjeta: menos de un día es aprendizaje, menos de 21 días es joven y 21 días o más es madura.</string>
+    <string name="stats_no_cards">Aún no hay tarjetas. Añade una en Tarjetas para llenar este panel.</string>
+    <string name="stats_no_decks">Aún no hay tarjetas, así que no hay mazo que comparar.</string>
+    <string name="stats_deck_line">%1$s · %2$d repasos · %3$d pendientes · media %4$s</string>
+    <plurals name="stats_memory_cards">
+        <item quantity="one">%1$d tarjeta FSRS con estimación de estabilidad.</item>
+        <item quantity="other">%1$d tarjetas FSRS con estimación de estabilidad.</item>
+    </plurals>
+    <plurals name="stats_deck_cards">
+        <item quantity="one">%1$d tarjeta</item>
+        <item quantity="other">%1$d tarjetas</item>
+    </plurals>
+    <string name="assignments_target_no_final">Objetivo %1$s%% · baja el peso del examen final de 100%% para calcular la nota final.</string>
+    <string name="assignments_target_secured">Objetivo %1$s%% ya asegurado. Actual %2$s con un final que vale %3$s%%.</string>
+    <string name="assignments_target_needed">Objetivo %1$s%% · final que vale %2$s%% · necesitas %3$s en el examen final.</string>
+    <string name="assignments_target_pending">Objetivo %1$s%% · final que vale %2$s%% · añade una tarea calificada para ver qué necesitas.</string>
+    <string name="assignments_ungraded">%1$d sin calificar</string>
+    <string name="assignments_msg_title">Pon un título a la tarea.</string>
+    <string name="assignments_msg_course">Añade un curso para poder calcular la nota.</string>
+    <string name="assignments_msg_save_failed">No se pudo guardar la tarea. Revisa el título y el curso.</string>
+    <string name="assignments_msg_added">Tarea añadida.</string>
+    <string name="assignments_msg_saved">Tarea guardada.</string>
+    <string name="assignments_msg_deleted">Tarea borrada.</string>
+    <string name="assignments_msg_settings_saved">Ajustes de tareas guardados.</string>
 </resources>

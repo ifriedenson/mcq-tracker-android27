@@ -1,6 +1,7 @@
 package com.mcq_tracker.data
 
 import com.mcq_tracker.domain.DailyQuiz
+import com.mcq_tracker.domain.Flashcards
 import com.mcq_tracker.domain.FocusTimer
 import com.mcq_tracker.domain.MissReasons
 import com.mcq_tracker.domain.Pomodoro
@@ -9,6 +10,7 @@ import com.mcq_tracker.domain.Scheduler
 import com.mcq_tracker.domain.StudyLog
 import com.mcq_tracker.domain.StudyStatus
 import com.mcq_tracker.domain.Welcome
+import com.mcq_tracker.importer.NoteBodies
 import com.mcq_tracker.importer.NoteImporter
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -22,7 +24,11 @@ data class ImportSummary(
     val updated: Int,
     val skipped: Int,
     val issues: List<String>,
-    val duplicates: List<String>
+    val duplicates: List<String>,
+    /** Cards found in a note's fenced blocks; the view-model saves them in the card store. */
+    val cards: List<Flashcards.Card> = emptyList(),
+    /** Card blocks that produced no card, one entry per block. */
+    val cardIssues: Int = 0
 ) {
     val total: Int get() = imported + updated
 }
@@ -216,9 +222,11 @@ class McqRepository(private val dao: QuestionDao) {
 
     suspend fun importNotes(entries: List<NoteImporter.Entry>): ImportSummary {
         val parsed = NoteImporter.import(entries)
+        // The rows carry their note text, so the knowledge record can index it later.
+        val withBodies = NoteBodies.attach(parsed.questions, entries)
         var imported = 0
         var updated = 0
-        val merged = parsed.questions.map { incoming ->
+        val merged = withBodies.map { incoming ->
             val existing = dao.byId(incoming.id)
             if (existing == null) {
                 imported++
@@ -284,7 +292,9 @@ class McqRepository(private val dao: QuestionDao) {
             updated = updated,
             skipped = parsed.skipped.size + parsed.duplicates.size,
             issues = parsed.issues.map { "${it.path}: ${it.reasons.joinToString(", ")}" },
-            duplicates = parsed.duplicates.map { "${it.path}: ${it.reasons.joinToString(", ")}" }
+            duplicates = parsed.duplicates.map { "${it.path}: ${it.reasons.joinToString(", ")}" },
+            cards = parsed.cards,
+            cardIssues = parsed.cardIssues.size
         )
     }
 

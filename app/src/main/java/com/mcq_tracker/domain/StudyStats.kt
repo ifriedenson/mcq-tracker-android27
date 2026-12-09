@@ -171,6 +171,15 @@ object StudyStats {
 
     data class Leech(val kind: String, val path: String, val title: String, val lapses: Int)
 
+    /** One deck row: the plugin's per-deck breakdown, read from the local cards. */
+    data class DeckRow(
+        val deck: String,
+        val cards: Int,
+        val reviews: Int,
+        val due: Int,
+        val averageInterval: Double?
+    )
+
     data class Totals(
         val cards: Int,
         val questions: Int,
@@ -187,7 +196,8 @@ object StudyStats {
         val timing: Timing,
         val weekday: List<Weekday>,
         val days: List<DayBucket>,
-        val decks: List<Any>,
+        val decks: List<DeckRow>,
+        val cardMaturity: Map<String, Int>,
         val buttonMix: RatingMix,
         val buttonMixByMaturity: SplitMix,
         val heatmap: Heatmap,
@@ -215,7 +225,8 @@ object StudyStats {
         questions: List<QuestionEntity>,
         notes: List<NoteReviewEntity>,
         today: String,
-        settings: Settings = normalizeSettings()
+        settings: Settings = normalizeSettings(),
+        cards: List<Flashcards.Card> = emptyList()
     ): Report {
         val day = StudyWorkspace.day(today).ifEmpty { LocalDate.now().toString() }
         val questionRows = questions.flatMap { questionRows(it) }
@@ -226,22 +237,23 @@ object StudyStats {
         return Report(
             rows = rows.take(settings.maxRows),
             retention = retentionByMaturity(),
-            metrics = emptyCardMetrics(),
+            metrics = cardMetrics(cards, day),
             timing = timing,
             weekday = weekdayRhythm(rows),
             days = days,
-            decks = emptyList(),
+            decks = deckRows(cards, day),
+            cardMaturity = cardMaturity(cards),
             buttonMix = buttonMix(notes),
             buttonMixByMaturity = emptySplitMix(),
             heatmap = heatmap(rows, settings.heatmapWeeks, day),
             durability = Durability(emptyList(), 0, 0, 0, null),
             leeches = leechList(notes, settings.leechThreshold),
             totals = Totals(
-                cards = 0,
+                cards = cards.size,
                 questions = questions.size,
                 notes = notes.size,
                 reviews = rows.size,
-                cardReviews = 0,
+                cardReviews = cards.sumOf { it.attempts.coerceAtLeast(0) },
                 studyDays = days.size
             ),
             settings = settings
@@ -481,6 +493,71 @@ object StudyStats {
         }
         return Retention(buckets, MaturityBucket("all", "All reviews", 0, 0, null))
     }
+
+    /**
+     * The five card figures, read from the local card store: interval days, the
+     * SM-2 ease, the FSRS stability and difficulty, and the FSRS recall
+     * estimate over the cards that carry a stability. A card on another
+     * scheduler simply has no value for that figure, so it is not counted.
+     */
+    fun cardMetrics(cards: List<Flashcards.Card>, today: String = LocalDate.now().toString()): CardMetrics {
+        val intervals = distribution(
+            cards.map { it.intervalDays.toDouble() }.filter { it > 0 },
+            listOf(1.0, 7.0, 21.0, 60.0, 180.0),
+            listOf("<1d", "1–7d", "7–21d", "21–60d", "60–180d", "180d+")
+        )
+        val ease = distribution(
+            cards.mapNotNull { CardScheduler.decodeSm2(it.sm2)?.ease },
+            listOf(1.5, 2.0, 2.5, 3.0),
+            listOf("<1.5", "1.5–2", "2–2.5", "2.5–3", "3+")
+        )
+        val fsrs = cards.mapNotNull { CardScheduler.decodeFsrs(it.fsrs) }
+        val stability = distribution(
+            fsrs.map { it.stability }.filter { it > 0 },
+            listOf(1.0, 7.0, 30.0, 90.0, 365.0),
+            listOf("<1d", "1–7d", "7–30d", "30–90d", "90–365d", "365d+")
+        )
+        val difficulty = distribution(
+            fsrs.map { it.difficulty },
+            listOf(3.0, 5.0, 7.0, 9.0),
+            listOf("<3", "3–5", "5–7", "7–9", "9–10")
+        )
+        val at = recallMoment(today)
+        val memory = cards.mapNotNull { CardScheduler.memoryNow(it.fsrs, at) }
+        return CardMetrics(
+            intervals = intervals,
+            ease = ease,
+            stability = stability,
+            difficulty = difficulty,
+            memoryNow = if (memory.isEmpty()) null else memory.average(),
+            memoryCards = memory.size,
+            intervalCards = intervals.total
+        )
+    }
+
+    /** The maturity split, from each card's stored interval in days. */
+    fun cardMaturity(cards: List<Flashcards.Card>): Map<String, Int> =
+        MATURITY_ORDER.associateWith { maturity ->
+            cards.count { maturityOf(it.intervalDays.toDouble()) == maturity }
+        }
+
+    /** Per-deck rows over the local cards, biggest deck first. */
+    fun deckRows(cards: List<Flashcards.Card>, today: String): List<DeckRow> =
+        cards.groupBy { it.deck.trim().ifEmpty { "Unsorted" } }
+            .map { (deck, list) ->
+                val intervals = list.map { it.intervalDays }.filter { it > 0 }
+                DeckRow(
+                    deck = deck,
+                    cards = list.size,
+                    reviews = list.sumOf { it.attempts.coerceAtLeast(0) },
+                    due = list.count { it.studyable && it.nextReview.take(10).isNotEmpty() && it.nextReview.take(10) <= today },
+                    averageInterval = if (intervals.isEmpty()) null else intervals.average()
+                )
+            }
+            .sortedWith(compareByDescending<DeckRow> { it.cards }.thenBy { it.deck.lowercase() })
+
+    private fun recallMoment(today: String): java.time.LocalDateTime =
+        runCatching { LocalDate.parse(today).atTime(12, 0) }.getOrDefault(java.time.LocalDateTime.now())
 
     fun emptyCardMetrics(): CardMetrics = CardMetrics(
         intervals = distribution(emptyList(), listOf(1.0, 7.0, 21.0, 60.0, 180.0), listOf("<1d", "1–7d", "7–21d", "21–60d", "60–180d", "180d+")),

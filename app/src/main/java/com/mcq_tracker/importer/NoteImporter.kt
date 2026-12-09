@@ -2,6 +2,8 @@ package com.mcq_tracker.importer
 
 import com.mcq_tracker.data.NoteReviewEntity
 import com.mcq_tracker.data.QuestionEntity
+import com.mcq_tracker.domain.CardFormats
+import com.mcq_tracker.domain.Flashcards
 import com.mcq_tracker.parser.ObsidianParser
 import com.mcq_tracker.parser.ParsedNote
 
@@ -24,12 +26,17 @@ object NoteImporter {
 
     data class Issue(val path: String, val reasons: List<String>)
 
+    /** A card block that produced no card, with the note it came from and a stable code. */
+    data class CardIssue(val path: String, val block: Int, val tag: String, val code: String)
+
     data class Result(
         val questions: List<QuestionEntity>,
         val notes: List<NoteReviewEntity>,
         val issues: List<Issue>,
         val duplicates: List<Issue>,
-        val skipped: List<String>
+        val skipped: List<String>,
+        val cards: List<Flashcards.Card> = emptyList(),
+        val cardIssues: List<CardIssue> = emptyList()
     ) {
         val imported: Int get() = questions.size
     }
@@ -72,6 +79,8 @@ object NoteImporter {
         val duplicates = ArrayList<Issue>()
         val skipped = ArrayList<String>()
         val notes = ArrayList<NoteReviewEntity>()
+        val cards = ArrayList<Flashcards.Card>()
+        val cardIssues = ArrayList<CardIssue>()
         val seen = HashSet<String>()
         val byId = HashMap<String, Int>()
 
@@ -80,6 +89,13 @@ object NoteImporter {
             if (id.isBlank()) {
                 skipped.add(entry.path)
                 continue
+            }
+            // A card note is not a question note, so the fences are read first and
+            // every block stands on its own: one bad block never hides the next one.
+            val fenced = CardFormats.noteCards(entry.text, entry.path, id)
+            cards += fenced.cards
+            fenced.issues.forEach { issue ->
+                cardIssues += CardIssue(entry.path, issue.block, issue.tag, issue.code)
             }
             NoteReviewParser.parse(entry.path, entry.text)?.let { notes.add(it) }
             val note = ObsidianParser.parseNote(entry.text)
@@ -116,7 +132,9 @@ object NoteImporter {
             notes = notes,
             issues = issues,
             duplicates = duplicates,
-            skipped = skipped
+            skipped = skipped,
+            cards = cards,
+            cardIssues = cardIssues
         )
     }
 }

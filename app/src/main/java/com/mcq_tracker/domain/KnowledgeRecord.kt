@@ -56,7 +56,9 @@ object KnowledgeRecord {
         val correct: Int,
         val incorrect: Int,
         val due: Boolean,
-        val lastError: String
+        val lastError: String,
+        /** "note" for a service export, "question" for the note kept with a question. */
+        val source: String = "note"
     )
 
     data class NoteRow(
@@ -103,6 +105,7 @@ object KnowledgeRecord {
         val misconceptionTags = HashMap<String, Int>()
         val misconceptionNotes = HashMap<String, MutableSet<String>>()
         val misconceptionConcepts = HashMap<String, MutableSet<String>>()
+        val seenLabels = HashSet<String>()
         var totalConcepts = 0
         var known = 0
         var due = 0
@@ -111,8 +114,9 @@ object KnowledgeRecord {
             if (extracted.isEmpty()) continue
             totalConcepts += extracted.size
             val linked = questions.filter { question -> linked(question, note) }
-            val concepts = extracted.map { item -> evidence(item, note, linked, today) }
+            val concepts = extracted.map { item -> evidence(item, note.path, linked, today) }
             concepts.forEach { concept ->
+                seenLabels += concept.label.lowercase()
                 all += concept
                 if (concept.attempts >= 2 && concept.correct.toDouble() / max(1, concept.attempts) >= KNOWN_ACCURACY) known++
                 if (concept.due) due++
@@ -138,6 +142,21 @@ object KnowledgeRecord {
                 else -> "untried"
             }
             noteRows += NoteRow(note.path, note.title.ifBlank { noteLabel(note.path) }, concepts.size, rowKnown, rowTested, rowDue, coverage, band)
+        }
+        // The note text kept with an imported question, so the record also reaches
+        // notes that were never imported as a service export. A label that a note
+        // already produced is not added a second time.
+        for (question in questions) {
+            if (question.noteBody.isBlank()) continue
+            val bodyPath = question.path.ifBlank { question.sourcePath }.ifBlank { question.id }
+            for (item in extract(question.noteBody, question.officialId.ifBlank { question.id }, bodyPath)) {
+                if (!seenLabels.add(item.label.lowercase())) continue
+                totalConcepts += 1
+                val concept = evidence(item, bodyPath, listOf(question), today, "question")
+                all += concept
+                if (concept.attempts >= 2 && concept.correct.toDouble() / max(1, concept.attempts) >= KNOWN_ACCURACY) known++
+                if (concept.due) due++
+            }
         }
         val misconceptions = misconceptionTags.map { (tag, count) ->
             val conceptLabels = misconceptionConcepts[tag].orEmpty().toList().take(3)
@@ -199,12 +218,24 @@ object KnowledgeRecord {
             Regex("^\\s*([^:\\n]{3,100}?)::([^:\\n]{2,100})\\s*$").find(line)?.let {
                 if (goodTerm(it.groupValues[1])) add(it.groupValues[1], "card")
             }
+            // A display formula on its own line, or one inline formula per line.
+            Regex("^\\s*\\$\\$?([^$\\n]{2,120})\\$\\$?\\s*$").find(line)?.let {
+                // Subscript braces are LaTeX, not part of the name the reader sees.
+                val formula = it.groupValues[1].trim().replace(Regex("[{}]"), "")
+                if (formula.any { char -> char.isLetter() }) add(formula, "formula")
+            }
         }
         if (out.isEmpty() && wordCount(cleanContext(body)) >= 25) add(title.ifBlank { noteLabel(path) }, "note")
         return out.take(CONCEPT_LIMIT)
     }
 
-    private fun evidence(item: Extracted, note: ImportedNoteStore.Note, questions: List<QuestionEntity>, today: String): Concept {
+    private fun evidence(
+        item: Extracted,
+        notePath: String,
+        questions: List<QuestionEntity>,
+        today: String,
+        source: String = "note"
+    ): Concept {
         var attempts = 0
         var correct = 0
         var due = false
@@ -219,12 +250,13 @@ object KnowledgeRecord {
         return Concept(
             label = item.label,
             kind = item.kind,
-            note = note.path,
+            note = notePath,
             attempts = attempts,
             correct = correct,
             incorrect = max(0, attempts - correct),
             due = due,
-            lastError = lastError
+            lastError = lastError,
+            source = source
         )
     }
 

@@ -162,7 +162,7 @@ class MainActivity : ComponentActivity() {
                     initializer { StudyToolsViewModel(studyWorkspaceStore) }
                 }
                 val studyStatsFactory = viewModelFactory {
-                    initializer { StudyStatsViewModel(repo) }
+                    initializer { StudyStatsViewModel(repo, flashcardsStore) }
                 }
                 val assignmentsFactory = viewModelFactory {
                     initializer {

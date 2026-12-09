@@ -294,6 +294,27 @@ fun ImportScreen(
                     ),
                     style = MaterialTheme.typography.bodyLarge
                 )
+                if (summary.cards.isNotEmpty()) {
+                    Text(
+                        pluralStringResource(
+                            R.plurals.import_note_cards_added,
+                            summary.cards.size,
+                            summary.cards.size
+                        ),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+                if (summary.cardIssues > 0) {
+                    Text(
+                        pluralStringResource(
+                            R.plurals.import_note_card_issue,
+                            summary.cardIssues,
+                            summary.cardIssues
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
                 if (summary.total == 0) {
                     Text(
                         stringResource(R.string.import_none_found),
