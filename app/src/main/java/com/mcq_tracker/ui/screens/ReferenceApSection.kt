@@ -1,5 +1,8 @@
 package com.mcq_tracker.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.mcq_tracker.R
+
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -63,10 +66,9 @@ internal fun ApScoreSection() {
         scores = scores + (sectionId to sectionScores)
     }
 
-    SectionCard("AP score") {
+    SectionCard(stringResource(R.string.reference_section_ap)) {
         Text(
-            "An unofficial practice estimate, not a College Board score. Section weights and point values come from the official 2027 exam pages; " +
-                "cut scores are editable practice defaults because curves vary by year and form.",
+            stringResource(R.string.reference_ap_body),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.outline,
         )
@@ -94,14 +96,14 @@ internal fun ApScoreSection() {
             TextButton(onClick = {
                 runCatching {
                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(profile.source)))
-                    status = "Opened the official exam page in your browser."
+                    status = context.getString(R.string.reference_ap_opened)
                 }.onFailure {
-                    status = it.message ?: "No browser could open that link."
+                    status = it.message ?: context.getString(R.string.reference_ap_no_browser)
                 }
-            }) { Text("Official exam page") }
+            }) { Text(stringResource(R.string.reference_ap_official_page)) }
         }
         Text(
-            "2027 exam · ${profile.sections.size} section${if (profile.sections.size == 1) "" else "s"}",
+            stringResource(R.string.reference_ap_exam_line, profile.sections.size),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline,
         )
@@ -114,7 +116,7 @@ internal fun ApScoreSection() {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(section.label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                         Text(
-                            "${round(section.weight * 100).toInt()}% of exam",
+                            stringResource(R.string.reference_ap_of_exam, round(section.weight * 100).toInt()),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary,
                         )
@@ -126,7 +128,12 @@ internal fun ApScoreSection() {
                             horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8),
                         ) {
                             Text(
-                                if (section.parts.isEmpty()) "Correct (out of ${ReferenceApScore.format(section.max)})" else part.label,
+                                if (section.parts.isEmpty()) {
+                                    stringResource(
+                                        R.string.reference_ap_correct,
+                                        ReferenceApScore.format(section.max)
+                                    )
+                                } else part.label,
                                 style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.weight(1f),
                             )
@@ -148,9 +155,9 @@ internal fun ApScoreSection() {
             }
         }
 
-        SectionCard("Practice cut scores") {
+        SectionCard(stringResource(R.string.reference_ap_cutoffs_title)) {
             Text(
-                "Percent of the weighted exam needed for each score. Replace these with a released scoring worksheet if you have one.",
+                stringResource(R.string.reference_ap_cutoffs_body),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.outline,
             )
@@ -175,7 +182,10 @@ internal fun ApScoreSection() {
                 Modifier.horizontalScroll(rememberScrollState()),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("What do I need for a", style = MaterialTheme.typography.labelMedium)
+                Text(
+                    stringResource(R.string.reference_ap_need_for),
+                    style = MaterialTheme.typography.labelMedium
+                )
                 listOf(5, 4, 3, 2).forEach { score ->
                     FilterChip(
                         selected = target == score,
@@ -183,7 +193,7 @@ internal fun ApScoreSection() {
                         label = { Text(score.toString()) },
                     )
                 }
-                TextButton(onClick = { cutoffText = defaultCutoffText() }) { Text("Reset cut scores") }
+                TextButton(onClick = { cutoffText = defaultCutoffText() }) { Text(stringResource(R.string.reference_ap_reset_cutoffs)) }
             }
         }
 
@@ -194,24 +204,30 @@ internal fun ApScoreSection() {
                 verticalArrangement = Arrangement.spacedBy(McqSpacing.s8),
             ) {
                 if (!card.complete) {
-                    Text("Incomplete estimate", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Enter every section to get a score. You can still see the section breakdown below.",
+                        stringResource(R.string.reference_ap_incomplete),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Text(
+                        stringResource(R.string.reference_ap_incomplete_body),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.outline,
                     )
                 } else {
                     Text(
-                        "Estimated AP score: ${card.estimated}",
+                        stringResource(R.string.reference_ap_estimated, card.estimated ?: 0),
                         style = MaterialTheme.typography.titleLarge,
                     )
                     Text(
-                        "${ReferenceApScore.format(card.composite)}% weighted",
+                        stringResource(
+                            R.string.reference_ap_weighted,
+                            ReferenceApScore.format(card.composite)
+                        ),
                         style = MaterialTheme.typography.headlineSmall,
                     )
                     val band = card.range?.let { if (it.first == it.second) it.first.toString() else "${it.first}–${it.second}" }
                     Text(
-                        "Likely band at ±4 composite points: $band. This is a study estimate, not an official score.",
+                        stringResource(R.string.reference_ap_band, band.orEmpty()),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.outline,
                     )
@@ -221,10 +237,17 @@ internal fun ApScoreSection() {
                         Text(section.label, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                         Text(
                             if (section.complete) {
-                                "${ReferenceApScore.format(section.earned)} / ${ReferenceApScore.format(section.max)} · " +
-                                    "${round(section.percent ?: 0.0).toInt()}%"
+                                stringResource(
+                                    R.string.reference_ap_section_score,
+                                    ReferenceApScore.format(section.earned),
+                                    ReferenceApScore.format(section.max),
+                                    round(section.percent ?: 0.0).toInt()
+                                )
                             } else {
-                                "Not entered · max ${ReferenceApScore.format(section.max)}"
+                                stringResource(
+                                    R.string.reference_ap_not_entered,
+                                    ReferenceApScore.format(section.max)
+                                )
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.outline,
@@ -241,16 +264,31 @@ internal fun ApScoreSection() {
                     verticalArrangement = Arrangement.spacedBy(McqSpacing.s8),
                 ) {
                     Text(
-                        "To reach a ${plan.target} (cutoff ${ReferenceApScore.format(plan.cutoff)}%)",
+                        stringResource(
+                            R.string.reference_ap_target_title,
+                            plan.target ?: 0,
+                            ReferenceApScore.format(plan.cutoff)
+                        ),
                         style = MaterialTheme.typography.titleMedium,
                     )
                     plan.requirements.forEach { item ->
                         val text = when {
                             item.possible == null -> "${item.label}: ${item.reason}"
-                            item.alreadyEnough == true -> "${item.label}: already enough at the scores entered."
-                            item.possible == false -> "${item.label}: not possible with the other scores entered."
-                            else -> "${item.label}: ${ReferenceApScore.format(item.neededPercent)}% · " +
-                                "${ReferenceApScore.format(item.neededPoints)} / ${ReferenceApScore.format(item.max)} points."
+                            item.alreadyEnough == true -> stringResource(
+                                R.string.reference_ap_req_possible,
+                                item.label
+                            )
+                            item.possible == false -> stringResource(
+                                R.string.reference_ap_req_impossible,
+                                item.label
+                            )
+                            else -> stringResource(
+                                R.string.reference_ap_req_points,
+                                item.label,
+                                ReferenceApScore.format(item.neededPercent),
+                                ReferenceApScore.format(item.neededPoints),
+                                ReferenceApScore.format(item.max)
+                            )
                         }
                         Text(text, style = MaterialTheme.typography.bodySmall)
                     }
@@ -259,8 +297,7 @@ internal fun ApScoreSection() {
         }
 
         Text(
-            "Saved practice exams are not available: the plugin saves each result as a Markdown note in the Obsidian vault, and this app has no vault. " +
-                "The calculator itself stores nothing.",
+            stringResource(R.string.reference_ap_saved_boundary),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline,
         )
@@ -277,10 +314,9 @@ internal fun ApResourcesSection() {
     var status by remember { mutableStateOf("") }
     val pack = ReferenceApResources.resourcesForCourse(courseId)
 
-    SectionCard("AP resources") {
+    SectionCard(stringResource(R.string.reference_section_ap_resources)) {
         Text(
-            "Official study links for the eight supported AP courses. This is a link index, not a copy of AP material: " +
-                "prompts, rubrics, videos and question banks stay on College Board's sites.",
+            stringResource(R.string.reference_apr_body),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.outline,
         )
@@ -306,10 +342,10 @@ internal fun ApResourcesSection() {
             }
             TextButton(onClick = {
                 status = openExternal(context, pack.resources.first().url)
-            }) { Text("Open course page") }
+            }) { Text(stringResource(R.string.reference_apr_open_course)) }
         }
         Text(
-            "Checked ${pack.checkedOn}. Links can move; report a stale link rather than copying the page into your vault.",
+            stringResource(R.string.reference_apr_checked, pack.checkedOn),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline,
         )
@@ -344,8 +380,7 @@ internal fun ApResourcesSection() {
             }
         }
         Text(
-            "Save as note and saved-resource tracking are not available: both write Markdown notes to the Obsidian vault, which this app does not have. " +
-                "Opening a link leaves the app in your browser; AP Classroom and AP Videos require your own College Board sign-in and are never fetched or stored here.",
+            stringResource(R.string.reference_apr_boundary),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline,
         )
@@ -357,9 +392,9 @@ internal fun ApResourcesSection() {
 
 private fun openExternal(context: android.content.Context, url: String): String = try {
     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-    "Opened in your browser."
+    context.getString(R.string.reference_apr_opened)
 } catch (_: ActivityNotFoundException) {
-    "No browser could open that link."
+    context.getString(R.string.reference_ap_no_browser)
 } catch (_: SecurityException) {
-    "No app is allowed to open that link."
+    context.getString(R.string.reference_apr_no_app)
 }
