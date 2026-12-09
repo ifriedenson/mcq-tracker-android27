@@ -1,5 +1,8 @@
 package com.mcq_tracker.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.mcq_tracker.R
+
 import android.graphics.Bitmap
 import android.graphics.Paint
 import android.media.AudioAttributes
@@ -131,7 +134,7 @@ internal fun ThreeDSection() {
     LaunchedEffect(renderVersion) {
         if (!loaded) return@LaunchedEffect
         rendering = true
-        status = "Rendering…"
+        status = context.getString(R.string.reference_3d_rendering)
         val result = withContext(Dispatchers.Default) {
             runCatching { buildThreeD(mode, surface, bounds, camera, pointsText, curves, lod) }
         }
@@ -141,7 +144,7 @@ internal fun ThreeDSection() {
             rendering = false
         }.onFailure {
             built = null
-            status = it.message ?: "That 3D surface could not be drawn."
+            status = it.message ?: context.getString(R.string.reference_3d_draw_failed)
             rendering = false
         }
     }
@@ -156,16 +159,17 @@ internal fun ThreeDSection() {
         val job = pendingExport
         pendingExport = null
         if (uri == null || job == null) {
-            status = "Export cancelled."
+            status = context.getString(R.string.reference_3d_export_cancelled)
             return
         }
         val written = runCatching {
             context.contentResolver.openOutputStream(uri)?.use { it.write(job.third) } ?: error("No output stream")
         }
         status = if (written.isSuccess) {
-            "Saved ${job.first} (${job.third.size} bytes)." + if (job.second == "text/html") " Open it and print from the browser." else ""
+            context.getString(R.string.reference_3d_saved, job.first, job.third.size) +
+                if (job.second == "text/html") context.getString(R.string.reference_3d_open_print) else ""
         } else {
-            "Could not write that file. Pick another location and try again."
+            context.getString(R.string.reference_3d_write_failed)
         }
     }
     val pngLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { finishExport(it) }
@@ -193,12 +197,12 @@ internal fun ThreeDSection() {
                 status = ""
                 render()
             }
-            .onFailure { status = it.message ?: "That 3D surface could not be drawn." }
+            .onFailure { status = it.message ?: context.getString(R.string.reference_3d_draw_failed) }
     }
 
     fun updateBound(key: String, value: Double) {
         if (!value.isFinite()) {
-            status = "The 3D box needs six finite numbers with each minimum below its maximum."
+            status = context.getString(R.string.reference_3d_box_error)
             return
         }
         val next = when (key) {
@@ -210,7 +214,7 @@ internal fun ThreeDSection() {
             else -> bounds.copy(zMax = value)
         }
         if (!(next.xMax > next.xMin) || !(next.yMax > next.yMin) || !(next.zMax > next.zMin)) {
-            status = "The 3D box needs six finite numbers with each minimum below its maximum."
+            status = context.getString(R.string.reference_3d_box_error)
             return
         }
         bounds = ReferenceGraph3D.normalizeBounds(next)
@@ -220,7 +224,7 @@ internal fun ThreeDSection() {
 
     fun updateCamera(key: String, value: Double) {
         if (!value.isFinite()) {
-            status = "Camera values must be finite numbers."
+            status = context.getString(R.string.reference_3d_camera_error)
             return
         }
         camera = ReferenceGraph3D.normalizeCamera(
@@ -249,7 +253,7 @@ internal fun ThreeDSection() {
                 status = ""
                 render()
             }
-            .onFailure { status = it.message ?: "The 3D points could not be read." }
+            .onFailure { status = it.message ?: context.getString(R.string.reference_3d_points_error) }
     }
 
     fun addCurve() {
@@ -267,12 +271,12 @@ internal fun ThreeDSection() {
             curves = curves + ReferenceThreeDCurve(curveText.trim(), start, end, ReferenceGraph3D.normalizeCurveColor(curveColor, "#ffd166"))
             status = ""
             render()
-        }.onFailure { status = it.message ?: "That 3D curve could not be added." }
+        }.onFailure { status = it.message ?: context.getString(R.string.reference_3d_curve_error) }
     }
 
     fun savePng() {
         val image = built ?: run {
-            status = "Render the 3D surface before saving an image."
+            status = context.getString(R.string.reference_3d_save_first)
             return
         }
         val name = ReferenceGraphExport.fileName("3d", java.util.Date(), "png")
@@ -282,7 +286,7 @@ internal fun ThreeDSection() {
 
     fun printView() {
         val image = built ?: run {
-            status = "Render the 3D surface before printing an image."
+            status = context.getString(R.string.reference_3d_print_first)
             return
         }
         val dataUrl = "data:image/png;base64," + Base64.encodeToString(image.png, Base64.NO_WRAP)
@@ -336,14 +340,14 @@ internal fun ThreeDSection() {
             track.play()
             audio = track
             status = trace.summary
-        }.onFailure { status = it.message ?: "The audio trace could not be played." }
+        }.onFailure { status = it.message ?: context.getString(R.string.reference_3d_audio_error) }
     }
 
     fun stopAudio() {
         audio?.stop()
         audio?.release()
         audio = null
-        status = "Audio trace stopped."
+        status = context.getString(R.string.reference_3d_audio_stopped)
     }
 
     SectionCard("3D graph") {
@@ -355,8 +359,8 @@ internal fun ThreeDSection() {
             color = MaterialTheme.colorScheme.outline,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-            FilterChip(selected = mode == "explicit", onClick = { switchMode("explicit") }, label = { Text("Explicit") })
-            FilterChip(selected = mode == "implicit", onClick = { switchMode("implicit") }, label = { Text("Implicit") })
+            FilterChip(selected = mode == "explicit", onClick = { switchMode("explicit") }, label = { Text(stringResource(R.string.reference_3d_explicit)) })
+            FilterChip(selected = mode == "implicit", onClick = { switchMode("implicit") }, label = { Text(stringResource(R.string.reference_3d_implicit)) })
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
             TextField(
@@ -366,16 +370,16 @@ internal fun ThreeDSection() {
                 singleLine = true,
                 modifier = Modifier.width(290.dp),
             )
-            Button(onClick = { applySurface() }, modifier = Modifier.padding(top = McqSpacing.s8)) { Text("Render surface") }
+            Button(onClick = { applySurface() }, modifier = Modifier.padding(top = McqSpacing.s8)) { Text(stringResource(R.string.reference_3d_render_surface)) }
         }
-        Text("Detail", style = MaterialTheme.typography.labelMedium)
+        Text(stringResource(R.string.reference_3d_detail), style = MaterialTheme.typography.labelMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
             ReferenceGraph3D.LOD_LEVELS.forEach { entry ->
                 FilterChip(selected = lod == entry.name, onClick = { lod = entry.name; render() }, label = { Text(entry.label) })
             }
         }
 
-        Text("Bounding box", style = MaterialTheme.typography.labelMedium)
+        Text(stringResource(R.string.reference_3d_bbox), style = MaterialTheme.typography.labelMedium)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
             ThreeDNumber("min x", bounds.xMin) { updateBound("xMin", it) }
             ThreeDNumber("max x", bounds.xMax) { updateBound("xMax", it) }
@@ -385,55 +389,75 @@ internal fun ThreeDSection() {
             ThreeDNumber("max z", bounds.zMax) { updateBound("zMax", it) }
         }
 
-        Text("Points", style = MaterialTheme.typography.labelMedium)
+        Text(stringResource(R.string.reference_3d_points), style = MaterialTheme.typography.labelMedium)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
             TextField(pointsInput, { pointsInput = it }, label = { Text("x, y, z; x, y, z") }, singleLine = true, modifier = Modifier.width(290.dp))
-            Button(onClick = { applyPoints() }, modifier = Modifier.padding(top = McqSpacing.s8)) { Text("Apply points") }
+            Button(onClick = { applyPoints() }, modifier = Modifier.padding(top = McqSpacing.s8)) { Text(stringResource(R.string.reference_3d_apply_points)) }
         }
-        Text("Separate points with semicolons or new lines. Each point needs three finite coordinates.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+        Text(
+            stringResource(R.string.reference_3d_points_note),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.outline
+        )
 
-        Text("Camera", style = MaterialTheme.typography.labelMedium)
+        Text(stringResource(R.string.reference_3d_camera), style = MaterialTheme.typography.labelMedium)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
             ThreeDNumber("yaw", camera.yaw) { updateCamera("yaw", it) }
             ThreeDNumber("pitch", camera.pitch) { updateCamera("pitch", it) }
             ThreeDNumber("distance", camera.distance) { updateCamera("distance", it) }
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-            TextButton(onClick = { orbit(-0.25, 0.0, 1.0) }) { Text("Orbit left") }
-            TextButton(onClick = { orbit(0.25, 0.0, 1.0) }) { Text("Orbit right") }
-            TextButton(onClick = { orbit(0.0, 0.15, 1.0) }) { Text("Tilt up") }
-            TextButton(onClick = { orbit(0.0, -0.15, 1.0) }) { Text("Tilt down") }
-            TextButton(onClick = { orbit(0.0, 0.0, 0.85) }) { Text("Zoom in") }
-            TextButton(onClick = { orbit(0.0, 0.0, 1.18) }) { Text("Zoom out") }
+            TextButton(onClick = { orbit(-0.25, 0.0, 1.0) }) { Text(stringResource(R.string.reference_3d_orbit_left)) }
+            TextButton(onClick = { orbit(0.25, 0.0, 1.0) }) { Text(stringResource(R.string.reference_3d_orbit_right)) }
+            TextButton(onClick = { orbit(0.0, 0.15, 1.0) }) { Text(stringResource(R.string.reference_3d_tilt_up)) }
+            TextButton(onClick = { orbit(0.0, -0.15, 1.0) }) { Text(stringResource(R.string.reference_3d_tilt_down)) }
+            TextButton(onClick = { orbit(0.0, 0.0, 0.85) }) { Text(stringResource(R.string.reference_3d_zoom_in)) }
+            TextButton(onClick = { orbit(0.0, 0.0, 1.18) }) { Text(stringResource(R.string.reference_3d_zoom_out)) }
             TextButton(onClick = {
                 bounds = ReferenceGraph3D.DEFAULT_BOUNDS
                 camera = ReferenceGraph3D.DEFAULT_CAMERA
                 render()
-            }) { Text("Reset view") }
+            }) { Text(stringResource(R.string.reference_3d_reset_view)) }
         }
 
-        Text("Parametric curves", style = MaterialTheme.typography.labelMedium)
+        Text(stringResource(R.string.reference_3d_curves), style = MaterialTheme.typography.labelMedium)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
             TextField(curveText, { curveText = it }, label = { Text("(x(t), y(t), z(t))") }, singleLine = true, modifier = Modifier.width(290.dp))
-            ThreeDText("t from", curveTMin) { curveTMin = it }
-            ThreeDText("to", curveTMax) { curveTMax = it }
-            TextField(curveColor, { curveColor = it }, label = { Text("colour") }, singleLine = true, modifier = Modifier.width(110.dp))
-            Button(onClick = { addCurve() }, modifier = Modifier.padding(top = McqSpacing.s8)) { Text("Add curve") }
+            ThreeDText(stringResource(R.string.reference_3d_t_from), curveTMin) { curveTMin = it }
+            ThreeDText(stringResource(R.string.reference_3d_t_to), curveTMax) { curveTMax = it }
+            TextField(curveColor, { curveColor = it }, label = { Text(stringResource(R.string.reference_3d_colour)) }, singleLine = true, modifier = Modifier.width(110.dp))
+            Button(onClick = { addCurve() }, modifier = Modifier.padding(top = McqSpacing.s8)) { Text(stringResource(R.string.reference_3d_add_curve)) }
         }
         curves.forEachIndexed { index, entry ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Text("${entry.text} · t ${entry.tMin} to ${entry.tMax} · ${entry.color}", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                Text(
+                    stringResource(
+                        R.string.reference_3d_curve_line,
+                        entry.text,
+                        entry.tMin,
+                        entry.tMax,
+                        entry.color
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.weight(1f)
+                )
                 TextButton(onClick = {
                     curves = curves.filterIndexed { at, _ -> at != index }
                     render()
-                }) { Text("Remove curve ${index + 1}") }
+                }) { Text(stringResource(R.string.reference_3d_remove_curve, index + 1)) }
             }
         }
 
         if (status.isNotEmpty()) {
             Text(status, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
         }
-        if (rendering) Text("Rendering within the ${ReferenceGraph3D.MAX_PIXELS}-pixel budget…", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+        if (rendering) {
+            Text(
+                stringResource(R.string.reference_3d_budget, ReferenceGraph3D.MAX_PIXELS),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.outline
+            )
+        }
         built?.let { image ->
             Image(
                 image.bitmap.asImageBitmap(),
@@ -449,10 +473,10 @@ internal fun ThreeDSection() {
             )
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-            TextButton(onClick = { savePng() }) { Text("Save 3D PNG") }
-            TextButton(onClick = { printView() }) { Text("Print 3D view") }
-            TextButton(onClick = { playAudio() }) { Text("Play audio trace") }
-            TextButton(onClick = { stopAudio() }) { Text("Stop audio") }
+            TextButton(onClick = { savePng() }) { Text(stringResource(R.string.reference_3d_save_png)) }
+            TextButton(onClick = { printView() }) { Text(stringResource(R.string.reference_3d_print_view)) }
+            TextButton(onClick = { playAudio() }) { Text(stringResource(R.string.reference_3d_play_audio)) }
+            TextButton(onClick = { stopAudio() }) { Text(stringResource(R.string.reference_3d_stop_audio)) }
         }
     }
 }
