@@ -1,5 +1,9 @@
 package com.mcq_tracker.ui.screens
 
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.mcq_tracker.R
 
@@ -223,6 +227,7 @@ private fun AgentMessages(ui: AgentUi, vm: AgentViewModel) {
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(message.content, style = MaterialTheme.typography.bodyMedium)
+                    if (message.role != "user") CitationRow(message.content, ui)
                 }
             }
         }
@@ -245,15 +250,19 @@ private fun AgentProposals(ui: AgentUi, vm: AgentViewModel) {
                 Column(Modifier.padding(McqSpacing.s12), verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
                     Text(proposal.tool.replace('_', ' '), style = MaterialTheme.typography.titleSmall)
                     Text(Agent.proposalPreview(proposal), style = MaterialTheme.typography.bodySmall)
+                    val sectionKept = proposal is Agent.Proposal.UpdateSection &&
+                        ui.keptUris.containsKey(proposal.path.trim())
                     if (proposal is Agent.Proposal.UpdateSection) {
                         Text(
-                            stringResource(R.string.agent_needs_note),
-                            color = MaterialTheme.colorScheme.error,
+                            stringResource(
+                                if (sectionKept) R.string.agent_section_kept_note else R.string.agent_needs_note
+                            ),
+                            color = if (sectionKept) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-                        if (proposal !is Agent.Proposal.UpdateSection) {
+                        if (proposal !is Agent.Proposal.UpdateSection || sectionKept) {
                             Button(onClick = { vm.applyProposal(index) }, modifier = Modifier.heightIn(min = McqSpacing.touchMin)) { Text(stringResource(R.string.agent_apply)) }
                         }
                         OutlinedButton(onClick = { vm.declineProposal(index) }, modifier = Modifier.heightIn(min = McqSpacing.touchMin)) { Text(stringResource(R.string.agent_decline)) }
@@ -663,5 +672,52 @@ private fun agentErrorText(ui: AgentUi): String = when (ui.errorCode) {
     "empty_reply" -> stringResource(R.string.agent_error_empty_reply)
     "server" -> stringResource(R.string.agent_error_server)
     "not_found" -> stringResource(R.string.agent_error_not_found)
+    "note_not_kept" -> stringResource(R.string.agent_note_not_kept)
+    "note_no_io" -> stringResource(R.string.agent_note_no_io)
+    "note_unreadable" -> stringResource(R.string.agent_note_unreadable)
+    "note_section_missing" -> stringResource(R.string.agent_note_section_missing)
+    "note_write_failed" -> stringResource(R.string.agent_note_write_failed)
     else -> providerBlockerText(ui.error)
+}
+
+/**
+ * The reply keeps the plugin's `[[path#Lnn]]` text. A citation whose path matches
+ * a note the app kept gains **Open citation**; one that does not keeps its text
+ * and gets no button, rather than a dead control.
+ */
+@Composable
+private fun CitationRow(text: String, ui: AgentUi) {
+    val opened = Agent.openableCitations(text, ui.keptUris)
+    if (opened.isEmpty()) return
+    val context = LocalContext.current
+    var failed by remember(text) { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)
+    ) {
+        opened.forEach { (path, uri) ->
+            TextButton(
+                onClick = {
+                    val intent = Intent(Intent.ACTION_VIEW).apply {
+                        setDataAndType(Uri.parse(uri), context.contentResolver.getType(Uri.parse(uri)) ?: "text/plain")
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    failed = try {
+                        context.startActivity(intent)
+                        false
+                    } catch (e: Exception) {
+                        true
+                    }
+                },
+                modifier = Modifier.heightIn(min = McqSpacing.touchMin)
+            ) { Text(stringResource(R.string.agent_open_citation, path)) }
+        }
+    }
+    if (failed) {
+        Text(
+            stringResource(R.string.agent_open_citation_failed),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.error
+        )
+    }
 }

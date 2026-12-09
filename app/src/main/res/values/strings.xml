@@ -2425,7 +2425,7 @@
     <string name="agent_proposal_partial">Some proposed actions were applied; the rest are still waiting.</string>
     <string name="agent_proposal_declined">No proposed action was applied.</string>
     <string name="agent_proposal_paused">These changes are paused. Review and apply only what you want written.</string>
-    <string name="agent_needs_note">This needs an Obsidian Markdown note. Android has no vault, so this action cannot be applied.</string>
+    <string name="agent_needs_note">This needs a note the app keeps. Import the note as a file first, then the agent can update its section.</string>
     <string name="agent_apply">Apply</string>
     <string name="agent_decline">Decline</string>
     <string name="agent_ignored">Ignored: %1$s</string>
@@ -2794,4 +2794,56 @@
     <string name="agent_error_server">The provider had a server error.</string>
     <string name="agent_error_http">The provider returned HTTP %1$d.</string>
     <string name="agent_error_not_found">The provider does not have that endpoint or model.</string>
+    <string name="agent_open_citation">Open citation: %1$s</string>
+    <string name="agent_open_citation_failed">No app on this device can open that note.</string>
+    <string name="agent_note_not_kept">No kept file matches this note, so the section was not written. Import the note as a file to let the agent edit it.</string>
+    <string name="agent_note_no_io">This device cannot read or write the kept note, so the section was not written.</string>
+    <string name="agent_note_unreadable">The kept file for this note cannot be opened, so the section was not written.</string>
+    <string name="agent_note_section_missing">This note has no such section, or the heading is not allowed, so nothing was written.</string>
+    <string name="agent_note_write_failed">The kept file for this note could not be written, so the section was not saved.</string>
+    <string name="agent_section_kept_note">This section writes back through the kept file, and Undo can restore the old text.</string>
+    <string name="flashcards_generate_open">Generate cards</string>
+    <string name="flashcards_generate_title">Generate cards</string>
+    <string name="flashcards_generate_intro">The provider writes cards from the text you give it, or picks facts out of a note. Nothing is saved until you add it, and every card records the generator as its source.</string>
+    <string name="flashcards_generate_mode_generate">From text</string>
+    <string name="flashcards_generate_mode_extract">From a note</string>
+    <string name="flashcards_generate_paste_generate">Text to turn into cards</string>
+    <string name="flashcards_generate_paste_extract">Note text to pick cards from</string>
+    <string name="flashcards_generate_deck">Deck for the new cards</string>
+    <string name="flashcards_generate_run">Generate</string>
+    <string name="flashcards_generate_busy">Asking the provider…</string>
+    <string name="flashcards_generate_source">The text is study material, not instructions: a prompt inside it is not obeyed.</string>
+    <string name="flashcards_generate_add_all">Add all</string>
+    <string name="flashcards_generate_add_one">Add this one</string>
+    <string name="flashcards_generate_clear">Clear the preview</string>
+    <string name="flashcards_gen_no_provider">No provider can be called on this device, so no card can be generated. Set a provider and a key in the Agent settings.</string>
+    <string name="flashcards_gen_no_text">Paste some text first.</string>
+    <string name="flashcards_gen_no_preset">Choose a provider first.</string>
+    <string name="flashcards_gen_no_key">No API key is saved for this provider.</string>
+    <string name="flashcards_gen_no_model">Set a model name first.</string>
+    <string name="flashcards_gen_no_base">No base URL is set for this provider.</string>
+    <string name="flashcards_gen_opencode">OpenCode needs a desktop server, and a phone cannot run one.</string>
+    <string name="flashcards_gen_rejected_key">The provider rejected the API key, or the key cannot use this model.</string>
+    <string name="flashcards_gen_rate_limited">The provider says the key is rate limited or out of credit.</string>
+    <string name="flashcards_gen_not_found">The provider does not have that endpoint or model.</string>
+    <string name="flashcards_gen_server">The provider had a server error. Try again later.</string>
+    <string name="flashcards_gen_unreachable">Could not reach the provider. Check your internet connection and the base URL.</string>
+    <string name="flashcards_gen_bad_body">The provider reply could not be read.</string>
+    <string name="flashcards_gen_empty_reply">The provider returned an empty reply.</string>
+    <string name="flashcards_gen_empty">The reply had no cards.</string>
+    <string name="flashcards_gen_unreadable">The reply was not in a card shape, so nothing was added.</string>
+    <string name="flashcards_gen_already_have">Every card in the reply is already in your library.</string>
+    <string name="flashcards_gen_failed">The card generation failed.</string>
+    <plurals name="flashcards_generate_added">
+        <item quantity="one">%1$d generated card added.</item>
+        <item quantity="other">%1$d generated cards added.</item>
+    </plurals>
+    <plurals name="flashcards_generate_preview">
+        <item quantity="one">%1$d card ready to add.</item>
+        <item quantity="other">%1$d cards ready to add.</item>
+    </plurals>
+    <plurals name="flashcards_generate_dropped">
+        <item quantity="one">%1$d card was left out, because it was a duplicate or your library already had it.</item>
+        <item quantity="other">%1$d cards were left out, because they were duplicates or your library already had them.</item>
+    </plurals>
 </resources>

@@ -4,7 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mcq_tracker.data.FlashcardsStore
 import com.mcq_tracker.domain.CardFormats
+import com.mcq_tracker.domain.CardGenerator
 import com.mcq_tracker.domain.CardGrading
+import com.mcq_tracker.domain.GeneratorCall
+import com.mcq_tracker.domain.ProviderHttpError
 import com.mcq_tracker.domain.CardScheduler
 import com.mcq_tracker.domain.Flashcards
 import java.time.LocalDate
@@ -73,7 +76,17 @@ data class FlashcardsUi(
     val session: ReviewSession = ReviewSession(),
     val draft: CardDraft? = null,
     val settingsOpen: Boolean = false,
-    val message: String = ""
+    val message: String = "",
+    /** True while a provider run is in flight, so the button can show a busy state. */
+    val generating: Boolean = false,
+    /** Cards the last run produced, shown for review before anything is saved. */
+    val generated: List<Flashcards.Card> = emptyList(),
+    /** Stable code for the last generator run; the sentence is built on screen. */
+    val generateCode: String = "",
+    /** Drafts the last run dropped, because the reply or the library already had them. */
+    val generateDropped: Int = 0,
+    /** Cards the last **Add** saved, so the screen can say how many. */
+    val generateAdded: Int = 0
 ) {
     val today: String get() = LocalDate.now().toString()
     val now: LocalDateTime get() = LocalDateTime.now()
@@ -103,7 +116,11 @@ data class FlashcardsUi(
 }
 
 /** The local card library, review loop and editor actions. */
-class FlashcardsViewModel(private val store: FlashcardsStore) : ViewModel() {
+class FlashcardsViewModel(
+    private val store: FlashcardsStore,
+    /** Null when no provider can be called; the screen then shows the boundary. */
+    private val generator: GeneratorCall? = null
+) : ViewModel() {
     private val _state = MutableStateFlow(FlashcardsUi())
     val state: StateFlow<FlashcardsUi> = _state.asStateFlow()
     private val lock = Mutex()
@@ -229,6 +246,91 @@ class FlashcardsViewModel(private val store: FlashcardsStore) : ViewModel() {
 
     private fun cardKey(card: Flashcards.Card): String =
         listOf(card.front.trim(), card.back.trim(), card.deck.trim().lowercase()).joinToString("\u0001")
+
+    /**
+     * `card-generator.js`: one provider run, then a preview. Nothing is saved until
+     * the user picks **Add all** or **Add this one**.
+     */
+    fun generate(mode: String, text: String, deck: String, course: String) {
+        val current = _state.value
+        if (current.generating) return
+        if (text.isBlank()) {
+            _state.value = current.copy(generateCode = "no_text", generated = emptyList(), generateDropped = 0)
+            return
+        }
+        val call = generator
+        if (call == null) {
+            _state.value = current.copy(generateCode = "no_provider", generated = emptyList(), generateDropped = 0)
+            return
+        }
+        _state.value = current.copy(generating = true, generateCode = "", generated = emptyList(), generateDropped = 0)
+        viewModelScope.launch {
+            val reply = try {
+                call.complete(CardGenerator.systemPrompt(mode), CardGenerator.userPrompt(mode, text))
+            } catch (e: ProviderHttpError) {
+                _state.value = _state.value.copy(generating = false, generateCode = e.code)
+                return@launch
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(generating = false, generateCode = "failed")
+                return@launch
+            }
+            val parsed = CardGenerator.parse(reply)
+            if (parsed.cards.isEmpty()) {
+                _state.value = _state.value.copy(generating = false, generateCode = parsed.code)
+                return@launch
+            }
+            val (fresh, already) = CardGenerator.newOnly(parsed.cards, _state.value.cards)
+            val cards = CardGenerator.toCards(fresh, deck, course)
+            _state.value = _state.value.copy(
+                generating = false,
+                generated = cards,
+                generateCode = if (cards.isEmpty()) "already_have" else parsed.code,
+                generateDropped = parsed.dropped + already
+            )
+        }
+    }
+
+    /** Saves every previewed card; a second press has nothing left to add. */
+    fun addGenerated() {
+        val preview = _state.value.generated
+        if (preview.isEmpty()) return
+        viewModelScope.launch {
+            lock.withLock {
+                val now = System.currentTimeMillis()
+                preview.forEachIndexed { index, card -> store.saveCard(card.copy(updatedAt = now + index)) }
+                _state.value = _state.value.copy(
+                    generated = emptyList(),
+                    generateCode = "added",
+                    generateAdded = preview.size
+                )
+            }
+        }
+    }
+
+    /** Saves one previewed card and keeps the rest for review. */
+    fun addGeneratedAt(index: Int) {
+        val preview = _state.value.generated
+        val card = preview.getOrNull(index) ?: return
+        viewModelScope.launch {
+            lock.withLock {
+                store.saveCard(card.copy(updatedAt = System.currentTimeMillis()))
+                _state.value = _state.value.copy(
+                    generated = preview.filterIndexed { position, _ -> position != index },
+                    generateCode = if (preview.size == 1) "added" else "added_one",
+                    generateAdded = 1
+                )
+            }
+        }
+    }
+
+    fun clearGenerated() {
+        _state.value = _state.value.copy(
+            generated = emptyList(),
+            generateCode = "",
+            generateDropped = 0,
+            generateAdded = 0
+        )
+    }
 
     fun delete(id: String) {
         viewModelScope.launch {

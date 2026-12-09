@@ -58,6 +58,16 @@ data class AgentUi(
     /** Tokens the last provider reply reported, or an estimate when it reported none. */
     val usage: ProviderUsage? = null
 ) {
+    /**
+     * Note path to kept document URI. A citation or an `update_section` proposal
+     * can only be opened or written when its path appears here, because this app
+     * keeps the picked file and has no vault.
+     */
+    val keptUris: Map<String, String>
+        get() = questions
+            .filter { it.sourceUri.isNotBlank() }
+            .associate { notePathOf(it) to it.sourceUri }
+
     /** A failed send keeps the draft, so the same text can go again. */
     val canRetry: Boolean get() = error.isNotEmpty() && draft.isNotBlank() && !busy
 
@@ -116,7 +126,11 @@ class AgentViewModel(
     private val flashcards: FlashcardsStore,
     private val provider: AgentProvider? = null,
     private val transport: ProviderTransport? = null,
-    private val keys: ProviderKeyStore? = null
+    private val keys: ProviderKeyStore? = null,
+    /** Reads a kept note through its URI; null when the platform has no resolver yet. */
+    private val noteRead: (suspend (String) -> String?)? = null,
+    /** Writes a kept note through its URI; returns false when the write failed. */
+    private val noteWrite: (suspend (String, String) -> Boolean)? = null
 ) : ViewModel() {
     private val _state = MutableStateFlow(AgentUi())
     val state: StateFlow<AgentUi> = _state.asStateFlow()
@@ -433,7 +447,7 @@ class AgentViewModel(
         val current = _state.value
         val proposal = current.proposals.getOrNull(index) ?: return
         if (proposal is Agent.Proposal.UpdateSection) {
-            _state.value = current.copy(error = "This action needs an Obsidian Markdown note. Android has no vault, so nothing was written.")
+            applySectionProposal(index, proposal)
             return
         }
         viewModelScope.launch {
@@ -500,6 +514,84 @@ class AgentViewModel(
         }
     }
 
+    /**
+     * `update_section` lands on a note the app keeps. The path is resolved to the
+     * document URI stored at import, only the named section changes, and the old
+     * text is journaled so Undo can put it back.
+     */
+    private fun applySectionProposal(index: Int, proposal: Agent.Proposal.UpdateSection) {
+        val current = _state.value
+        val target = AgentEdits.noteTarget(proposal.path, current.keptUris)
+        if (target == null) {
+            _state.value = current.copy(
+                error = "No kept file matches ${proposal.path}, so this section was not written. Import the note as a file to let the agent edit it.",
+                errorCode = "note_not_kept"
+            )
+            return
+        }
+        val read = noteRead
+        val write = noteWrite
+        if (read == null || write == null) {
+            _state.value = current.copy(
+                error = "This device cannot read or write the kept note, so this section was not written.",
+                errorCode = "note_no_io"
+            )
+            return
+        }
+        viewModelScope.launch {
+            lock.withLock {
+                try {
+                    val before = read(target.uri)
+                    if (before == null) {
+                        _state.value = _state.value.copy(
+                            error = "The kept file for ${proposal.path} cannot be opened, so this section was not written.",
+                            errorCode = "note_unreadable"
+                        )
+                        return@withLock
+                    }
+                    val after = AgentEdits.sectionAfter(before, proposal.heading, proposal.content)
+                    if (after == null) {
+                        _state.value = _state.value.copy(
+                            error = "This note has no ${proposal.heading} section, or the heading is not allowed, so nothing was written.",
+                            errorCode = "note_section_missing"
+                        )
+                        return@withLock
+                    }
+                    if (!write(target.uri, after)) {
+                        _state.value = _state.value.copy(
+                            error = "The kept file for ${proposal.path} could not be written, so this section was not saved.",
+                            errorCode = "note_write_failed"
+                        )
+                        return@withLock
+                    }
+                    val record = AgentEdits.Record(
+                        "edit-${System.currentTimeMillis()}",
+                        System.currentTimeMillis(),
+                        listOf(AgentEdits.changeFor(AgentEdits.noteKey(target.path), before, after))
+                    )
+                    val settings = _state.value.settings.copy(journal = AgentEdits.addRecord(_state.value.settings.journal, record))
+                    store.saveSettings(settings)
+                    val remaining = _state.value.proposals.toMutableList().also { it.removeAt(index) }
+                    _state.value = _state.value.copy(
+                        settings = settings,
+                        proposals = remaining,
+                        proposalStatus = if (remaining.isEmpty()) "applied" else "partial",
+                        notice = "Wrote the ${proposal.heading} section of ${proposal.path} through its kept file.",
+                        error = "",
+                        errorCode = ""
+                    )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    _state.value = _state.value.copy(
+                        error = "Could not write that section: ${e.message ?: "unknown error"}",
+                        errorCode = "note_write_failed"
+                    )
+                }
+            }
+        }
+    }
+
     fun undoEdit(id: String) {
         viewModelScope.launch {
             val (record, records) = AgentEdits.undoRecord(_state.value.settings.journal, id)
@@ -512,6 +604,12 @@ class AgentViewModel(
                     when {
                         change.path.startsWith("question:") && change.before == null -> repo.deleteQuestion(change.path.removePrefix("question:"))
                         change.path.startsWith("card:") && change.before == null -> flashcards.deleteCard(change.path.removePrefix("card:"))
+                        AgentEdits.notePathFromKey(change.path) != null && change.before != null -> {
+                            val path = AgentEdits.notePathFromKey(change.path)!!
+                            val target = AgentEdits.noteTarget(path, _state.value.keptUris)
+                            val write = noteWrite
+                            if (target != null && write != null) write(target.uri, change.before)
+                        }
                     }
                 }
                 val settings = _state.value.settings.copy(journal = records)
@@ -634,9 +732,23 @@ class AgentViewModel(
     }
 
     private fun documents(): List<Agent.Document> =
-        _state.value.questions.map { Agent.Document(it.path.ifBlank { "Questions/${it.id}.md" }, questionDocument(it)) } +
+        _state.value.questions.map { Agent.Document(notePathOf(it), questionDocument(it) + sourceNoteBlock(it)) } +
             _state.value.cards.map { Agent.Document("Cards/${it.title}.md", cardDocument(it)) }
+
+
 }
+
+/** The kept note path of a question, the same path a citation names. */
+internal fun notePathOf(question: QuestionEntity): String =
+    question.path.trim().ifEmpty { question.sourcePath.trim().ifEmpty { "Questions/${question.id}.md" } }
+
+/** The stored body of an imported note, so retrieval can rank the note's own text. */
+internal fun sourceNoteBlock(question: QuestionEntity): String =
+    if (question.noteBody.isBlank()) "" else buildString {
+        appendLine()
+        appendLine("## Source Note")
+        appendLine(question.noteBody.trim().take(Agent.MAX_NOTE_CHARS))
+    }
 
 internal fun questionDocument(question: QuestionEntity): String = buildString {
     appendLine("# ${question.id}")

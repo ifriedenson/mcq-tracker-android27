@@ -1,5 +1,7 @@
 package com.mcq_tracker.ui.screens
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.mcq_tracker.R
 
@@ -40,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.mcq_tracker.domain.CardFormats
+import com.mcq_tracker.domain.CardGenerator
 import com.mcq_tracker.domain.CardMarkdown
 import com.mcq_tracker.domain.CardScheduler
 import com.mcq_tracker.domain.Flashcards
@@ -101,8 +104,13 @@ fun FlashcardsScreen(vm: FlashcardsViewModel, onBack: () -> Unit) {
     val ui by vm.state.collectAsState()
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var transferOpen by rememberSaveable { mutableStateOf(false) }
+    var generateOpen by rememberSaveable { mutableStateOf(false) }
     if (transferOpen) {
         CardTransferScreen(ui, vm, onBack = { transferOpen = false })
+        return
+    }
+    if (generateOpen) {
+        CardGenerateScreen(ui, vm, onBack = { generateOpen = false; vm.clearGenerated() })
         return
     }
     if (settingsOpen) {
@@ -116,12 +124,26 @@ fun FlashcardsScreen(vm: FlashcardsViewModel, onBack: () -> Unit) {
     when (ui.mode) {
         FlashcardsMode.REVIEW -> FlashcardReview(ui, vm, onBack = vm::backToBrowse)
         FlashcardsMode.SUMMARY -> FlashcardSummary(ui, vm, onBack = vm::backToBrowse)
-        else -> FlashcardBrowse(ui, vm, onBack, onSettings = { settingsOpen = true }, onTransfer = { transferOpen = true })
+        else -> FlashcardBrowse(
+            ui,
+            vm,
+            onBack,
+            onSettings = { settingsOpen = true },
+            onTransfer = { transferOpen = true },
+            onGenerate = { generateOpen = true }
+        )
     }
 }
 
 @Composable
-private fun FlashcardBrowse(ui: FlashcardsUi, vm: FlashcardsViewModel, onBack: () -> Unit, onSettings: () -> Unit, onTransfer: () -> Unit) {
+private fun FlashcardBrowse(
+    ui: FlashcardsUi,
+    vm: FlashcardsViewModel,
+    onBack: () -> Unit,
+    onSettings: () -> Unit,
+    onTransfer: () -> Unit,
+    onGenerate: () -> Unit
+) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(McqSpacing.s16),
         verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
@@ -209,6 +231,7 @@ private fun FlashcardBrowse(ui: FlashcardsUi, vm: FlashcardsViewModel, onBack: (
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8), modifier = Modifier.fillMaxWidth()) {
             Button(onClick = vm::startNew) { Text(stringResource(R.string.flashcards_new)) }
             OutlinedButton(onClick = onTransfer) { Text(stringResource(R.string.flashcards_transfer)) }
+            OutlinedButton(onClick = onGenerate) { Text(stringResource(R.string.flashcards_generate_open)) }
             OutlinedButton(onClick = onSettings) { Text(stringResource(R.string.flashcards_settings)) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s16)) {
@@ -956,5 +979,153 @@ private fun TopRow(title: String, onBack: () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8), modifier = Modifier.fillMaxWidth()) {
         TextButton(onClick = onBack) { Text(stringResource(R.string.flashcards_nav_back)) }
         Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+    }
+}
+
+/** The generator error and status sentences, built from the code the view model keeps. */
+private fun generatorText(context: android.content.Context, code: String): String = when (code) {
+    "no_provider" -> context.getString(R.string.flashcards_gen_no_provider)
+    "no_text" -> context.getString(R.string.flashcards_gen_no_text)
+    "no_preset" -> context.getString(R.string.flashcards_gen_no_preset)
+    "no_key" -> context.getString(R.string.flashcards_gen_no_key)
+    "no_model" -> context.getString(R.string.flashcards_gen_no_model)
+    "no_base" -> context.getString(R.string.flashcards_gen_no_base)
+    "opencode" -> context.getString(R.string.flashcards_gen_opencode)
+    "rejected_key" -> context.getString(R.string.flashcards_gen_rejected_key)
+    "rate_limited" -> context.getString(R.string.flashcards_gen_rate_limited)
+    "not_found" -> context.getString(R.string.flashcards_gen_not_found)
+    "server" -> context.getString(R.string.flashcards_gen_server)
+    "unreachable" -> context.getString(R.string.flashcards_gen_unreachable)
+    "bad_body" -> context.getString(R.string.flashcards_gen_bad_body)
+    "empty_reply" -> context.getString(R.string.flashcards_gen_empty_reply)
+    "empty" -> context.getString(R.string.flashcards_gen_empty)
+    "unreadable" -> context.getString(R.string.flashcards_gen_unreadable)
+    "already_have" -> context.getString(R.string.flashcards_gen_already_have)
+    else -> context.getString(R.string.flashcards_gen_failed)
+}
+
+/**
+ * `card-generator.js` / `cards-extract.js`: ask the provider for cards, look at
+ * the preview, then add all of them or one at a time. Nothing is saved before
+ * that, and every card is marked with the generator as its source.
+ */
+@Composable
+private fun CardGenerateScreen(ui: FlashcardsUi, vm: FlashcardsViewModel, onBack: () -> Unit) {
+    val context = LocalContext.current
+    var mode by rememberSaveable { mutableStateOf(CardGenerator.MODE_GENERATE) }
+    var text by rememberSaveable { mutableStateOf("") }
+    var deck by rememberSaveable { mutableStateOf(ui.settings.defaultDeck.ifBlank { CardGenerator.DEFAULT_DECK }) }
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(McqSpacing.s16),
+        verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
+    ) {
+        TopRow(stringResource(R.string.flashcards_generate_title), onBack)
+        Text(
+            stringResource(R.string.flashcards_generate_intro),
+            style = MaterialTheme.typography.bodyMedium
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
+            FilterChip(
+                selected = mode == CardGenerator.MODE_GENERATE,
+                onClick = { mode = CardGenerator.MODE_GENERATE },
+                label = { Text(stringResource(R.string.flashcards_generate_mode_generate)) }
+            )
+            FilterChip(
+                selected = mode == CardGenerator.MODE_EXTRACT,
+                onClick = { mode = CardGenerator.MODE_EXTRACT },
+                label = { Text(stringResource(R.string.flashcards_generate_mode_extract)) }
+            )
+        }
+        Text(
+            stringResource(R.string.flashcards_generate_source),
+            style = MaterialTheme.typography.labelSmall
+        )
+        OutlinedTextField(
+            value = text,
+            onValueChange = { text = it },
+            label = {
+                Text(
+                    stringResource(
+                        if (mode == CardGenerator.MODE_EXTRACT) R.string.flashcards_generate_paste_extract
+                        else R.string.flashcards_generate_paste_generate
+                    )
+                )
+            },
+            minLines = 8,
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            value = deck,
+            onValueChange = { deck = it },
+            label = { Text(stringResource(R.string.flashcards_generate_deck)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Button(
+            onClick = { vm.generate(mode, text, deck, "") },
+            enabled = !ui.generating,
+            modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+        ) {
+            Text(
+                stringResource(
+                    if (ui.generating) R.string.flashcards_generate_busy else R.string.flashcards_generate_run
+                )
+            )
+        }
+        if (ui.generateCode.isNotEmpty()) {
+            val generatorColor = if (ui.generateCode == CardGenerator.CODE_OK || ui.generateCode == "added" || ui.generateCode == "added_one") {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.error
+            }
+            Text(generatorText(context, ui.generateCode), color = generatorColor)
+        }
+        if (ui.generateAdded > 0) {
+            Text(
+                pluralStringResource(R.plurals.flashcards_generate_added, ui.generateAdded, ui.generateAdded),
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+        if (ui.generated.isNotEmpty()) {
+            Text(
+                pluralStringResource(R.plurals.flashcards_generate_preview, ui.generated.size, ui.generated.size),
+                style = MaterialTheme.typography.labelLarge
+            )
+            if (ui.generateDropped > 0) {
+                Text(
+                    pluralStringResource(R.plurals.flashcards_generate_dropped, ui.generateDropped, ui.generateDropped),
+                    style = MaterialTheme.typography.labelSmall
+                )
+            }
+            ui.generated.forEachIndexed { index, card ->
+                Card(Modifier.fillMaxWidth()) {
+                    Column(
+                        Modifier.padding(McqSpacing.s12),
+                        verticalArrangement = Arrangement.spacedBy(McqSpacing.s4)
+                    ) {
+                        Text(card.front, style = MaterialTheme.typography.titleSmall)
+                        Text(card.back, style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            card.deck + " · " + card.sourceNote,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.outline
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
+                            TextButton(onClick = { vm.addGeneratedAt(index) }) {
+                                Text(stringResource(R.string.flashcards_generate_add_one))
+                            }
+                        }
+                    }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
+                Button(onClick = vm::addGenerated) {
+                    Text(stringResource(R.string.flashcards_generate_add_all))
+                }
+                OutlinedButton(onClick = vm::clearGenerated) {
+                    Text(stringResource(R.string.flashcards_generate_clear))
+                }
+            }
+        }
     }
 }

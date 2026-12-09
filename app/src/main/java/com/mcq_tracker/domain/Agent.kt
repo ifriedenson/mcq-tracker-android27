@@ -20,6 +20,7 @@ import org.json.JSONObject
 object Agent {
     const val MAX_MESSAGES = 40
     const val MAX_MESSAGE_CHARS = 8000
+    const val MAX_CITATIONS = 12
     const val CHARS_PER_TOKEN = 4
     const val CONTEXT_BUDGET_TOKENS = 12000
     const val WARN_RATIO = 0.8
@@ -672,6 +673,34 @@ object Agent {
             "Front: ${proposal.front}\nBack: ${proposal.back}" + if (meta.isEmpty()) "" else "\n${meta.joinToString(" · ")}"
         }
         is Proposal.UpdateSection -> "Note: ${proposal.path}\nSection: ${proposal.heading}\n\n${proposal.content}"
+    }
+
+    /**
+     * The note paths a reply cites, in order and without duplicates: `[[path]]`,
+     * `[[path#L12]]` and `[[path|label]]` all give `path`. A reply that invents a
+     * path keeps it here; the caller decides whether the app can open it.
+     */
+    fun citationPaths(text: String, limit: Int = MAX_CITATIONS): List<String> = Regex(
+        "\\[\\[([^\\[\\]|#\\n]{1,200})(?:#[^\\[\\]|\\n]*)?(?:\\|[^\\[\\]\\n]*)?]]"
+    ).findAll(text)
+        .map { it.groupValues[1].trim() }
+        .filter { it.isNotEmpty() }
+        .distinct()
+        .take(limit)
+        .toList()
+
+    /**
+     * The citations in [text] whose path the app kept, in the plugin's order and
+     * without duplicates, each paired with its kept document URI. A citation the
+     * app cannot open is left out, so the screen shows no dead button.
+     */
+    fun openableCitations(
+        text: String,
+        kept: Map<String, String>,
+        limit: Int = MAX_CITATIONS
+    ): List<Pair<String, String>> = citationPaths(text, limit).mapNotNull { path ->
+        val uri = kept[path]?.trim().orEmpty()
+        if (uri.isEmpty()) null else path to uri
     }
 
     fun replaceSection(text: String, heading: String, content: String): String {

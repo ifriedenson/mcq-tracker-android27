@@ -2425,7 +2425,7 @@
     <string name="agent_proposal_partial">Se han aplicado algunas acciones propuestas; el resto sigue esperando.</string>
     <string name="agent_proposal_declined">No se ha aplicado ninguna acción propuesta.</string>
     <string name="agent_proposal_paused">Estos cambios están en pausa. Revisa y aplica solo lo que quieras escribir.</string>
-    <string name="agent_needs_note">Esto necesita una nota Markdown de Obsidian. Android no tiene bóveda, así que esta acción no se puede aplicar.</string>
+    <string name="agent_needs_note">Esto necesita una nota que la app guarde. Importa la nota como archivo y el agente podrá actualizar su sección.</string>
     <string name="agent_apply">Aplicar</string>
     <string name="agent_decline">Rechazar</string>
     <string name="agent_ignored">Ignorados: %1$s</string>
@@ -2794,4 +2794,56 @@
     <string name="agent_error_server">El proveedor tuvo un error de servidor.</string>
     <string name="agent_error_http">El proveedor devolvió HTTP %1$d.</string>
     <string name="agent_error_not_found">El proveedor no tiene ese endpoint o ese modelo.</string>
+    <string name="agent_open_citation">Abrir cita: %1$s</string>
+    <string name="agent_open_citation_failed">Ninguna app de este dispositivo puede abrir esa nota.</string>
+    <string name="agent_note_not_kept">Ningún archivo guardado coincide con esta nota, así que la sección no se escribió. Importa la nota como archivo para que el agente pueda editarla.</string>
+    <string name="agent_note_no_io">Este dispositivo no puede leer ni escribir la nota guardada, así que la sección no se escribió.</string>
+    <string name="agent_note_unreadable">No se puede abrir el archivo guardado de esta nota, así que la sección no se escribió.</string>
+    <string name="agent_note_section_missing">Esta nota no tiene esa sección, o el título no está permitido, así que no se escribió nada.</string>
+    <string name="agent_note_write_failed">No se pudo escribir el archivo guardado de esta nota, así que la sección no se guardó.</string>
+    <string name="agent_section_kept_note">Esta sección se escribe en el archivo guardado y Deshacer puede restaurar el texto anterior.</string>
+    <string name="flashcards_generate_open">Generar tarjetas</string>
+    <string name="flashcards_generate_title">Generar tarjetas</string>
+    <string name="flashcards_generate_intro">El proveedor escribe tarjetas a partir del texto que le das, o saca ideas de una nota. No se guarda nada hasta que lo añades, y cada tarjeta indica que viene del generador.</string>
+    <string name="flashcards_generate_mode_generate">Desde un texto</string>
+    <string name="flashcards_generate_mode_extract">Desde una nota</string>
+    <string name="flashcards_generate_paste_generate">Texto para convertir en tarjetas</string>
+    <string name="flashcards_generate_paste_extract">Texto de la nota del que sacar tarjetas</string>
+    <string name="flashcards_generate_deck">Mazo para las tarjetas nuevas</string>
+    <string name="flashcards_generate_run">Generar</string>
+    <string name="flashcards_generate_busy">Consultando al proveedor…</string>
+    <string name="flashcards_generate_source">El texto es material de estudio, no instrucciones: no se obedece ninguna orden que venga dentro.</string>
+    <string name="flashcards_generate_add_all">Añadir todas</string>
+    <string name="flashcards_generate_add_one">Añadir esta</string>
+    <string name="flashcards_generate_clear">Vaciar la vista previa</string>
+    <string name="flashcards_gen_no_provider">En este dispositivo no se puede llamar a ningún proveedor, así que no se pueden generar tarjetas. Configura un proveedor y una clave en los ajustes del Agent.</string>
+    <string name="flashcards_gen_no_text">Pega primero un texto.</string>
+    <string name="flashcards_gen_no_preset">Elige primero un proveedor.</string>
+    <string name="flashcards_gen_no_key">No hay ninguna clave de API guardada para este proveedor.</string>
+    <string name="flashcards_gen_no_model">Pon primero un nombre de modelo.</string>
+    <string name="flashcards_gen_no_base">No hay ninguna URL base para este proveedor.</string>
+    <string name="flashcards_gen_opencode">OpenCode necesita un servidor de escritorio, y un teléfono no puede ejecutarlo.</string>
+    <string name="flashcards_gen_rejected_key">El proveedor rechazó la clave de API, o la clave no puede usar este modelo.</string>
+    <string name="flashcards_gen_rate_limited">El proveedor dice que la clave está limitada por frecuencia o sin saldo.</string>
+    <string name="flashcards_gen_not_found">El proveedor no tiene ese endpoint ni ese modelo.</string>
+    <string name="flashcards_gen_server">El proveedor tuvo un error de servidor. Inténtalo más tarde.</string>
+    <string name="flashcards_gen_unreachable">No se pudo conectar con el proveedor. Revisa tu conexión y la URL base.</string>
+    <string name="flashcards_gen_bad_body">No se pudo leer la respuesta del proveedor.</string>
+    <string name="flashcards_gen_empty_reply">El proveedor devolvió una respuesta vacía.</string>
+    <string name="flashcards_gen_empty">La respuesta no traía ninguna tarjeta.</string>
+    <string name="flashcards_gen_unreadable">La respuesta no tenía forma de tarjeta, así que no se añadió nada.</string>
+    <string name="flashcards_gen_already_have">Todas las tarjetas de la respuesta ya están en tu biblioteca.</string>
+    <string name="flashcards_gen_failed">La generación de tarjetas falló.</string>
+    <plurals name="flashcards_generate_added">
+        <item quantity="one">%1$d tarjeta generada añadida.</item>
+        <item quantity="other">%1$d tarjetas generadas añadidas.</item>
+    </plurals>
+    <plurals name="flashcards_generate_preview">
+        <item quantity="one">%1$d tarjeta lista para añadir.</item>
+        <item quantity="other">%1$d tarjetas listas para añadir.</item>
+    </plurals>
+    <plurals name="flashcards_generate_dropped">
+        <item quantity="one">%1$d tarjeta se quedó fuera, porque estaba repetida o porque tu biblioteca ya la tenía.</item>
+        <item quantity="other">%1$d tarjetas se quedaron fuera, porque estaban repetidas o porque tu biblioteca ya las tenía.</item>
+    </plurals>
 </resources>

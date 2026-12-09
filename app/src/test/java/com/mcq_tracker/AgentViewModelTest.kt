@@ -215,7 +215,58 @@ class AgentViewModelTest {
     }
 
     @Test
-    fun `update section is reviewed but cannot write without a vault`() = runTest(dispatcher) {
+    fun `an update section lands on a kept note and the journal puts the old text back`() = runTest(dispatcher) {
+        val note = "# Photosynthesis\n\n## My Notes\nOld note\n"
+        val writes = mutableListOf<String>()
+        val dao = FakeQuestionDao().apply {
+            questions.value = listOf(
+                QuestionEntity(
+                    id = "Q1",
+                    course = "Biology",
+                    skill = "Light reactions",
+                    path = "Notes/Q1.md",
+                    sourcePath = "Notes/Q1.md",
+                    sourceUri = "content://docs/q1"
+                )
+            )
+        }
+        val provider = FakeProvider(
+            """
+            ```mcqtool
+            {"tool":"update_section","path":"Notes/Q1.md","heading":"My Notes","content":"New note"}
+            ```
+            """.trimIndent()
+        )
+        val vm = AgentViewModel(
+            AgentStore(FakeAgentDao()),
+            McqRepository(dao),
+            FlashcardsStore(AgentFakeFlashcardDao()),
+            provider,
+            noteRead = { note },
+            noteWrite = { _, text -> writes += text; true }
+        )
+        advanceUntilIdle()
+        vm.setMode("agent")
+        vm.setDraft("Change my note")
+        vm.send()
+        advanceUntilIdle()
+        assertEquals(1, vm.state.value.proposals.size)
+        vm.applyProposal(0)
+        advanceUntilIdle()
+        assertEquals(1, writes.size)
+        assertTrue(writes.first().contains("## My Notes\n\nNew note"))
+        assertTrue(writes.first().contains("# Photosynthesis"))
+        assertEquals(0, vm.state.value.proposals.size)
+        val record = vm.state.value.settings.journal.first()
+        assertEquals("note:Notes/Q1.md", record.changes.first().path)
+        vm.undoEdit(record.id)
+        advanceUntilIdle()
+        assertEquals(2, writes.size)
+        assertEquals(note, writes.last())
+    }
+
+    @Test
+    fun `update section is reviewed but cannot write without a kept file`() = runTest(dispatcher) {
         val provider = FakeProvider(
             """
             ```mcqtool
@@ -233,7 +284,10 @@ class AgentViewModelTest {
         vm.applyProposal(0)
         advanceUntilIdle()
         assertEquals(1, vm.state.value.proposals.size)
-        assertTrue(vm.state.value.error.contains("Android has no vault"))
+        // The row's blocker moved: the app now writes a section through a kept
+        // document URI, so the refusal names the missing file, not a vault.
+        assertEquals("note_not_kept", vm.state.value.errorCode)
+        assertTrue(vm.state.value.error.contains("No kept file matches Notes/Q1.md"))
     }
 
     @Test

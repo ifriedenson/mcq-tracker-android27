@@ -121,8 +121,7 @@ object AgentEdits {
         }
     }.toString()
 
-    fun decode(source: String): List<Record> {
-        if (source.isBlank()) return emptyList()
+    fun decode(source: String): List<Record> {        if (source.isBlank()) return emptyList()
         return runCatching {
             val array = JSONArray(source)
             (0 until array.length()).mapNotNull { index ->
@@ -142,4 +141,33 @@ object AgentEdits {
             }
         }.getOrDefault(emptyList()).take(MAX_JOURNAL_RECORDS)
     }
+
+    /**
+     * A note target resolved through the document URIs the app already keeps,
+     * the same no-vault route rows #57, #35 and #58 use. There is no vault, so an
+     * `update_section` proposal can only land on a note the app can open.
+     */
+    data class NoteTarget(val path: String, val uri: String)
+
+    /** The kept URI for [path], or null when no imported question kept one. */
+    fun noteTarget(path: String, kept: Map<String, String>): NoteTarget? {
+        val clean = path.trim()
+        if (clean.isEmpty()) return null
+        val uri = kept[clean]?.trim().orEmpty()
+        return if (uri.isEmpty()) null else NoteTarget(clean, uri)
+    }
+
+    /**
+     * The note text after the named section is replaced, or null when the heading
+     * is not allowed or the note has no such section, so the caller can say why
+     * instead of throwing at a tap.
+     */
+    fun sectionAfter(before: String, heading: String, content: String): String? =
+        runCatching { Agent.replaceSection(before, heading, content) }.getOrNull()
+
+    /** Journal key for a note the app wrote back through its kept URI. */
+    fun noteKey(path: String): String = "note:${path.trim()}"
+
+    fun notePathFromKey(key: String): String? =
+        if (key.startsWith("note:")) key.removePrefix("note:").trim().ifEmpty { null } else null
 }

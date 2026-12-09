@@ -45,6 +45,7 @@ import com.mcq_tracker.data.AppContainer
 import com.mcq_tracker.data.AssignmentNoteStore
 import com.mcq_tracker.data.ExamResourceStore
 import com.mcq_tracker.data.NoteWriter
+import com.mcq_tracker.domain.GenerationClient
 import com.mcq_tracker.domain.PracticeTools
 import com.mcq_tracker.domain.Reminder
 import com.mcq_tracker.domain.SessionMode
@@ -191,7 +192,18 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 val flashcardsFactory = viewModelFactory {
-                    initializer { FlashcardsViewModel(flashcardsStore) }
+                    initializer {
+                        // The generator uses the same provider settings, key store and
+                        // transport the Agent panel uses; the settings are read at call time.
+                        FlashcardsViewModel(
+                            flashcardsStore,
+                            generator = GenerationClient(
+                                store = AppContainer.agent(applicationContext),
+                                keys = ProviderKeyStore(applicationContext),
+                                transport = HttpProviderTransport()
+                            )
+                        )
+                    }
                 }
                 val agentFactory = viewModelFactory {
                     initializer {
@@ -200,7 +212,22 @@ class MainActivity : ComponentActivity() {
                             repo,
                             flashcardsStore,
                             transport = HttpProviderTransport(),
-                            keys = ProviderKeyStore(applicationContext)
+                            keys = ProviderKeyStore(applicationContext),
+                            noteRead = { uri ->
+                                runCatching {
+                                    applicationContext.contentResolver.openInputStream(Uri.parse(uri))?.use {
+                                        it.readBytes().toString(Charsets.UTF_8)
+                                    }
+                                }.getOrNull()
+                            },
+                            noteWrite = { uri, text ->
+                                runCatching {
+                                    applicationContext.contentResolver.openOutputStream(Uri.parse(uri), "wt")?.use {
+                                        it.write(text.toByteArray(Charsets.UTF_8))
+                                    }
+                                    true
+                                }.getOrDefault(false)
+                            }
                         )
                     }
                 }
