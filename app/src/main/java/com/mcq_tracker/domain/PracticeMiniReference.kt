@@ -21,68 +21,69 @@ object PracticeMiniReference {
     /** A string key: the panel turns it into words in the user's language. */
     const val INTRO = "practice_reference_sheet_intro"
 
+    /** Group and item names are string keys; the formulas are the same in every language. */
     val GROUPS = listOf(
         Group(
-            "Area and circumference",
+            "ref_group_area",
             listOf(
-                Item("Area of a circle", "A = πr²"),
-                Item("Circumference of a circle", "C = 2πr"),
-                Item("Area of a rectangle", "A = ℓw"),
-                Item("Area of a triangle", "A = ½bh"),
-                Item("Area of a trapezoid", "A = ½(b₁ + b₂)h"),
-                Item("Arc length", "s = (θ/360) · 2πr"),
-                Item("Area of a sector", "A = (θ/360) · πr²"),
+                Item("ref_area_circle", "A = πr²"),
+                Item("ref_circumference", "C = 2πr"),
+                Item("ref_area_rectangle", "A = ℓw"),
+                Item("ref_area_triangle", "A = ½bh"),
+                Item("ref_area_trapezoid", "A = ½(b₁ + b₂)h"),
+                Item("ref_arc_length", "s = (θ/360) · 2πr"),
+                Item("ref_area_sector", "A = (θ/360) · πr²"),
             ),
         ),
         Group(
-            "Volume",
+            "ref_group_volume",
             listOf(
-                Item("Rectangular solid", "V = ℓwh"),
-                Item("Cylinder", "V = πr²h"),
-                Item("Sphere", "V = (4/3)πr³"),
-                Item("Cone", "V = (1/3)πr²h"),
-                Item("Pyramid", "V = (1/3)Bh"),
+                Item("ref_rect_solid", "V = ℓwh"),
+                Item("ref_cylinder", "V = πr²h"),
+                Item("ref_sphere", "V = (4/3)πr³"),
+                Item("ref_cone", "V = (1/3)πr²h"),
+                Item("ref_pyramid", "V = (1/3)Bh"),
             ),
         ),
         Group(
-            "Right triangles",
+            "ref_group_right_triangles",
             listOf(
-                Item("Pythagorean theorem", "a² + b² = c²"),
-                Item("45°–45°–90° sides", "x, x, x√2"),
-                Item("30°–60°–90° sides", "x, x√3, 2x"),
+                Item("ref_pythagoras", "a² + b² = c²"),
+                Item("ref_triangle_45", "x, x, x√2"),
+                Item("ref_triangle_30", "x, x√3, 2x"),
             ),
         ),
         Group(
-            "Angles",
+            "ref_group_angles",
             listOf(
-                Item("Angles in a triangle", "180°"),
-                Item("Angles in a circle", "360° = 2π radians"),
-                Item("Degrees to radians", "radians = degrees · π/180"),
+                Item("ref_triangle_angles", "180°"),
+                Item("ref_circle_angles", "360° = 2π radians"),
+                Item("ref_degrees_radians", "radians = degrees · π/180"),
             ),
         ),
         Group(
-            "Quadratics",
+            "ref_group_quadratics",
             listOf(
-                Item("Quadratic formula", "x = (−b ± √(b² − 4ac)) / 2a"),
-                Item("Discriminant", "b² − 4ac"),
-                Item("Vertex x-value", "x = −b / 2a"),
+                Item("ref_quadratic_formula", "x = (−b ± √(b² − 4ac)) / 2a"),
+                Item("ref_discriminant", "b² − 4ac"),
+                Item("ref_vertex", "x = −b / 2a"),
             ),
         ),
         Group(
-            "Exponents and growth",
+            "ref_group_exponents",
             listOf(
-                Item("Product rule", "xᵃ · xᵇ = xᵃ⁺ᵇ"),
-                Item("Power rule", "(xᵃ)ᵇ = xᵃᵇ"),
-                Item("Exponential growth", "y = a(1 + r)ᵗ"),
-                Item("Exponential decay", "y = a(1 − r)ᵗ"),
+                Item("ref_product_rule", "xᵃ · xᵇ = xᵃ⁺ᵇ"),
+                Item("ref_power_rule", "(xᵃ)ᵇ = xᵃᵇ"),
+                Item("ref_exp_growth", "y = a(1 + r)ᵗ"),
+                Item("ref_exp_decay", "y = a(1 − r)ᵗ"),
             ),
         ),
         Group(
-            "Statistics",
+            "ref_group_statistics",
             listOf(
-                Item("Mean", "sum of values ÷ number of values"),
-                Item("Probability", "favorable outcomes ÷ total outcomes"),
-                Item("Rate", "distance = rate · time"),
+                Item("ref_mean", "sum of values ÷ number of values"),
+                Item("ref_probability", "favorable outcomes ÷ total outcomes"),
+                Item("ref_rate", "distance = rate · time"),
             ),
         ),
     )

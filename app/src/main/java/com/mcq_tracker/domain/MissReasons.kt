@@ -35,6 +35,13 @@ object MissReasons {
         return QUANT.containsMatchIn(hay)
     }
 
+    /**
+     * A string key for one stored reason id. The ids are saved in history, so
+     * they stay as they are; only the words on screen come from the table.
+     */
+    fun labelKey(id: String): String =
+        "miss_" + id.trim().lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_')
+
     fun forQuestion(question: QuestionEntity): List<String> {
         val types = if (isQuantSubject(question)) ALL.toList() else BASE.toList()
         val current = question.lastErrorType

@@ -59,6 +59,7 @@ import com.mcq_tracker.domain.SessionMode
 import com.mcq_tracker.ui.ExamPhase
 import com.mcq_tracker.ui.ExamUi
 import com.mcq_tracker.ui.components.SectionCard
+import com.mcq_tracker.ui.text.modeLabel
 import com.mcq_tracker.ui.tokens.McqSpacing
 
 /** Obsidian parity: the timed test (`exam-view.js`), setup and taking. */
@@ -388,7 +389,7 @@ private fun TakePanel(
                 Text(question.stimulus, style = MaterialTheme.typography.bodyLarge)
             }
             Text(
-                "$meta · ${QuestionMode.label(question.questionType)}",
+                "$meta · ${modeLabel(question.questionType)}",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )

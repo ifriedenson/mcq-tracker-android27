@@ -40,7 +40,8 @@ workflow now releases only when `versionName` is above the highest existing tag.
 | Practice tools | Done: the catalogue holds keys, and the sheet resolves tool labels, shortcut labels, directions, the calculator, the reference panel and the question menu |
 | Today | Done: the screen, the starter checklist, the due queue, the reading plans and the study log dialog read from the table. Text built in `TodayDashboard`, `Reminder`, `Frq`, `ReadingPlan.statusLabel` and `Assignments.formatEstimate` is still English |
 | Practice | Done: the start panel, the empty and summary panels, the active question, the verdict card, the set-aside card and the exclude dialog read from the table. `PracticeMiniReference.INTRO` is a key now |
-| Practice domain text | Still English: `QuestionMode.label`, `MissReasons`, `ResultDetails` lines and tags, `AnswerTypes` true/false labels, and the reference group and item names |
+| Shared domain text | Done: `QuestionMode.label`, `MissReasons.labelKey`, `ResultDetails` tags and summary lines, the true/false labels, the reference group and item names, and the session labels return keys. `ui/text/DomainText.kt` resolves them |
+| Grading text | Still English: `GradedAnswer.reason`, `NumericGrading` notes and the `ResultDetail.numericNote` line they build |
 | Study workspace, Reference and its sections, Insights | Still English in Kotlin: buttons, dialogs, status and error text |
 
 ## Rules that hold for every batch

@@ -92,6 +92,12 @@ import com.mcq_tracker.domain.StudyStatus
 import com.mcq_tracker.ui.SessionState
 import com.mcq_tracker.ui.components.ConfidenceRow
 import com.mcq_tracker.ui.components.SectionCard
+import com.mcq_tracker.ui.text.choiceTag
+import com.mcq_tracker.ui.text.missReasonLabel
+import com.mcq_tracker.ui.text.modeLabel
+import com.mcq_tracker.ui.text.sessionLabel
+import com.mcq_tracker.ui.text.summaryLine
+import com.mcq_tracker.ui.text.trueFalseLabel
 import com.mcq_tracker.ui.tokens.McqSpacing
 import kotlin.math.roundToInt
 
@@ -285,7 +291,7 @@ private fun SummaryPanel(
         state.notice?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
         }
-        SectionCard(state.label.ifBlank { stringResource(R.string.practice_session) }) {
+        SectionCard(sessionLabel(state.label).ifBlank { stringResource(R.string.practice_session) }) {
             Text(
                 stringResource(R.string.practice_summary_counts, state.answered, state.correctCount),
                 style = MaterialTheme.typography.bodyLarge
@@ -561,7 +567,7 @@ private fun ActivePanel(
             } else {
                 Text(
                     listOf(
-                        QuestionMode.label(q.questionType),
+                        modeLabel(q.questionType),
                         q.skill.ifBlank { stringResource(R.string.practice_untagged) },
                         q.difficulty
                     )
@@ -671,7 +677,7 @@ private fun ActivePanel(
                                     selected = label.letter in picked,
                                     enabled = !submitted,
                                     onClick = { picked = setOf(label.letter) },
-                                    label = { Text(label.text) }
+                                    label = { Text(trueFalseLabel(label.text)) }
                                 )
                             }
                         }
@@ -772,7 +778,7 @@ private fun ActivePanel(
                                             onClick = { onTagMiss(reason) },
                                             label = {
                                                 Text(
-                                                    reason,
+                                                    missReasonLabel(reason),
                                                     style = MaterialTheme.typography.labelSmall,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
@@ -966,7 +972,12 @@ private fun VerdictCard(
                 style = MaterialTheme.typography.titleMedium
             )
             Text(
-                stringResource(R.string.practice_time_line, detail.timeLine),
+                stringResource(
+                    R.string.practice_time_line,
+                    detail.targetClock?.let {
+                        stringResource(R.string.result_time_target, detail.timeLine, it)
+                    } ?: detail.timeLine
+                ),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
@@ -985,7 +996,7 @@ private fun VerdictCard(
                     )
                     if (choice.tag.isNotBlank()) {
                         Text(
-                            choice.tag,
+                            choiceTag(choice.tag),
                             style = MaterialTheme.typography.labelSmall,
                             color = if (choice.isKey) MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.error
@@ -1015,7 +1026,7 @@ private fun VerdictCard(
                 }
             }
 
-            detail.summary?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            detail.summary?.let { Text(summaryLine(it), style = MaterialTheme.typography.bodyMedium) }
             detail.numericNote?.let {
                 Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
             }

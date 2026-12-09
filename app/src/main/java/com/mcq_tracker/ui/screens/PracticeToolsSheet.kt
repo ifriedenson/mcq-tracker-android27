@@ -91,6 +91,47 @@ private val SHORTCUT_LABELS = mapOf(
     "Ctrl/⌘ + 0" to R.string.practice_shortcut_zoom_reset,
 )
 
+private val REF_GROUP_KEYS = mapOf(
+    "ref_group_area" to R.string.ref_group_area,
+    "ref_group_volume" to R.string.ref_group_volume,
+    "ref_group_right_triangles" to R.string.ref_group_right_triangles,
+    "ref_group_angles" to R.string.ref_group_angles,
+    "ref_group_quadratics" to R.string.ref_group_quadratics,
+    "ref_group_exponents" to R.string.ref_group_exponents,
+    "ref_group_statistics" to R.string.ref_group_statistics,
+)
+
+private val REF_ITEM_KEYS = mapOf(
+    "ref_area_circle" to R.string.ref_area_circle,
+    "ref_circumference" to R.string.ref_circumference,
+    "ref_area_rectangle" to R.string.ref_area_rectangle,
+    "ref_area_triangle" to R.string.ref_area_triangle,
+    "ref_area_trapezoid" to R.string.ref_area_trapezoid,
+    "ref_arc_length" to R.string.ref_arc_length,
+    "ref_area_sector" to R.string.ref_area_sector,
+    "ref_rect_solid" to R.string.ref_rect_solid,
+    "ref_cylinder" to R.string.ref_cylinder,
+    "ref_sphere" to R.string.ref_sphere,
+    "ref_cone" to R.string.ref_cone,
+    "ref_pyramid" to R.string.ref_pyramid,
+    "ref_pythagoras" to R.string.ref_pythagoras,
+    "ref_triangle_45" to R.string.ref_triangle_45,
+    "ref_triangle_30" to R.string.ref_triangle_30,
+    "ref_triangle_angles" to R.string.ref_triangle_angles,
+    "ref_circle_angles" to R.string.ref_circle_angles,
+    "ref_degrees_radians" to R.string.ref_degrees_radians,
+    "ref_quadratic_formula" to R.string.ref_quadratic_formula,
+    "ref_discriminant" to R.string.ref_discriminant,
+    "ref_vertex" to R.string.ref_vertex,
+    "ref_product_rule" to R.string.ref_product_rule,
+    "ref_power_rule" to R.string.ref_power_rule,
+    "ref_exp_growth" to R.string.ref_exp_growth,
+    "ref_exp_decay" to R.string.ref_exp_decay,
+    "ref_mean" to R.string.ref_mean,
+    "ref_probability" to R.string.ref_probability,
+    "ref_rate" to R.string.ref_rate,
+)
+
 private val DIRECTION_LABELS = mapOf(
     "practice_directions_1" to R.string.practice_directions_1,
     "practice_directions_2" to R.string.practice_directions_2,
@@ -367,10 +408,17 @@ private fun ReferencePanel(question: QuestionEntity) {
         color = MaterialTheme.colorScheme.outline
     )
     sheet.groups.forEach { group ->
-        Text(group.group, style = MaterialTheme.typography.titleSmall)
+        Text(
+            stringResource(REF_GROUP_KEYS.getValue(group.group)),
+            style = MaterialTheme.typography.titleSmall
+        )
         group.items.forEach { item ->
             Row(Modifier.fillMaxWidth()) {
-                Text(item.name, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                Text(
+                    stringResource(REF_ITEM_KEYS.getValue(item.name)),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.weight(1f)
+                )
                 Text(item.formula, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1.25f))
             }
         }

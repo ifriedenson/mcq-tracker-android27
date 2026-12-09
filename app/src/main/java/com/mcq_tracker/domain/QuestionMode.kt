@@ -32,13 +32,13 @@ object QuestionMode {
         return SELF
     }
 
-    /** Human-readable label for the mode, used on cards and result lines. */
+    /** A string key for the mode, used on cards and result lines. */
     fun label(mode: String): String = when (mode) {
-        MULTI -> "Select all"
-        TF -> "True/False"
-        SPR -> "Written"
-        MATCH -> "Matching"
-        SELF -> "Self-graded"
-        else -> "Multiple choice"
+        MULTI -> "mode_multi"
+        TF -> "mode_tf"
+        SPR -> "mode_spr"
+        MATCH -> "mode_match"
+        SELF -> "mode_self"
+        else -> "mode_mcq"
     }
 }

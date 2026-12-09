@@ -255,12 +255,12 @@ fun TodayScreen(
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
                     Button(
-                        onClick = { if (plan.poolIds.isNotEmpty()) onStartIds(plan.poolIds, "Study plan") },
+                        onClick = { if (plan.poolIds.isNotEmpty()) onStartIds(plan.poolIds, "session_study_plan") },
                         enabled = plan.poolIds.isNotEmpty(),
                         modifier = Modifier.weight(1f).heightIn(min = McqSpacing.touchMin)
                     ) { Text(stringResource(R.string.today_start_ten)) }
                     OutlinedButton(
-                        onClick = { if (plan.cramIds.isNotEmpty()) onStartIds(plan.cramIds, "Cram 10 min") },
+                        onClick = { if (plan.cramIds.isNotEmpty()) onStartIds(plan.cramIds, "session_cram") },
                         enabled = plan.cramIds.isNotEmpty(),
                         modifier = Modifier.weight(1f).heightIn(min = McqSpacing.touchMin)
                     ) { Text(stringResource(R.string.today_cram_ten)) }
@@ -541,7 +541,7 @@ fun TodayScreen(
                             onClick = {
                                 onStartIds(
                                     due.all.filter { it.type == TodayDashboard.ItemType.QUESTION }.map { it.id },
-                                    "today"
+                                    "session_today"
                                 )
                             },
                             modifier = Modifier.weight(1f).heightIn(min = McqSpacing.touchMin)
@@ -743,7 +743,7 @@ fun TodayScreen(
             onClose = { showQueue = false },
             onStartIds = { ids ->
                 showQueue = false
-                onStartIds(ids, "the due queue")
+                onStartIds(ids, "session_due_queue")
             },
             onReviewCards = { ids ->
                 showQueue = false
