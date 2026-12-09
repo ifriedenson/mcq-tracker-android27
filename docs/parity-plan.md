@@ -43,7 +43,8 @@ workflow now releases only when `versionName` is above the highest existing tag.
 | Shared domain text | Done: `QuestionMode.label`, `MissReasons.labelKey`, `ResultDetails` tags and summary lines, the true/false labels, the reference group and item names, and the session labels return keys. `ui/text/DomainText.kt` resolves them |
 | Grading text | Still English: `GradedAnswer.reason`, `NumericGrading` notes and the `ResultDetail.numericNote` line they build |
 | Study workspace, part 1 | Done: the header, the eleven tab labels, the Feynman section and the topic planner read from the table |
-| Study workspace, part 2 | Still English: subjects, courses, tasks, time blocks, annotations, deep notes, vocabulary and course health, plus `StudyWorkspace.FEYNMAN_STEPS`, `FEYNMAN_PROMPTS` and `SCORE_LABELS` |
+| Study workspace, part 2 | Done: the subjects and courses sections, and `StudyWorkspace.FEYNMAN_STEPS`, `FEYNMAN_PROMPTS` and `SCORE_LABELS` are keys |
+| Study workspace, part 3 | Still English: tasks, flow, time blocks, annotations, deep notes, vocabulary and course health |
 | Reference and its sections, Insights | Still English in Kotlin: buttons, dialogs, status and error text |
 
 ## Rules that hold for every batch

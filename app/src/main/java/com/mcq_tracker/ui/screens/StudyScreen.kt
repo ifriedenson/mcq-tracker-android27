@@ -59,6 +59,26 @@ import kotlin.math.roundToInt
  * Study Tools and Study statistics are separate screens, matching the plugin's
  * separate views, and are reachable here.
  */
+private val STEP_KEYS = mapOf(
+    "study_feynman_step_1" to R.string.study_feynman_step_1,
+    "study_feynman_step_2" to R.string.study_feynman_step_2,
+    "study_feynman_step_3" to R.string.study_feynman_step_3,
+    "study_feynman_step_4" to R.string.study_feynman_step_4,
+)
+
+private val PROMPT_KEYS = mapOf(
+    "study_feynman_prompt_1" to R.string.study_feynman_prompt_1,
+    "study_feynman_prompt_2" to R.string.study_feynman_prompt_2,
+    "study_feynman_prompt_3" to R.string.study_feynman_prompt_3,
+    "study_feynman_prompt_4" to R.string.study_feynman_prompt_4,
+)
+
+private val SCORE_KEYS = mapOf(
+    "study_clarity" to R.string.study_clarity,
+    "study_accuracy" to R.string.study_accuracy,
+    "study_simplicity" to R.string.study_simplicity,
+)
+
 private val TAB_KEYS = mapOf(
     "study_tab_feynman" to R.string.study_tab_feynman,
     "study_tab_planner" to R.string.study_tab_planner,
@@ -186,12 +206,14 @@ private fun FeynmanSection(state: StudyUi, vm: StudyViewModel) {
             )
             Text(
                 if (weak.isEmpty()) stringResource(R.string.study_no_weak)
-                else stringResource(
-                    R.string.study_review_weak,
-                    weak.joinToString(", ") {
-                        StudyWorkspace.SCORE_LABELS[listOf("clarity", "accuracy", "simplicity").indexOf(it)]
+                else {
+                    val names = ArrayList<String>()
+                    for (dimension in weak) {
+                        val at = listOf("clarity", "accuracy", "simplicity").indexOf(dimension)
+                        names += stringResource(SCORE_KEYS.getValue(StudyWorkspace.SCORE_LABELS[at]))
                     }
-                ),
+                    stringResource(R.string.study_review_weak, names.joinToString(", "))
+                },
                 style = MaterialTheme.typography.bodyMedium
             )
             OutlinedButton(onClick = { vm.reopenFeynman(active.id) }) {
@@ -215,10 +237,18 @@ private fun FeynmanSection(state: StudyUi, vm: StudyViewModel) {
                 color = MaterialTheme.colorScheme.outline
             )
             Text(
-                stringResource(R.string.study_step_title, step + 1, StudyWorkspace.FEYNMAN_STEPS[step]),
+                stringResource(
+                    R.string.study_step_title,
+                    step + 1,
+                    stringResource(STEP_KEYS.getValue(StudyWorkspace.FEYNMAN_STEPS[step]))
+                ),
                 style = MaterialTheme.typography.titleMedium
             )
-            Text(StudyWorkspace.FEYNMAN_PROMPTS[step], style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline)
+            Text(
+                stringResource(PROMPT_KEYS.getValue(StudyWorkspace.FEYNMAN_PROMPTS[step])),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.outline
+            )
             OutlinedTextField(
                 answer,
                 { vm.setDraft(answerKey, it) },
@@ -504,36 +534,61 @@ private fun SubjectsSection(state: StudyUi, vm: StudyViewModel) {
     val name = state.draft("subjects.name")
     val folder = state.draft("subjects.folder")
     val color = state.drafts["subjects.color"] ?: "#7c9cf5"
-    SectionCard("Add a subject") {
-        OutlinedTextField(name, { vm.setDraft("subjects.name", it) }, label = { Text("Subject") }, placeholder = { Text("Biology") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(folder, { vm.setDraft("subjects.folder", it) }, label = { Text("Folder") }, placeholder = { Text("Courses/Biology") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(color, { vm.setDraft("subjects.color", it) }, label = { Text("Color") }, placeholder = { Text("#7c9cf5") }, modifier = Modifier.fillMaxWidth())
-        Button(onClick = { vm.addSubject(name, folder, color) }) { Text("Add subject") }
+    SectionCard(stringResource(R.string.study_add_subject_title)) {
+        OutlinedTextField(
+            name,
+            { vm.setDraft("subjects.name", it) },
+            label = { Text(stringResource(R.string.study_subject)) },
+            placeholder = { Text(stringResource(R.string.study_course_hint)) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            folder,
+            { vm.setDraft("subjects.folder", it) },
+            label = { Text(stringResource(R.string.study_folder)) },
+            placeholder = { Text(stringResource(R.string.study_folder_hint)) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            color,
+            { vm.setDraft("subjects.color", it) },
+            label = { Text(stringResource(R.string.study_color)) },
+            placeholder = { Text("#7c9cf5") },
+            modifier = Modifier.fillMaxWidth()
+        )
+        Button(onClick = { vm.addSubject(name, folder, color) }) {
+            Text(stringResource(R.string.study_add_subject))
+        }
     }
 
     val subjects = state.workspace.subjects
     if (subjects.isEmpty()) {
         EmptyState(
-            "Add the courses you are tracking",
+            stringResource(R.string.study_subjects_empty_title),
             listOf(
-                "Give each subject a name and a folder.",
-                "Pick a colour for course chips and dashboards.",
-                "Add projects or absences from this tab later."
+                stringResource(R.string.study_subjects_empty_1),
+                stringResource(R.string.study_subjects_empty_2),
+                stringResource(R.string.study_subjects_empty_3)
             )
         )
         return
     }
 
     val filter = state.draft("subjects.filter")
-    SectionCard("Subjects") {
-        OutlinedTextField(filter, { vm.setDraft("subjects.filter", it) }, label = { Text("Search subjects") }, modifier = Modifier.fillMaxWidth())
+    SectionCard(stringResource(R.string.study_subjects)) {
+        OutlinedTextField(
+            filter,
+            { vm.setDraft("subjects.filter", it) },
+            label = { Text(stringResource(R.string.study_search_subjects)) },
+            modifier = Modifier.fillMaxWidth()
+        )
         val rows = StudyWorkspace.subjectRows(state.workspace).filter {
             "${it.subject.name} ${it.subject.folder} ${it.subject.projects.joinToString(" ") { project -> project.title }}"
                 .lowercase()
                 .contains(filter.lowercase())
         }
         if (rows.isEmpty()) {
-            Text("No subject matches that search.", style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.study_no_match), style = MaterialTheme.typography.bodyMedium)
         }
         rows.forEach { row ->
             val subject = row.subject
@@ -543,23 +598,33 @@ private fun SubjectsSection(state: StudyUi, vm: StudyViewModel) {
                 TextButton(onClick = { vm.deleteSubject(subject.id) }) { Text("Delete") }
             }
             Text(
-                "${row.absences} absence${if (row.absences == 1) "" else "s"} · ${row.openProjects} open project${if (row.openProjects == 1) "" else "s"}" +
-                    if (subject.folder.isNotBlank()) " · ${subject.folder}" else "",
+                stringResource(R.string.study_subject_line, row.absences, row.openProjects) +
+                    if (subject.folder.isNotBlank()) {
+                        stringResource(R.string.study_folder_suffix, subject.folder)
+                    } else "",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
             row.nextProject?.let {
-                Text("Next project: ${it.title} · due ${it.due}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                Text(
+                    stringResource(R.string.study_next_project, it.title, it.due),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
             }
             subject.projects.take(8).forEach { project ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        "${if (project.done) "✓" else "○"} ${project.title}${if (project.due.isNotBlank()) " · due ${project.due}" else ""}",
+                        (if (project.done) "✓" else "○") + " " + project.title +
+                            if (project.due.isNotBlank()) stringResource(R.string.study_project_due, project.due) else "",
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.weight(1f)
                     )
                     TextButton(onClick = { vm.toggleProject(subject.id, project.id) }) {
-                        Text(if (project.done) "Reopen" else "Done")
+                        Text(
+                            if (project.done) stringResource(R.string.study_reopen)
+                            else stringResource(R.string.study_done)
+                        )
                     }
                     TextButton(onClick = { vm.deleteProject(subject.id, project.id) }) { Text("Delete") }
                 }
@@ -570,31 +635,56 @@ private fun SubjectsSection(state: StudyUi, vm: StudyViewModel) {
     var projectSubject by remember(subjects) { mutableStateOf(subjects.first().id) }
     val projectTitle = state.draft("subjects.projectTitle")
     val projectDue = state.draft("subjects.projectDue")
-    SectionCard("Add a project") {
+    SectionCard(stringResource(R.string.study_add_project_title)) {
         Text(
-            "Projects are local to the subject and never create notes. Mark one done when it is submitted.",
+            stringResource(R.string.study_project_body),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.outline
         )
         SubjectChoice(subjects, projectSubject) { projectSubject = it }
-        OutlinedTextField(projectTitle, { vm.setDraft("subjects.projectTitle", it) }, label = { Text("Project") }, placeholder = { Text("Cell lab report") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(projectDue, { vm.setDraft("subjects.projectDue", it) }, label = { Text("Due (optional, YYYY-MM-DD)") }, modifier = Modifier.fillMaxWidth())
-        Button(onClick = { vm.addProject(projectSubject, projectTitle, projectDue) }) { Text("Add project") }
+        OutlinedTextField(
+            projectTitle,
+            { vm.setDraft("subjects.projectTitle", it) },
+            label = { Text(stringResource(R.string.study_project)) },
+            placeholder = { Text(stringResource(R.string.study_project_hint)) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            projectDue,
+            { vm.setDraft("subjects.projectDue", it) },
+            label = { Text(stringResource(R.string.study_due_optional)) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        Button(onClick = { vm.addProject(projectSubject, projectTitle, projectDue) }) {
+            Text(stringResource(R.string.study_add_project))
+        }
     }
 
     var absenceSubject by remember(subjects) { mutableStateOf(subjects.first().name) }
     val absenceDate = state.drafts["subjects.absenceDate"] ?: LocalDate.now().toString()
     val absenceReason = state.draft("subjects.absenceReason")
-    SectionCard("Log an absence") {
+    SectionCard(stringResource(R.string.study_log_absence_title)) {
         SubjectChoice(subjects, absenceSubject, useName = true) { absenceSubject = it }
-        OutlinedTextField(absenceDate, { vm.setDraft("subjects.absenceDate", it) }, label = { Text("Date (YYYY-MM-DD)") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(absenceReason, { vm.setDraft("subjects.absenceReason", it) }, label = { Text("Reason (optional)") }, modifier = Modifier.fillMaxWidth())
-        Button(onClick = { vm.addAbsence(absenceSubject, absenceDate, absenceReason) }) { Text("Add absence") }
+        OutlinedTextField(
+            absenceDate,
+            { vm.setDraft("subjects.absenceDate", it) },
+            label = { Text(stringResource(R.string.study_date_iso)) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            absenceReason,
+            { vm.setDraft("subjects.absenceReason", it) },
+            label = { Text(stringResource(R.string.study_reason_optional)) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        Button(onClick = { vm.addAbsence(absenceSubject, absenceDate, absenceReason) }) {
+            Text(stringResource(R.string.study_add_absence))
+        }
     }
 
     val absences = state.workspace.absences.sortedByDescending { it.date }
     if (absences.isNotEmpty()) {
-        SectionCard("Absences") {
+        SectionCard(stringResource(R.string.study_absences)) {
             absences.take(12).forEach { absence ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -609,7 +699,7 @@ private fun SubjectsSection(state: StudyUi, vm: StudyViewModel) {
         }
     }
     Text(
-        "Lecture counts and attendance need the plugin's lecture log, which is not part of this batch.",
+        stringResource(R.string.study_lecture_boundary),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.outline
     )
@@ -641,50 +731,106 @@ private fun CoursesSection(state: StudyUi, vm: StudyViewModel) {
     val gradeScore = state.draft("courses.gradeScore")
     val gradeWeight = state.drafts["courses.gradeWeight"] ?: "1"
     val gradeDate = state.drafts["courses.gradeDate"] ?: LocalDate.now().toString()
-    SectionCard("Add a course grade") {
+    SectionCard(stringResource(R.string.study_add_grade_title)) {
         Text(
-            "Grade chips are local estimates from weighted entries. Subjects and lectures are read from their own modules; nothing is written back to those notes.",
+            stringResource(R.string.study_grade_body),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.outline
         )
-        OutlinedTextField(gradeCourse, { vm.setDraft("courses.gradeCourse", it) }, label = { Text(stringResource(R.string.study_course)) }, placeholder = { Text(stringResource(R.string.study_course_hint)) }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(gradeTitle, { vm.setDraft("courses.gradeTitle", it) }, label = { Text("Grade item") }, placeholder = { Text("Midterm") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(
+            gradeCourse,
+            { vm.setDraft("courses.gradeCourse", it) },
+            label = { Text(stringResource(R.string.study_course)) },
+            placeholder = { Text(stringResource(R.string.study_course_hint)) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            gradeTitle,
+            { vm.setDraft("courses.gradeTitle", it) },
+            label = { Text(stringResource(R.string.study_grade_item)) },
+            placeholder = { Text(stringResource(R.string.study_grade_item_hint)) },
+            modifier = Modifier.fillMaxWidth()
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-            OutlinedTextField(gradeScore, { vm.setDraft("courses.gradeScore", it) }, label = { Text("Score") }, placeholder = { Text("85") }, modifier = Modifier.weight(1f))
-            OutlinedTextField(gradeWeight, { vm.setDraft("courses.gradeWeight", it) }, label = { Text("Weight") }, placeholder = { Text("1") }, modifier = Modifier.weight(1f))
+            OutlinedTextField(
+                gradeScore,
+                { vm.setDraft("courses.gradeScore", it) },
+                label = { Text(stringResource(R.string.study_score)) },
+                placeholder = { Text("85") },
+                modifier = Modifier.weight(1f)
+            )
+            OutlinedTextField(
+                gradeWeight,
+                { vm.setDraft("courses.gradeWeight", it) },
+                label = { Text(stringResource(R.string.study_weight)) },
+                placeholder = { Text("1") },
+                modifier = Modifier.weight(1f)
+            )
         }
-        OutlinedTextField(gradeDate, { vm.setDraft("courses.gradeDate", it) }, label = { Text("Date") }, modifier = Modifier.fillMaxWidth())
-        Button(onClick = { vm.addGrade(gradeCourse, gradeTitle, gradeScore, gradeWeight, gradeDate) }) { Text("Add grade") }
+        OutlinedTextField(
+            gradeDate,
+            { vm.setDraft("courses.gradeDate", it) },
+            label = { Text(stringResource(R.string.study_date)) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        Button(onClick = { vm.addGrade(gradeCourse, gradeTitle, gradeScore, gradeWeight, gradeDate) }) {
+            Text(stringResource(R.string.study_add_grade))
+        }
     }
 
     val lectureCourse = state.draft("courses.lectureCourse")
     val lectureDate = state.drafts["courses.lectureDate"] ?: LocalDate.now().toString()
     val lectureTitle = state.draft("courses.lectureTitle")
     val lectureTopics = state.draft("courses.lectureTopics")
-    SectionCard("Log a lecture") {
+    SectionCard(stringResource(R.string.study_log_lecture_title)) {
         Text(
-            "Lecture and absence counts become attendance in the course cards and feed Course health. The log stays local and writes no note.",
+            stringResource(R.string.study_lecture_body),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.outline
         )
-        OutlinedTextField(lectureCourse, { vm.setDraft("courses.lectureCourse", it) }, label = { Text(stringResource(R.string.study_course)) }, placeholder = { Text(stringResource(R.string.study_course_hint)) }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(lectureDate, { vm.setDraft("courses.lectureDate", it) }, label = { Text("Date") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(lectureTitle, { vm.setDraft("courses.lectureTitle", it) }, label = { Text("Lecture title") }, placeholder = { Text("Cell respiration") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(lectureTopics, { vm.setDraft("courses.lectureTopics", it) }, label = { Text("Topics (optional)") }, minLines = 2, modifier = Modifier.fillMaxWidth())
-        Button(onClick = { vm.addLecture(lectureCourse, lectureDate, lectureTitle, lectureTopics) }) { Text("Add lecture") }
+        OutlinedTextField(
+            lectureCourse,
+            { vm.setDraft("courses.lectureCourse", it) },
+            label = { Text(stringResource(R.string.study_course)) },
+            placeholder = { Text(stringResource(R.string.study_course_hint)) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            lectureDate,
+            { vm.setDraft("courses.lectureDate", it) },
+            label = { Text(stringResource(R.string.study_date)) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            lectureTitle,
+            { vm.setDraft("courses.lectureTitle", it) },
+            label = { Text(stringResource(R.string.study_lecture_title)) },
+            placeholder = { Text(stringResource(R.string.study_lecture_hint)) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            lectureTopics,
+            { vm.setDraft("courses.lectureTopics", it) },
+            label = { Text(stringResource(R.string.study_topics_optional)) },
+            minLines = 2,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Button(onClick = { vm.addLecture(lectureCourse, lectureDate, lectureTitle, lectureTopics) }) {
+            Text(stringResource(R.string.study_add_lecture))
+        }
     }
 
     val dashboard = StudyWorkspace.courseDashboard(state.workspace)
     if (dashboard.isEmpty()) {
         EmptyState(
-            "Build a course dashboard",
+            stringResource(R.string.study_courses_empty_title),
             listOf(
-                "Add a subject or a first grade above.",
-                "Weighted entries become the course average.",
-                "Open a course overview for lectures, exams and readings."
+                stringResource(R.string.study_courses_empty_1),
+                stringResource(R.string.study_courses_empty_2),
+                stringResource(R.string.study_courses_empty_3)
             )
         )
-        Text("Add a grade or a subject to build the course dashboard.", style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.study_courses_empty_body), style = MaterialTheme.typography.bodyMedium)
         return
     }
     val grades = state.workspace.grades
@@ -692,10 +838,16 @@ private fun CoursesSection(state: StudyUi, vm: StudyViewModel) {
     val overall = if (totalWeight > 0) (grades.sumOf { it.score * it.weight } / totalWeight * 10).roundToInt() / 10.0 else 0.0
     Card(Modifier.fillMaxWidth()) {
         Row(Modifier.padding(McqSpacing.s12), horizontalArrangement = Arrangement.spacedBy(McqSpacing.s16)) {
-            CourseStat(dashboard.size.toString(), "courses")
-            CourseStat(grades.size.toString(), "grades")
-            CourseStat(if (totalWeight > 0) "$overall%" else "—", "weighted average")
-            CourseStat(dashboard.count { it.graded }.toString(), "courses graded")
+            CourseStat(dashboard.size.toString(), stringResource(R.string.study_stat_courses))
+            CourseStat(grades.size.toString(), stringResource(R.string.study_stat_grades))
+            CourseStat(
+                if (totalWeight > 0) stringResource(R.string.study_percent, overall.toString()) else "—",
+                stringResource(R.string.study_stat_average)
+            )
+            CourseStat(
+                dashboard.count { it.graded }.toString(),
+                stringResource(R.string.study_stat_graded)
+            )
         }
     }
     dashboard.forEach { course ->
@@ -703,24 +855,44 @@ private fun CoursesSection(state: StudyUi, vm: StudyViewModel) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(12.dp).background(parseColor(course.color), CircleShape))
                 Text(
-                    if (course.graded) "${course.letter} · ${course.weighted}%" else "No grades",
+                    if (course.graded) stringResource(R.string.study_letter_pct, course.letter, course.weighted)
+                    else stringResource(R.string.study_no_grades),
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(start = McqSpacing.s8)
                 )
             }
             Text(
-                "${course.lectures} lecture${if (course.lectures == 1) "" else "s"} · ${course.absences} absence${if (course.absences == 1) "" else "s"}" +
-                    (course.attendance?.let { " · $it% attendance" } ?: "") +
-                    if (course.folder.isNotBlank()) " · ${course.folder}" else "",
+                stringResource(R.string.study_course_line, course.lectures, course.absences) +
+                    (course.attendance?.let { stringResource(R.string.study_attendance_suffix, it) } ?: "") +
+                    if (course.folder.isNotBlank()) {
+                        stringResource(R.string.study_folder_suffix, course.folder)
+                    } else "",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
-            course.lastLecture?.let { Text("Last lecture: ${it.date} · ${it.title}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline) }
+            course.lastLecture?.let {
+                Text(
+                    stringResource(R.string.study_last_lecture, it.date, it.title),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
+            }
             course.grades.take(8).forEach { grade ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("${grade.title} · ${grade.score}%", style = MaterialTheme.typography.bodyMedium)
-                        Text("${grade.date.ifBlank { "No date" }} · weight ${grade.weight}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                        Text(
+                            stringResource(R.string.study_grade_row, grade.title, grade.score),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Text(
+                            stringResource(
+                                R.string.study_grade_meta,
+                                grade.date.ifBlank { stringResource(R.string.study_no_date) },
+                                grade.weight
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.outline
+                        )
                     }
                     TextButton(onClick = { vm.deleteGrade(grade.id) }) { Text("Delete") }
                 }
@@ -729,7 +901,7 @@ private fun CoursesSection(state: StudyUi, vm: StudyViewModel) {
     }
     val lectures = state.workspace.lectures.sortedByDescending { it.date }
     if (lectures.isNotEmpty()) {
-        SectionCard("Lecture log") {
+        SectionCard(stringResource(R.string.study_lecture_log)) {
             lectures.take(12).forEach { lecture ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -742,7 +914,7 @@ private fun CoursesSection(state: StudyUi, vm: StudyViewModel) {
         }
     }
     Text(
-        "Class-note dots and Overview need class notes, so they stay a documented boundary for this tab.",
+        stringResource(R.string.study_class_boundary),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.outline
     )

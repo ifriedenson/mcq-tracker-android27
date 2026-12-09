@@ -38,15 +38,21 @@ object StudyWorkspace {
 
     val VOCAB_LADDER = listOf(1, 3, 7, 21, 60, 120)
 
-    val FEYNMAN_STEPS = listOf("Explain it simply", "Find the gaps", "Simplify and connect", "Teach it back")
+    /** Step names, prompts and score labels are string keys; the screen resolves them. */
+    val FEYNMAN_STEPS = listOf(
+        "study_feynman_step_1",
+        "study_feynman_step_2",
+        "study_feynman_step_3",
+        "study_feynman_step_4"
+    )
     val FEYNMAN_KEYS = listOf("explain", "gaps", "simplify", "teach")
     val FEYNMAN_PROMPTS = listOf(
-        "Write what you already know without looking anything up.",
-        "Where did you hesitate, hand-wave or use a term you cannot define?",
-        "Rewrite the explanation with a concrete example or analogy.",
-        "Explain it again as if teaching someone who has never seen it."
+        "study_feynman_prompt_1",
+        "study_feynman_prompt_2",
+        "study_feynman_prompt_3",
+        "study_feynman_prompt_4"
     )
-    val SCORE_LABELS = listOf("Clarity", "Accuracy", "Simplicity")
+    val SCORE_LABELS = listOf("study_clarity", "study_accuracy", "study_simplicity")
 
     data class FlowExcerpt(
         val id: String,
