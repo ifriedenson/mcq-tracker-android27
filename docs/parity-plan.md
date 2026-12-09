@@ -66,6 +66,8 @@ workflow now releases only when `versionName` is above the highest existing tag.
 | Welcome | Done: the steps and buttons read from the table; the example question stays English |
 | Flashcards | Done: the deck, review, form and settings cards read from the table |
 | Mixed review | Done: the session, ratings and hints read from the table |
+| FRQ | Done: the prompt list, rubric, self-grade and editor read from the table |
+| Stats dashboard | Done: the tiles, weak spots, calibration and activity read from the table |
 
 ## Rules that hold for every batch
 
