@@ -3,6 +3,7 @@ package com.mcq_tracker.ui.text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.mcq_tracker.R
+import com.mcq_tracker.domain.GradedAnswer
 import com.mcq_tracker.domain.MissReasons
 import com.mcq_tracker.domain.QuestionMode
 import com.mcq_tracker.domain.ResultDetails
@@ -79,6 +80,33 @@ fun trueFalseLabel(text: String): String = when (text) {
     "True" -> stringResource(R.string.answer_true)
     "False" -> stringResource(R.string.answer_false)
     else -> text
+}
+
+private val GRADING_KEYS = mapOf(
+    "grading_exact_text" to R.string.grading_exact_text,
+    "grading_equivalent" to R.string.grading_equivalent,
+    "grading_no_answer" to R.string.grading_no_answer,
+    "grading_text_answer" to R.string.grading_text_answer,
+    "grading_unreadable" to R.string.grading_unreadable,
+    "grading_no_match" to R.string.grading_no_match,
+    "grading_missing" to R.string.grading_missing,
+    "grading_extra" to R.string.grading_extra,
+    "grading_choose_tf" to R.string.grading_choose_tf,
+)
+
+/**
+ * The reason on screen. The stored English reason stays for the export file and
+ * is the fallback when a sentence has no key yet.
+ */
+@Composable
+fun gradingReason(answer: GradedAnswer): String {
+    val res = GRADING_KEYS[answer.reasonKey] ?: return answer.reason
+    val args = answer.reasonArgs
+    return when (args.size) {
+        0 -> stringResource(res)
+        1 -> stringResource(res, args[0])
+        else -> stringResource(res, args[0], args[1])
+    }
 }
 
 private val SESSION_KEYS = mapOf(

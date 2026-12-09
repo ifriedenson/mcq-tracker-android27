@@ -748,4 +748,33 @@
     <string name="study_no_date">No date</string>
     <string name="study_lecture_log">Lecture log</string>
     <string name="study_class_boundary">Class-note dots and Overview need class notes, so they stay a documented boundary for this tab.</string>
+
+    <!-- Grading text shown on screen. The export keeps the English reason. -->
+    <string name="grading_exact_text">Exact text match.</string>
+    <string name="grading_equivalent">The expression expands to the same polynomial.</string>
+    <string name="grading_no_answer">Enter a number to be graded.</string>
+    <string name="grading_text_answer">The stored answer is text, not a number.</string>
+    <string name="grading_unreadable">Use a decimal, fraction, scientific notation or percentage, such as 0.75, 3/4 or 7.5 × 10⁻¹.</string>
+    <plurals name="grading_sigfigs_exact">
+        <item quantity="one">Use exactly %1$d significant figure; “%2$s” has %3$d.</item>
+        <item quantity="other">Use exactly %1$d significant figures; “%2$s” has %3$d.</item>
+    </plurals>
+    <plurals name="grading_sigfigs_min">
+        <item quantity="one">Use at least %1$d significant figure; “%2$s” has %3$d.</item>
+        <item quantity="other">Use at least %1$d significant figures; “%2$s” has %3$d.</item>
+    </plurals>
+    <string name="grading_range_units">The stored range uses incompatible units.</string>
+    <string name="grading_unit_dimension">Unit %1$s is not compatible with %2$s.</string>
+    <string name="grading_unit_unknown">Unit %1$s is not recognized.</string>
+    <string name="grading_cannot_compare">%1$s cannot be compared with %2$s.</string>
+    <string name="grading_inside_range">Inside the accepted range %1$s.</string>
+    <string name="grading_outside_range">%1$s is outside %2$s.</string>
+    <string name="grading_stored_unit_bad">The stored answer uses an unknown or incompatible unit (%1$s).</string>
+    <string name="grading_exact_match">Exact match for %1$s.</string>
+    <string name="grading_within_tolerance">Within the %1$s tolerance of %2$s.</string>
+    <string name="grading_not_equal">%1$s is not %2$s.</string>
+    <string name="grading_no_match">The answer does not match the stored answer.</string>
+    <string name="grading_missing">Missing %1$s</string>
+    <string name="grading_extra">Extra %1$s</string>
+    <string name="grading_choose_tf">Choose True or False</string>
 </resources>

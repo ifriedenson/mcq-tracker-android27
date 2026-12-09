@@ -604,7 +604,10 @@ object NumericGrading {
         alternatives.firstOrNull {
             it is Alternative.Text && Matching.normalizeTextAnswer(it.text) == Matching.normalizeTextAnswer(raw)
         }?.let {
-            return GradedAnswer(true, "spr", "“$raw”", "Exact text match.", expectedLabel)
+            return GradedAnswer(
+                true, "spr", "“$raw”", "Exact text match.", expectedLabel,
+                reasonKey = "grading_exact_text"
+            )
         }
 
         alternatives.firstOrNull {
@@ -615,12 +618,16 @@ object NumericGrading {
                 true, "spr",
                 "Equivalent to $text: $raw",
                 "The expression expands to the same polynomial.",
-                expectedLabel
+                expectedLabel,
+                reasonKey = "grading_equivalent"
             )
         }
 
         if (raw.isEmpty()) {
-            return GradedAnswer(false, "spr", "No answer entered.", "Enter a number to be graded.", expectedLabel)
+            return GradedAnswer(
+                false, "spr", "No answer entered.", "Enter a number to be graded.", expectedLabel,
+                reasonKey = "grading_no_answer"
+            )
         }
 
         val quantity = parseQuantity(raw)
@@ -631,7 +638,8 @@ object NumericGrading {
                 false, "spr",
                 quantity?.let { describeQuantity(it) } ?: "“$raw”",
                 "The stored answer is text, not a number.",
-                expectedLabel
+                expectedLabel,
+                reasonKey = "grading_text_answer"
             )
         }
         if (quantity == null) {
@@ -639,7 +647,8 @@ object NumericGrading {
                 false, "spr",
                 "Could not read “$raw” as a number.",
                 "Use a decimal, fraction, scientific notation or percentage, such as 0.75, 3/4 or 7.5 × 10⁻¹.",
-                expectedLabel
+                expectedLabel,
+                reasonKey = "grading_unreadable"
             )
         }
 
@@ -751,7 +760,8 @@ object NumericGrading {
             false, "spr",
             describeQuantity(quantity),
             firstUnitProblem.ifEmpty { closest.ifEmpty { "The answer does not match the stored answer." } },
-            expectedLabel
+            expectedLabel,
+            reasonKey = if (firstUnitProblem.isEmpty() && closest.isEmpty()) "grading_no_match" else ""
         )
     }
 
@@ -782,12 +792,24 @@ object NumericGrading {
                 detail.extra.isNotEmpty() -> "Extra ${detail.extra.joinToString(", ")}"
                 else -> ""
             }
+            val reasonKey = when {
+                detail.missing.isNotEmpty() -> "grading_missing"
+                detail.extra.isNotEmpty() -> "grading_extra"
+                else -> ""
+            }
+            val reasonArgs = when {
+                detail.missing.isNotEmpty() -> listOf(detail.missing.joinToString(", "))
+                detail.extra.isNotEmpty() -> listOf(detail.extra.joinToString(", "))
+                else -> emptyList()
+            }
             return GradedAnswer(
                 correct = detail.correct,
                 mode = "multi",
                 interpreted = detail.interpreted,
                 reason = reason,
-                expected = AnswerTypes.formatChoiceSet(detail.keySet)
+                expected = AnswerTypes.formatChoiceSet(detail.keySet),
+                reasonKey = reasonKey,
+                reasonArgs = reasonArgs
             )
         }
         if (Regex("true.?false|boolean|(^|\\W)tf(\\W|$)").containsMatchIn(declared)) {
@@ -798,7 +820,8 @@ object NumericGrading {
                 mode = "tf",
                 interpreted = picked.ifEmpty { chosen },
                 reason = if (picked.isEmpty()) "Choose True or False" else "",
-                expected = expected
+                expected = expected,
+                reasonKey = if (picked.isEmpty()) "grading_choose_tf" else ""
             )
         }
         return GradedAnswer(

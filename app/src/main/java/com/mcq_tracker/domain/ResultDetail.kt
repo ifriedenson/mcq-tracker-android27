@@ -110,7 +110,8 @@ object ResultDetails {
         }
 
         val numericNote = if (mode == QuestionMode.SPR) {
-            listOf(graded.interpreted, graded.reason).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { null }
+            // The reason is shown as a translated line beside this note.
+            graded.interpreted.ifBlank { null }
         } else {
             null
         }

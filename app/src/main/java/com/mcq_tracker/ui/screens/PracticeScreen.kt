@@ -93,6 +93,7 @@ import com.mcq_tracker.ui.SessionState
 import com.mcq_tracker.ui.components.ConfidenceRow
 import com.mcq_tracker.ui.components.SectionCard
 import com.mcq_tracker.ui.text.choiceTag
+import com.mcq_tracker.ui.text.gradingReason
 import com.mcq_tracker.ui.text.missReasonLabel
 import com.mcq_tracker.ui.text.modeLabel
 import com.mcq_tracker.ui.text.sessionLabel
@@ -1037,7 +1038,7 @@ private fun VerdictCard(
                 )
             }
             if (verdict.reason.isNotBlank() && verdict.mode != "match") {
-                Text(verdict.reason, style = MaterialTheme.typography.bodyMedium)
+                Text(gradingReason(verdict), style = MaterialTheme.typography.bodyMedium)
             }
             if (explanation.isNotBlank()) {
                 Text(explanation, style = MaterialTheme.typography.bodyMedium)

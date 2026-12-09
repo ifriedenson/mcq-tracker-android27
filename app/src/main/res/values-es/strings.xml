@@ -748,4 +748,33 @@
     <string name="study_no_date">Sin fecha</string>
     <string name="study_lecture_log">Registro de clases</string>
     <string name="study_class_boundary">Los puntos de notas de clase y la Vista general necesitan notas de clase, así que siguen siendo un límite documentado para esta pestaña.</string>
+
+    <!-- Texto de corrección en pantalla. La exportación conserva el motivo en inglés. -->
+    <string name="grading_exact_text">Coincidencia exacta de texto.</string>
+    <string name="grading_equivalent">La expresión se desarrolla en el mismo polinomio.</string>
+    <string name="grading_no_answer">Escribe un número para corregirlo.</string>
+    <string name="grading_text_answer">La respuesta guardada es texto, no un número.</string>
+    <string name="grading_unreadable">Usa un decimal, una fracción, notación científica o un porcentaje, como 0.75, 3/4 o 7.5 × 10⁻¹.</string>
+    <plurals name="grading_sigfigs_exact">
+        <item quantity="one">Usa exactamente %1$d cifra significativa; “%2$s” tiene %3$d.</item>
+        <item quantity="other">Usa exactamente %1$d cifras significativas; “%2$s” tiene %3$d.</item>
+    </plurals>
+    <plurals name="grading_sigfigs_min">
+        <item quantity="one">Usa al menos %1$d cifra significativa; “%2$s” tiene %3$d.</item>
+        <item quantity="other">Usa al menos %1$d cifras significativas; “%2$s” tiene %3$d.</item>
+    </plurals>
+    <string name="grading_range_units">El rango guardado usa unidades incompatibles.</string>
+    <string name="grading_unit_dimension">La unidad %1$s no es compatible con %2$s.</string>
+    <string name="grading_unit_unknown">No se reconoce la unidad %1$s.</string>
+    <string name="grading_cannot_compare">%1$s no se puede comparar con %2$s.</string>
+    <string name="grading_inside_range">Dentro del rango aceptado %1$s.</string>
+    <string name="grading_outside_range">%1$s está fuera de %2$s.</string>
+    <string name="grading_stored_unit_bad">La respuesta guardada usa una unidad desconocida o incompatible (%1$s).</string>
+    <string name="grading_exact_match">Coincidencia exacta con %1$s.</string>
+    <string name="grading_within_tolerance">Dentro de la tolerancia %1$s de %2$s.</string>
+    <string name="grading_not_equal">%1$s no es %2$s.</string>
+    <string name="grading_no_match">La respuesta no coincide con la respuesta guardada.</string>
+    <string name="grading_missing">Falta %1$s</string>
+    <string name="grading_extra">Sobra %1$s</string>
+    <string name="grading_choose_tf">Elige Verdadero o Falso</string>
 </resources>
