@@ -2,10 +2,13 @@ package com.mcq_tracker.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.mcq_tracker.data.AttemptEntity
 import com.mcq_tracker.data.McqRepository
+import com.mcq_tracker.data.PendingAttemptStore
 import com.mcq_tracker.data.QuestionEntity
 import com.mcq_tracker.data.SessionStore
 import com.mcq_tracker.data.SettingsStore
+import com.mcq_tracker.domain.PendingAttempts
 import com.mcq_tracker.domain.AppSettings
 import com.mcq_tracker.domain.FilterSet
 import com.mcq_tracker.domain.Filters
@@ -64,10 +67,16 @@ data class SessionState(
 class SessionViewModel(
     private val repo: McqRepository,
     private val settingsStore: SettingsStore,
-    private val sessionStore: SessionStore
+    private val sessionStore: SessionStore,
+    private val pendingStore: PendingAttemptStore
 ) : ViewModel() {
     private val _state = MutableStateFlow(SessionState(settings = settingsStore.settings.value))
     val state: StateFlow<SessionState> = _state
+
+    /** Graded answers whose write threw, waiting for a retry. */
+    private var pending: List<PendingAttempts.Pending> = PendingAttempts.decode(pendingStore.load())
+    private val _pendingWrites = MutableStateFlow(pending.size)
+    val pendingWrites: StateFlow<Int> = _pendingWrites
 
     private var ticker: Job? = null
     private var startedAt: Long = 0L
@@ -83,6 +92,8 @@ class SessionViewModel(
             }
         }
         restore()
+        // An attempt that could not be written last time is retried on launch.
+        viewModelScope.launch { flushPending() }
     }
 
     /** Due pool when anything is due, else the whole studyable pool (Today hero). */
@@ -454,13 +465,71 @@ class SessionViewModel(
     private fun record(q: QuestionEntity, correct: Boolean, confidence: Int, chosen: String) {
         val seconds = _state.value.elapsedSec.coerceAtLeast(1)
         val intervals = settingsStore.settings.value.ladder
+        val createdAt = System.currentTimeMillis()
         viewModelScope.launch {
-            val updated = repo.submit(q, correct, confidence, seconds, chosen, LocalDateTime.now(), intervals)
-            _state.value = _state.value.copy(
-                current = if (_state.value.current?.id == updated.id) updated else _state.value.current,
-                questions = _state.value.questions.map { if (it.id == updated.id) updated else it }
-            )
+            try {
+                val updated = repo.submit(q, correct, confidence, seconds, chosen, LocalDateTime.now(), intervals)
+                _state.value = _state.value.copy(
+                    current = if (_state.value.current?.id == updated.id) updated else _state.value.current,
+                    questions = _state.value.questions.map { if (it.id == updated.id) updated else it }
+                )
+                // A working write is the moment to retry the ones that failed.
+                if (pending.isNotEmpty()) flushPending()
+            } catch (e: Exception) {
+                enqueue(
+                    PendingAttempts.Pending(
+                        questionId = q.id,
+                        picked = chosen,
+                        correct = correct,
+                        confidence = confidence.coerceIn(1, 3),
+                        seconds = seconds,
+                        createdAt = createdAt
+                    )
+                )
+            }
         }
+    }
+
+    /** The manual Retry now action next to the pending count. */
+    fun retryPending() {
+        viewModelScope.launch { flushPending() }
+    }
+
+    /**
+     * Inserts each queued attempt row and drops the ones that land. A row that
+     * throws again stays queued; the scheduler is not applied a second time.
+     */
+    private suspend fun flushPending() {
+        val rows = pending
+        if (rows.isEmpty()) return
+        var left = rows
+        for (row in rows) {
+            val attempt = AttemptEntity(
+                questionId = row.questionId,
+                picked = row.picked,
+                correct = row.correct,
+                confidence = row.confidence,
+                elapsedSec = row.seconds,
+                createdAt = row.createdAt
+            )
+            val stored = try {
+                repo.recordAttempt(attempt)
+            } catch (e: Exception) {
+                false
+            }
+            if (stored) left = PendingAttempts.remove(left, row.key)
+        }
+        savePending(left)
+    }
+
+    private fun enqueue(row: PendingAttempts.Pending) {
+        savePending(PendingAttempts.enqueue(pending, row))
+    }
+
+    private fun savePending(rows: List<PendingAttempts.Pending>) {
+        pending = rows
+        if (rows.isEmpty()) pendingStore.clear() else pendingStore.save(PendingAttempts.encode(rows))
+        _pendingWrites.value = rows.size
     }
 
     private fun grade(q: QuestionEntity, chosen: String): GradedAnswer? {

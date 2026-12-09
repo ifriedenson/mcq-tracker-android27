@@ -505,6 +505,9 @@
     <string name="data_dialog_no_preview">No preview text.</string>
     <string name="data_write_copy">Write back a copy</string>
     <string name="data_update_note">Update the note</string>
+    <string name="data_open_note">Open note</string>
+    <string name="data_open_note_failed">No app on this device can open the source note. Use Write back a copy to keep it here.</string>
+    <string name="data_no_source_note">No source note was kept for this row.</string>
     <string name="data_close">Close</string>
     <string name="data_write_bundle_failed">Could not write that bundle. Pick another location and try again.</string>
     <string name="data_write_note_failed">Could not write that note copy. Pick another location and try again.</string>
@@ -1865,8 +1868,8 @@
     <string name="import_scan_body">Check the question notes you have already imported. This only reports; it never repairs or deletes a note.</string>
     <string name="import_scan_button">Scan question notes</string>
     <plurals name="import_unstamped">
-        <item quantity="one">%1$d note has no source file stamped. Android does not keep the picked folder after import, so it cannot re-check a source file.</item>
-        <item quantity="other">%1$d notes have no source file stamped. Android does not keep the picked folder after import, so it cannot re-check a source file.</item>
+        <item quantity="one">%1$d note has no source file stamped. The picked folder is not kept after import, so only a note with its own kept document can be re-checked.</item>
+        <item quantity="other">%1$d notes have no source file stamped. The picked folder is not kept after import, so only a note with its own kept document can be re-checked.</item>
     </plurals>
     <string name="import_more">…and %1$d more.</string>
     <string name="import_complete_title">Import complete</string>
@@ -2479,4 +2482,15 @@
     <string name="agent_no_edits">No applied agent edits yet.</string>
     <string name="agent_journal_body">Keeps %1$d records, %2$d changes each. Undo removes a locally created question or card; vault file edits are not covered.</string>
     <string name="agent_missing_provider">No AI provider is configured on this device. Android stores the chat, prompts and review actions locally, but it does not ship a provider, API key or OpenCode server.</string>
+    <string name="import_health_uri_missing">The file for %1$s is missing.</string>
+    <string name="import_health_uri_unreadable">The file for %1$s cannot be opened.</string>
+    <plurals name="import_health_files_missing">
+        <item quantity="one">%1$d imported note has a missing or unreadable file.</item>
+        <item quantity="other">%1$d imported notes have a missing or unreadable file.</item>
+    </plurals>
+    <plurals name="practice_pending_writes">
+        <item quantity="one">%1$d answer waits to be saved.</item>
+        <item quantity="other">%1$d answers wait to be saved.</item>
+    </plurals>
+    <string name="practice_pending_retry">Retry now</string>
 </resources>

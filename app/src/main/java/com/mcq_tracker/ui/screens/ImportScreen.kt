@@ -244,13 +244,34 @@ fun ImportScreen(
                         color = MaterialTheme.colorScheme.outline
                     )
                 }
+                if (health.missingFiles > 0) {
+                    Text(
+                        pluralStringResource(
+                            R.plurals.import_health_files_missing,
+                            health.missingFiles,
+                            health.missingFiles
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
                 health.broken.take(20).forEach { note ->
                     Text(note.path, style = MaterialTheme.typography.labelLarge)
-                    val problemText = problemLine(note.problems)
-                    Text(
-                        problemText,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
+                    if (note.problems.isNotEmpty()) {
+                        Text(
+                            problemLine(note.problems),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                    if (note.uriState == ImportHealth.UriState.MISSING ||
+                        note.uriState == ImportHealth.UriState.UNREADABLE
+                    ) {
+                        Text(
+                            fileProblemLine(note),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
                 }
                 if (health.broken.size > 20) {
                     Text(
@@ -392,6 +413,14 @@ private fun importMessage(code: String): String = when (code) {
     "no_questions" -> stringResource(R.string.import_message_no_questions)
     "nothing" -> stringResource(R.string.import_message_nothing)
     else -> ""
+}
+
+/** #55: the kept file problem for one row, translated from its state. */
+@Composable
+private fun fileProblemLine(note: ImportHealth.Broken): String = when (note.uriState) {
+    ImportHealth.UriState.MISSING -> stringResource(R.string.import_health_uri_missing, note.path)
+    ImportHealth.UriState.UNREADABLE -> stringResource(R.string.import_health_uri_unreadable, note.path)
+    else -> note.fileProblem
 }
 
 /** One problem line: each item is translated on its own, then joined. */

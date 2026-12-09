@@ -464,8 +464,30 @@ class TrackerViewModel(
     /** #8: report broken question rows; never repair or delete them. */
     fun scanBrokenNotes() {
         viewModelScope.launch {
-            val health = withContext(Dispatchers.IO) { ImportHealth.scan(repo.all()) }
+            val health = withContext(Dispatchers.IO) {
+                ImportHealth.scan(repo.all(), ::keptFileState)
+            }
             importState.value = importState.value.copy(health = health)
+        }
+    }
+
+    /**
+     * #55: open the kept document URI. A moved or deleted file answers MISSING;
+     * a lost read grant or any other refusal answers UNREADABLE.
+     */
+    private fun keptFileState(uri: String): ImportHealth.UriState {
+        if (uri.isBlank()) return ImportHealth.UriState.NO_URI
+        return try {
+            val stream = context.contentResolver.openInputStream(Uri.parse(uri))
+                ?: return ImportHealth.UriState.MISSING
+            stream.use { it.read() }
+            ImportHealth.UriState.OK
+        } catch (e: java.io.FileNotFoundException) {
+            ImportHealth.UriState.MISSING
+        } catch (e: SecurityException) {
+            ImportHealth.UriState.UNREADABLE
+        } catch (e: Exception) {
+            ImportHealth.UriState.UNREADABLE
         }
     }
 }

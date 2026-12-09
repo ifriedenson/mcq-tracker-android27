@@ -350,6 +350,8 @@ private class FakeQuestionDao : QuestionDao {
     override fun observeAttempts(): Flow<List<AttemptEntity>> = attempts
     override suspend fun attempts(): List<AttemptEntity> = attempts.value
     override suspend fun attemptsFor(qid: String, limit: Int): List<AttemptEntity> = attempts.value.filter { it.questionId == qid }.take(limit)
+    override suspend fun attemptCount(qid: String, createdAt: Long): Int =
+        attempts.value.count { it.questionId == qid && it.createdAt == createdAt }
     override suspend fun count(): Int = questions.value.size
     override fun observePresets(): Flow<List<FilterPresetEntity>> = MutableStateFlow(emptyList())
     override suspend fun presets(): List<FilterPresetEntity> = emptyList()

@@ -85,4 +85,38 @@ class ImportHealthTest {
         assertTrue(report.broken.isEmpty())
         assertTrue(report.summary.startsWith("No question notes"))
     }
+
+    @Test
+    fun `a kept file that is gone makes the row broken`() {
+        val row = question("q1").copy(sourceUri = "content://docs/q1.md")
+        val report = ImportHealth.scan(listOf(row)) { ImportHealth.UriState.MISSING }
+        assertEquals(0, report.valid)
+        val broken = report.broken.single()
+        assertEquals(ImportHealth.UriState.MISSING, broken.uriState)
+        assertTrue(broken.problems.isEmpty())
+        assertEquals("The file for Questions/q1.md is missing.", broken.fileProblem)
+        assertEquals(1, report.missingFiles)
+    }
+
+    @Test
+    fun `a readable kept file stays valid and an unchecked row is not reported`() {
+        val row = question("q1").copy(sourceUri = "content://docs/q1.md")
+        val ok = ImportHealth.scan(listOf(row)) { ImportHealth.UriState.OK }
+        assertEquals(1, ok.valid)
+        assertTrue(ok.broken.isEmpty())
+        assertEquals(0, ok.missingFiles)
+        val unchecked = ImportHealth.scan(listOf(row))
+        assertEquals(1, unchecked.valid)
+        assertEquals(0, unchecked.missingFiles)
+    }
+
+    @Test
+    fun `an unreadable file is reported next to the field problems`() {
+        val row = question("q1", answer = "").copy(sourceUri = "content://docs/q1.md")
+        val report = ImportHealth.scan(listOf(row)) { ImportHealth.UriState.UNREADABLE }
+        val broken = report.broken.single()
+        assertEquals(listOf("No answer"), broken.problems)
+        assertEquals("The file for Questions/q1.md cannot be opened.", broken.fileProblem)
+        assertEquals(1, report.missingFiles)
+    }
 }

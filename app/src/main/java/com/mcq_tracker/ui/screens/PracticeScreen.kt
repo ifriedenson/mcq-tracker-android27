@@ -1,5 +1,6 @@
 package com.mcq_tracker.ui.screens
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.mcq_tracker.R
 
@@ -124,12 +125,15 @@ fun PracticeScreen(
     onJump: (Int) -> Unit,
     onImport: () -> Unit,
     onFilters: () -> Unit,
-    onTimedTest: () -> Unit
+    onTimedTest: () -> Unit,
+    pendingWrites: Int,
+    onRetryWrites: () -> Unit
 ) {
     when {
-        state.mode == null && !state.finished -> StartPanel(state, onStart, onQuickStart, onImport, onFilters, onTimedTest)
+        state.mode == null && !state.finished ->
+            StartPanel(state, onStart, onQuickStart, onImport, onFilters, onTimedTest, pendingWrites, onRetryWrites)
         state.empty -> EmptyPanel(onStart, onImport, onExit)
-        state.finished -> SummaryPanel(state, onStart, onExit)
+        state.finished -> SummaryPanel(state, onStart, onExit, pendingWrites, onRetryWrites)
         else -> ActivePanel(
             state = state,
             onSubmit = onSubmit,
@@ -141,8 +145,27 @@ fun PracticeScreen(
             onFlag = onFlag,
             onPause = onPause,
             onExit = onExit,
-            onJump = onJump
+            onJump = onJump,
+            pendingWrites = pendingWrites,
+            onRetryWrites = onRetryWrites
         )
+    }
+}
+
+/**
+ * A graded answer whose write threw is kept and shown here, with the manual
+ * retry from `offline.js`. The count is a plural, so Spanish gets both forms.
+ */
+@Composable
+private fun PendingWritesLine(count: Int, onRetry: () -> Unit) {
+    if (count <= 0) return
+    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Text(
+            pluralStringResource(R.plurals.practice_pending_writes, count, count),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error
+        )
+        TextButton(onClick = onRetry) { Text(stringResource(R.string.practice_pending_retry)) }
     }
 }
 
@@ -153,7 +176,9 @@ private fun StartPanel(
     onQuickStart: (Int?, Int?) -> Unit,
     onImport: () -> Unit,
     onFilters: () -> Unit,
-    onTimedTest: () -> Unit
+    onTimedTest: () -> Unit,
+    pendingWrites: Int,
+    onRetryWrites: () -> Unit
 ) {
     var byTime by remember { mutableStateOf(true) }
     var minutes by remember { mutableStateOf(5) }
@@ -171,6 +196,7 @@ private fun StartPanel(
         state.notice?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
         }
+        PendingWritesLine(pendingWrites, onRetryWrites)
 
         SectionCard(stringResource(R.string.practice_quick_title)) {
             Text(
@@ -281,7 +307,9 @@ private fun EmptyPanel(
 private fun SummaryPanel(
     state: SessionState,
     onStart: (SessionMode, Int, Int?, String?) -> Unit,
-    onExit: () -> Unit
+    onExit: () -> Unit,
+    pendingWrites: Int,
+    onRetryWrites: () -> Unit
 ) {
     val accuracy = if (state.answered == 0) null else state.correctCount.toDouble() / state.answered
     Column(
@@ -292,6 +320,7 @@ private fun SummaryPanel(
         state.notice?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
         }
+        PendingWritesLine(pendingWrites, onRetryWrites)
         SectionCard(sessionLabel(state.label).ifBlank { stringResource(R.string.practice_session) }) {
             Text(
                 stringResource(R.string.practice_summary_counts, state.answered, state.correctCount),
@@ -327,7 +356,9 @@ private fun ActivePanel(
     onFlag: () -> Unit,
     onPause: () -> Unit,
     onExit: () -> Unit,
-    onJump: (Int) -> Unit
+    onJump: (Int) -> Unit,
+    pendingWrites: Int,
+    onRetryWrites: () -> Unit
 ) {
     val q = state.current ?: return
     val focusRequester = remember { FocusRequester() }
@@ -534,6 +565,7 @@ private fun ActivePanel(
                 modifier = Modifier.padding(horizontal = McqSpacing.s16)
             )
         }
+        PendingWritesLine(pendingWrites, onRetryWrites)
 
         if (q.stimulus.isNotBlank() && !expandPassage) {
             TabRow(selectedTabIndex = tab) {

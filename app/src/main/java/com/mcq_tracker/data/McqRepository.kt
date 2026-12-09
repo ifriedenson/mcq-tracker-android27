@@ -314,6 +314,17 @@ class McqRepository(private val dao: QuestionDao) {
     }
 
     /**
+     * Inserts one queued attempt and nothing else. The scheduler was already
+     * applied when the first write failed, so a retry must not touch the
+     * question again. Returns false when the row is already stored.
+     */
+    suspend fun recordAttempt(attempt: AttemptEntity): Boolean {
+        if (dao.attemptCount(attempt.questionId, attempt.createdAt) > 0) return false
+        dao.insertAttempt(attempt)
+        return true
+    }
+
+    /**
      * A skip is not an attempt: counters stay, one skipped history row is
      * logged and the review is pulled forward (`src/notes.js:451`).
      */

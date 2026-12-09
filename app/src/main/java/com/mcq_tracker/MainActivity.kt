@@ -100,6 +100,7 @@ class MainActivity : ComponentActivity() {
         val repo = AppContainer.repository(applicationContext)
         val settingsStore = AppContainer.settings(applicationContext)
         val sessionStore = AppContainer.session(applicationContext)
+        val pendingAttemptStore = AppContainer.pendingAttempts(applicationContext)
         val filterStore = AppContainer.filters(applicationContext)
         val examStore = AppContainer.exam(applicationContext)
         val reviewStore = AppContainer.review(applicationContext)
@@ -128,7 +129,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 val sessionFactory = viewModelFactory {
-                    initializer { SessionViewModel(repo, settingsStore, sessionStore) }
+                    initializer { SessionViewModel(repo, settingsStore, sessionStore, pendingAttemptStore) }
                 }
                 val filterFactory = viewModelFactory {
                     initializer { FilterViewModel(repo, filterStore) }
@@ -215,6 +216,7 @@ class MainActivity : ComponentActivity() {
                 val readingNotice by tracker.readingNotice.collectAsState()
                 val imports by tracker.imports.collectAsState()
                 val sessionState by session.state.collectAsState()
+                val pendingWrites by session.pendingWrites.collectAsState()
                 val filterState by filterPicker.state.collectAsState()
                 val examState by exam.state.collectAsState()
                 val reviewState by review.state.collectAsState()
@@ -448,7 +450,9 @@ class MainActivity : ComponentActivity() {
                                 onJump = session::jumpTo,
                                 onImport = { nav.navigate("import") { launchSingleTop = true } },
                                 onFilters = { nav.navigate("filters") { launchSingleTop = true } },
-                                onTimedTest = { nav.navigate("test") { launchSingleTop = true } }
+                                onTimedTest = { nav.navigate("test") { launchSingleTop = true } },
+                                pendingWrites = pendingWrites,
+                                onRetryWrites = session::retryPending
                             )
                         }
                         composable("study") {

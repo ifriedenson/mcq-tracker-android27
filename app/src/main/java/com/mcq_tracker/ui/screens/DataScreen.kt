@@ -61,6 +61,8 @@ fun DataScreen(vm: DataViewModel, onBack: () -> Unit) {
     val writeBundleFailed = stringResource(R.string.data_write_bundle_failed)
     val writeNoteFailed = stringResource(R.string.data_write_note_failed)
     val readFileFailed = stringResource(R.string.data_read_file_failed)
+    val openNoteFailed = stringResource(R.string.data_open_note_failed)
+    val noSourceNote = stringResource(R.string.data_no_source_note)
 
     val bundleSaver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         val job = pendingBundle
@@ -90,6 +92,17 @@ fun DataScreen(vm: DataViewModel, onBack: () -> Unit) {
             return@rememberLauncherForActivityResult
         }
         vm.prepareImport(bytes)
+    }
+
+    /** #58: open the note the row came from, through the grant kept at import. */
+    fun openNote(uriText: String) {
+        val uri = Uri.parse(uriText)
+        val mime = runCatching { context.contentResolver.getType(uri) }.getOrNull()
+        val view = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, mime ?: "text/plain")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        if (runCatching { context.startActivity(view) }.isFailure) vm.report(openNoteFailed)
     }
 
     fun saveBundle() {
@@ -186,6 +199,12 @@ fun DataScreen(vm: DataViewModel, onBack: () -> Unit) {
                             )
                         }
                         TextButton(onClick = { selected = row }) { Text(stringResource(R.string.data_open)) }
+                        val target = DataBrowser.openFor(row)
+                        if (target is DataBrowser.Open.Kept) {
+                            TextButton(onClick = { openNote(target.uri) }) {
+                                Text(stringResource(R.string.data_open_note))
+                            }
+                        }
                         TextButton(onClick = { vm.togglePin(row.path) }) {
                             Text(stringResource(if (row.path in ui.pinned) R.string.data_unpin else R.string.data_pin))
                         }
@@ -353,17 +372,27 @@ fun DataScreen(vm: DataViewModel, onBack: () -> Unit) {
                         row.detail.ifBlank { stringResource(R.string.data_dialog_no_preview) },
                         style = MaterialTheme.typography.bodyMedium
                     )
+                    if (DataBrowser.openFor(row) is DataBrowser.Open.Missing) {
+                        Text(
+                            noSourceNote,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.outline
+                        )
+                    }
                 }
             },
             confirmButton = {
                 val question = if (row.kind == "Question") ui.questions.firstOrNull { it.id == row.id } else null
                 when {
                     question != null && question.sourceUri.isNotBlank() -> Row {
-                        TextButton(onClick = { saveNote(row); selected = null }) {
-                            Text(stringResource(R.string.data_write_copy))
+                        TextButton(onClick = { openNote(question.sourceUri) }) {
+                            Text(stringResource(R.string.data_open_note))
                         }
                         TextButton(onClick = { vm.writeBack(row.id); selected = null }) {
                             Text(stringResource(R.string.data_update_note))
+                        }
+                        TextButton(onClick = { saveNote(row); selected = null }) {
+                            Text(stringResource(R.string.data_write_copy))
                         }
                     }
                     row.kind == "Question" || row.kind == "Flashcard" || row.kind == "Vocabulary" ->

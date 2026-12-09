@@ -18,6 +18,9 @@ object AppContainer {
     private var session: SessionStore? = null
 
     @Volatile
+    private var pendingAttempts: PendingAttemptStore? = null
+
+    @Volatile
     private var filters: FilterStore? = null
 
     @Volatile
@@ -168,6 +171,12 @@ object AppContainer {
     fun session(context: Context): SessionStore {
         return session ?: synchronized(this) {
             session ?: SessionStore(context).also { session = it }
+        }
+    }
+
+    fun pendingAttempts(context: Context): PendingAttemptStore {
+        return pendingAttempts ?: synchronized(this) {
+            pendingAttempts ?: PendingAttemptStore(context).also { pendingAttempts = it }
         }
     }
 

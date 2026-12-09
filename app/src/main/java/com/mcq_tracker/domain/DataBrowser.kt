@@ -21,8 +21,24 @@ object DataBrowser {
         val path: String,
         val meta: String,
         val updatedAt: Long,
-        val detail: String
+        val detail: String,
+        /** The document URI kept at import (#57); only a question can have one. */
+        val sourceUri: String = ""
     )
+
+    /**
+     * #58: what an "Open note" action can do for a row. Decided here, without
+     * Android, so the screen only starts an intent for a row that has a note.
+     */
+    sealed class Open {
+        data class Kept(val uri: String) : Open()
+        object Missing : Open()
+    }
+
+    fun openFor(row: Row): Open {
+        val uri = row.sourceUri.trim()
+        return if (uri.isEmpty()) Open.Missing else Open.Kept(uri)
+    }
 
     fun rows(
         questions: List<QuestionEntity>,
@@ -39,7 +55,8 @@ object DataBrowser {
                 path = q.path.ifBlank { q.id },
                 meta = listOf(q.course, q.skill).filter { it.isNotBlank() }.joinToString(" · "),
                 updatedAt = q.updatedAt,
-                detail = questionDetail(q)
+                detail = questionDetail(q),
+                sourceUri = q.sourceUri
             )
         }
         cards.forEach { card ->

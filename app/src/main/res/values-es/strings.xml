@@ -505,6 +505,9 @@
     <string name="data_dialog_no_preview">Sin texto de vista previa.</string>
     <string name="data_write_copy">Escribir una copia</string>
     <string name="data_update_note">Actualizar la nota</string>
+    <string name="data_open_note">Abrir nota</string>
+    <string name="data_open_note_failed">Ninguna app de este dispositivo puede abrir la nota de origen. Usa Escribir una copia para guardarla aquí.</string>
+    <string name="data_no_source_note">Esta fila no guarda la nota de origen.</string>
     <string name="data_close">Cerrar</string>
     <string name="data_write_bundle_failed">No se pudo escribir ese paquete. Elige otra ubicación e inténtalo de nuevo.</string>
     <string name="data_write_note_failed">No se pudo escribir esa copia de la nota. Elige otra ubicación e inténtalo de nuevo.</string>
@@ -1865,8 +1868,8 @@
     <string name="import_scan_body">Revisa las notas de preguntas que ya has importado. Solo informa; nunca repara ni borra una nota.</string>
     <string name="import_scan_button">Revisar notas de preguntas</string>
     <plurals name="import_unstamped">
-        <item quantity="one">%1$d nota no tiene archivo de origen marcado. Android no guarda la carpeta elegida después de importar, así que no puede volver a revisar el archivo de origen.</item>
-        <item quantity="other">%1$d notas no tienen archivo de origen marcado. Android no guarda la carpeta elegida después de importar, así que no puede volver a revisar el archivo de origen.</item>
+        <item quantity="one">%1$d nota no tiene archivo de origen marcado. La carpeta elegida no se guarda después de importar, así que solo se puede volver a revisar una nota que tenga su propio documento guardado.</item>
+        <item quantity="other">%1$d notas no tienen archivo de origen marcado. La carpeta elegida no se guarda después de importar, así que solo se puede volver a revisar una nota que tenga su propio documento guardado.</item>
     </plurals>
     <string name="import_more">…y %1$d más.</string>
     <string name="import_complete_title">Importación terminada</string>
@@ -2479,4 +2482,15 @@
     <string name="agent_no_edits">Aún no hay ediciones del agente aplicadas.</string>
     <string name="agent_journal_body">Guarda %1$d registros, %2$d cambios cada uno. Deshacer quita una pregunta o tarjeta creada en local; las ediciones de archivos de la bóveda no están cubiertas.</string>
     <string name="agent_missing_provider">No hay ningún proveedor de IA configurado en este dispositivo. Android guarda el chat, los prompts y las acciones de repaso de forma local, pero no incluye un proveedor, una clave de API ni un servidor OpenCode.</string>
+    <string name="import_health_uri_missing">Falta el archivo de %1$s.</string>
+    <string name="import_health_uri_unreadable">No se puede abrir el archivo de %1$s.</string>
+    <plurals name="import_health_files_missing">
+        <item quantity="one">%1$d nota importada tiene un archivo que falta o no se puede abrir.</item>
+        <item quantity="other">%1$d notas importadas tienen un archivo que falta o no se puede abrir.</item>
+    </plurals>
+    <plurals name="practice_pending_writes">
+        <item quantity="one">%1$d respuesta espera para guardarse.</item>
+        <item quantity="other">%1$d respuestas esperan para guardarse.</item>
+    </plurals>
+    <string name="practice_pending_retry">Reintentar ahora</string>
 </resources>

@@ -41,6 +41,10 @@ interface QuestionDao {
     @Query("SELECT * FROM attempts WHERE questionId = :qid ORDER BY createdAt DESC LIMIT :limit")
     suspend fun attemptsFor(qid: String, limit: Int = 50): List<AttemptEntity>
 
+    /** The plugin's `hasAttemptId`: one graded answer may have one row. */
+    @Query("SELECT COUNT(*) FROM attempts WHERE questionId = :qid AND createdAt = :createdAt")
+    suspend fun attemptCount(qid: String, createdAt: Long): Int
+
     @Query("SELECT COUNT(*) FROM questions")
     suspend fun count(): Int
 
