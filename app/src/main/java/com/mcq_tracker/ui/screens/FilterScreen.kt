@@ -75,12 +75,12 @@ fun FilterScreen(
     ) {
         Text(stringResource(R.string.filters_title), style = MaterialTheme.typography.displayLarge)
         Text(
-            "Tap several values to allow any of them. Different fields must all match. A question folder is where the note is saved, so picking a folder includes its subfolders.",
+            stringResource(R.string.filters_intro),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.outline
         )
 
-        SectionCard("Presets") {
+        SectionCard(stringResource(R.string.filters_presets)) {
             Row(
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)
@@ -88,7 +88,7 @@ fun FilterScreen(
                 FilterChip(
                     selected = filter.activePreset.isBlank(),
                     onClick = { onApplyPreset("") },
-                    label = { Text("Custom") }
+                    label = { Text(stringResource(R.string.filters_custom)) }
                 )
                 filter.presets.forEach { preset ->
                     FilterChip(
@@ -100,7 +100,7 @@ fun FilterScreen(
             }
             if (filter.activePreset.isNotBlank() && filter.modified) {
                 Text(
-                    "This preset has unsaved changes.",
+                    stringResource(R.string.filters_unsaved),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -108,7 +108,7 @@ fun FilterScreen(
             OutlinedTextField(
                 value = presetName,
                 onValueChange = { presetName = it },
-                label = { Text("Preset name") },
+                label = { Text(stringResource(R.string.filters_preset_name)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -119,27 +119,36 @@ fun FilterScreen(
                         presetName = ""
                     },
                     modifier = Modifier.weight(1f).heightIn(min = McqSpacing.touchMin)
-                ) { Text("Save as preset") }
+                ) { Text(stringResource(R.string.filters_save_preset)) }
                 if (filter.activePreset.isNotBlank()) {
                     OutlinedButton(
                         onClick = onUpdatePreset,
                         modifier = Modifier.weight(1f).heightIn(min = McqSpacing.touchMin)
-                    ) { Text("Update") }
+                    ) { Text(stringResource(R.string.filters_update)) }
                     OutlinedButton(
                         onClick = { confirmDelete = true },
                         modifier = Modifier.weight(1f).heightIn(min = McqSpacing.touchMin)
-                    ) { Text("Delete") }
+                    ) { Text(stringResource(R.string.filters_delete)) }
                 }
             }
         }
 
         filter.sets.forEachIndexed { index, set ->
             if (index > 0) {
-                Text("OR", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                Text(
+                    stringResource(R.string.filters_or),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
             }
-            SectionCard(if (filter.sets.size > 1) "Set ${index + 1}" else "Choose values") {
+            SectionCard(
+                if (filter.sets.size > 1) stringResource(R.string.filters_set_number, index + 1)
+                else stringResource(R.string.filters_choose_values)
+            ) {
                 if (filter.sets.size > 1) {
-                    TextButton(onClick = { onRemoveSet(index) }) { Text("Remove set") }
+                    TextButton(onClick = { onRemoveSet(index) }) {
+                        Text(stringResource(R.string.filters_remove_set))
+                    }
                 }
                 Filters.FIELDS.forEach { field ->
                     FieldChips(
@@ -155,26 +164,32 @@ fun FilterScreen(
         OutlinedButton(
             onClick = onAddSet,
             modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-        ) { Text("+ Add another set (OR)") }
+        ) { Text(stringResource(R.string.filters_add_set)) }
 
-        SectionCard("Pick questions") {
+        SectionCard(stringResource(R.string.filters_pick_title)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
                 SessionMode.PICKER_MODES.forEach { mode ->
                     FilterChip(
                         selected = filter.mode == mode,
                         onClick = { onMode(mode) },
-                        label = { Text(mode.label) }
+                        label = { Text(modeText(mode)) }
                     )
                 }
             }
             Text(
-                "${summary.match} match · ${summary.due} due · ${summary.newCount} new · ${summary.inMode} in this mode",
+                stringResource(
+                    R.string.filters_summary,
+                    summary.match,
+                    summary.due,
+                    summary.newCount,
+                    summary.inMode
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.outline
             )
             if (filter.mode == SessionMode.ADAPTIVE) {
                 Text(
-                    "Adaptive mastery targets a weak course, unit, skill, test or tag from your history, then picks a different question that shares another property. A missed question returns once its weak area reaches 75% mastery. FSRS due review is unchanged.",
+                    stringResource(R.string.filters_adaptive_note),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline
                 )
@@ -186,9 +201,9 @@ fun FilterScreen(
                 onClick = { onStart(filter.mode, filter.sets) },
                 enabled = summary.inMode > 0,
                 modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-            ) { Text("Start filtered practice (20)") }
+            ) { Text(stringResource(R.string.filters_start)) }
             Text(
-                "Hidden, known and suspended questions stay out of the session, as everywhere else in the app.",
+                stringResource(R.string.filters_hidden_note),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
@@ -197,25 +212,54 @@ fun FilterScreen(
         OutlinedButton(
             onClick = onBack,
             modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-        ) { Text("Back") }
+        ) { Text(stringResource(R.string.filters_back)) }
     }
 
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("Delete this preset?") },
-            text = { Text("The filters themselves stay in the picker; only the saved preset is removed.") },
+            title = { Text(stringResource(R.string.filters_delete_title)) },
+            text = { Text(stringResource(R.string.filters_delete_body)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false
                     onDeletePreset()
-                }) { Text("Delete") }
+                }) { Text(stringResource(R.string.filters_delete)) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmDelete = false }) { Text("Cancel") }
+                TextButton(onClick = { confirmDelete = false }) {
+                    Text(stringResource(R.string.filters_cancel))
+                }
             }
         )
     }
+}
+
+@Composable
+private fun fieldText(key: String): String = when (key) {
+    "folder" -> stringResource(R.string.filters_field_folder)
+    "course" -> stringResource(R.string.filters_field_course)
+    "test" -> stringResource(R.string.filters_field_test)
+    "section" -> stringResource(R.string.filters_field_section)
+    "domain" -> stringResource(R.string.filters_field_domain)
+    "skill" -> stringResource(R.string.filters_field_skill)
+    "unit" -> stringResource(R.string.filters_field_unit)
+    "difficulty" -> stringResource(R.string.filters_field_difficulty)
+    "last_error_type" -> stringResource(R.string.filters_field_last_error_type)
+    else -> key
+}
+
+@Composable
+private fun modeText(mode: SessionMode): String = when (mode) {
+    SessionMode.SMART -> stringResource(R.string.filters_mode_smart)
+    SessionMode.ADAPTIVE -> stringResource(R.string.filters_mode_adaptive)
+    SessionMode.DUE -> stringResource(R.string.filters_mode_due)
+    SessionMode.UNSEEN -> stringResource(R.string.filters_mode_unseen)
+    SessionMode.MISSED -> stringResource(R.string.filters_mode_missed)
+    SessionMode.CRAM -> stringResource(R.string.filters_mode_cram)
+    SessionMode.FLAGGED -> stringResource(R.string.filters_mode_flagged)
+    SessionMode.RANDOM -> stringResource(R.string.filters_mode_random)
+    else -> mode.label
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -233,12 +277,13 @@ private fun FieldChips(
     if (values.isEmpty()) return
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
-            if (chosen.isEmpty()) field.label else "${field.label} (${chosen.size})",
+            if (chosen.isEmpty()) fieldText(field.key)
+            else stringResource(R.string.filters_field_count, fieldText(field.key), chosen.size),
             style = MaterialTheme.typography.titleSmall,
             modifier = Modifier.weight(1f)
         )
         if (chosen.isNotEmpty()) {
-            TextButton(onClick = onClear) { Text("Clear") }
+            TextButton(onClick = onClear) { Text(stringResource(R.string.filters_clear)) }
         }
     }
     FlowRow(
@@ -247,11 +292,13 @@ private fun FieldChips(
     ) {
         values.forEach { value ->
             val count = counts.firstOrNull { it.value == value }?.count ?: 0
-            val label = if (field.key == "folder") Filters.folderLabel(value, "") else value
+            val label = if (field.key == "folder") {
+                if (value == "/") stringResource(R.string.filters_vault_root) else Filters.folderLabel(value, "")
+            } else value
             FilterChip(
                 selected = value in chosen,
                 onClick = { onToggle(value) },
-                label = { Text("$label  $count") }
+                label = { Text(stringResource(R.string.filters_value_count, label, count)) }
             )
         }
     }

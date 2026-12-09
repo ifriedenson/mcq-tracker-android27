@@ -86,6 +86,7 @@ object Insights {
         "mastered" to "Mastered"
     )
     val WINDOWS = listOf(7, 30)
+    const val POOL_NOTE_KEY = "pool_note"
     const val POOL_NOTE =
         "Band counts include hidden, suspended and excluded questions; band practice starts only the studyable ones."
 
@@ -179,6 +180,18 @@ object Insights {
         if (trend.delta == 0) return "No change in mastered questions$period vs $previous."
         val sign = if (trend.delta > 0) "+" else ""
         return "$sign${trend.delta} mastered$period vs $previous."
+    }
+
+    /** Stable code and values for the screen, so the trend sentence can be translated. */
+    data class TrendData(val code: String, val args: List<String>)
+
+    fun trendData(trend: Trend): TrendData {
+        val days = trend.days.toString()
+        if (!trend.hasComparison) return TrendData("none", listOf(days))
+        val window = if (trend.allTime) "window" else "all"
+        if (trend.delta == 0) return TrendData("same_$window", listOf(days))
+        val direction = if (trend.delta > 0) "up" else "down"
+        return TrendData("${direction}_$window", listOf(trend.delta.toString(), days))
     }
 
     /** Monday-first weeks, oldest first; attempts come from history, as in `buildWeeks`. */

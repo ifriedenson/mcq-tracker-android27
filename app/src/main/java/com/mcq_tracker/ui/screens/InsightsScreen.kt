@@ -2,7 +2,6 @@ package com.mcq_tracker.ui.screens
 
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import com.mcq_tracker.R
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -40,7 +39,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.mcq_tracker.R
 import com.mcq_tracker.data.ImportedNoteStore
 import com.mcq_tracker.data.QuestionEntity
 import com.mcq_tracker.domain.Analytics
@@ -48,11 +50,14 @@ import com.mcq_tracker.domain.Insights
 import com.mcq_tracker.domain.InsightsOverview
 import com.mcq_tracker.domain.KnowledgeRecord
 import com.mcq_tracker.domain.SessionMode
+import com.mcq_tracker.domain.StudyWorkspace
 import com.mcq_tracker.ui.TrackerState
 import com.mcq_tracker.ui.components.SectionCard
 import com.mcq_tracker.ui.components.StatTile
 import com.mcq_tracker.ui.tokens.McqSpacing
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlin.math.roundToInt
 
 /** `insights-view.js`: Overview, Progress, Concepts and Error log, local only. */
@@ -270,7 +275,11 @@ private fun OverviewTab(state: TrackerState) {
                         style = MaterialTheme.typography.bodyLarge
                     )
                     row.checks.filter { it.level == "warn" }.take(3).forEach { check ->
-                        Text(check.text, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                        Text(
+                            healthCheckText(check),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.outline
+                        )
                     }
                 }
             }
@@ -706,13 +715,13 @@ private fun ProgressTab(
                     )
                 }
             }
-            Text(Insights.trendText(progress.trend), style = MaterialTheme.typography.labelMedium)
+            Text(trendLine(progress.trend), style = MaterialTheme.typography.labelMedium)
             mastery.bands.forEach { band ->
                 if (band.count == 0) return@forEach
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(12.dp).clip(RoundedCornerShape(3.dp)).background(bandColor(band.id)))
                     Text(
-                        band.label,
+                        bandText(band.id, progress.days > 0),
                         modifier = Modifier.weight(1f).padding(start = McqSpacing.s8),
                         style = MaterialTheme.typography.bodyMedium
                     )
@@ -728,14 +737,18 @@ private fun ProgressTab(
                         today
                     )
                     if (pool.isNotEmpty()) {
+                        val bandLabel = bandText(band.id, progress.days > 0)
                         TextButton(onClick = {
-                            onPracticeIds(pool.map { it.id }, "${band.label}${if (scope.isNotBlank()) " · $scope" else ""}")
+                            onPracticeIds(
+                                pool.map { it.id },
+                                bandLabel + if (scope.isNotBlank()) " · $scope" else ""
+                            )
                         }) { Text(stringResource(R.string.insights_practice)) }
                     }
                 }
             }
             Text(
-                Insights.POOL_NOTE,
+                stringResource(R.string.insights_pool_note),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
@@ -863,7 +876,7 @@ private fun ConceptsTab(
                 modifier = Modifier.fillMaxWidth()
             )
             Text(
-                Analytics.bandLabel(row.band),
+                bandText(row.band, false),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
@@ -950,7 +963,7 @@ private fun KnowledgeRecordCard(
                 Text(concept.label, style = MaterialTheme.typography.bodyMedium)
                 Text(
                     stringResource(R.string.insights_right, concept.correct, concept.attempts) +
-                        (if (concept.lastError.isNotBlank()) " · ${KnowledgeRecord.tagLabel(concept.lastError).lowercase()}" else ""),
+                        (if (concept.lastError.isNotBlank()) " · " + tagText(concept.lastError).lowercase() else ""),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline
                 )
@@ -1074,7 +1087,81 @@ private fun heatColor(level: Int) = when (level) {
     else -> Color(0xFF386A20)
 }
 
+private val WEEK_FORMAT = DateTimeFormatter.ofPattern("MMM d", Locale.getDefault())
+
 private fun weekLabel(start: String): String = runCatching {
-    val date = LocalDate.parse(start)
-    "${date.month.name.take(3).lowercase().replaceFirstChar { it.uppercase() }} ${date.dayOfMonth}"
+    LocalDate.parse(start).format(WEEK_FORMAT)
 }.getOrDefault(start)
+
+@Composable
+private fun bandText(id: String, windowed: Boolean): String = when (id) {
+    "untried" -> if (windowed) stringResource(R.string.insights_band_untried_recent)
+    else stringResource(R.string.insights_band_untried)
+    "weak" -> stringResource(R.string.insights_band_weak)
+    "developing" -> stringResource(R.string.insights_band_developing)
+    "strong" -> stringResource(R.string.insights_band_strong)
+    else -> stringResource(R.string.insights_band_mastered)
+}
+
+@Composable
+private fun trendLine(trend: Insights.Trend): String {
+    val data = Insights.trendData(trend)
+    val first = data.args.getOrNull(0)?.toIntOrNull() ?: 0
+    val second = data.args.getOrNull(1)?.toIntOrNull() ?: 0
+    return when (data.code) {
+        "none" -> stringResource(R.string.insights_trend_none, first)
+        "same_window" -> stringResource(R.string.insights_trend_same_window, first)
+        "same_all" -> stringResource(R.string.insights_trend_same_all, first)
+        "up_window" -> stringResource(R.string.insights_trend_up_window, first, second)
+        "up_all" -> stringResource(R.string.insights_trend_up_all, first, second)
+        "down_window" -> stringResource(R.string.insights_trend_down_window, first, second)
+        else -> stringResource(R.string.insights_trend_down_all, first, second)
+    }
+}
+
+@Composable
+private fun tagText(tag: String): String {
+    val res = when (KnowledgeRecord.tagKey(tag)) {
+        "careless" -> R.string.insights_tag_careless
+        "content_gap" -> R.string.insights_tag_content_gap
+        "concept_gap" -> R.string.insights_tag_concept_gap
+        "misread" -> R.string.insights_tag_misread
+        "guessed" -> R.string.insights_tag_guessed
+        "time" -> R.string.insights_tag_time
+        "sign_error" -> R.string.insights_tag_sign_error
+        "unit_error" -> R.string.insights_tag_unit_error
+        "setup_error" -> R.string.insights_tag_setup_error
+        "algebra_slip" -> R.string.insights_tag_algebra_slip
+        "wrong_formula" -> R.string.insights_tag_wrong_formula
+        "arithmetic_slip" -> R.string.insights_tag_arithmetic_slip
+        "unnamed" -> R.string.insights_tag_unnamed
+        else -> 0
+    }
+    return if (res == 0) KnowledgeRecord.tagLabel(tag) else stringResource(res)
+}
+
+@Composable
+private fun healthCheckText(check: StudyWorkspace.HealthCheck): String {
+    val values = check.values
+    return when (check.id) {
+        "grades" -> stringResource(R.string.study_check_grades)
+        "lectures" -> stringResource(R.string.study_check_lectures)
+        "attendance" -> if (values.size >= 4) {
+            stringResource(R.string.study_check_attendance, values[0], values[1], values[2], values[3])
+        } else check.text
+        "tasks" -> if (values.isNotEmpty()) {
+            val count = values[0].toIntOrNull() ?: 0
+            pluralStringResource(R.plurals.study_check_tasks, count, count)
+        } else check.text
+        "exam" -> if (values.size >= 2) {
+            stringResource(
+                R.string.study_check_exam,
+                values[0].toIntOrNull() ?: 0,
+                values[1].toIntOrNull() ?: 0
+            )
+        } else check.text
+        "folder" -> stringResource(R.string.study_check_folder)
+        "clear" -> stringResource(R.string.study_check_clear)
+        else -> check.text
+    }
+}

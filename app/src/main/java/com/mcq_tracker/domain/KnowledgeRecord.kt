@@ -306,6 +306,9 @@ object KnowledgeRecord {
         .trim('_')
         .take(40)
 
+    /** Stable id for a miss tag, so the UI can show a translated label. */
+    fun tagKey(tag: String): String = normalizeTag(tag).ifEmpty { "unnamed" }
+
     fun tagLabel(tag: String): String {
         val key = normalizeTag(tag)
         if (key.isEmpty()) return "Unnamed confusion"

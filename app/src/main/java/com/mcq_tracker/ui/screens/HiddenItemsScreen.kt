@@ -38,6 +38,15 @@ import com.mcq_tracker.ui.tokens.McqSpacing
  * that is part of the open note-browser gap, not of this screen.
  */
 @Composable
+private fun statusText(status: String): String = when (status) {
+    "excluded" -> stringResource(R.string.hidden_status_excluded)
+    "suspended" -> stringResource(R.string.hidden_status_suspended)
+    "buried" -> stringResource(R.string.hidden_status_buried)
+    "known" -> stringResource(R.string.hidden_status_known)
+    else -> status
+}
+
+@Composable
 fun HiddenItemsScreen(
     items: List<HiddenItem>,
     onRestore: (String) -> Unit,
@@ -63,40 +72,40 @@ fun HiddenItemsScreen(
     ) {
         Text(stringResource(R.string.hidden_items_title), style = MaterialTheme.typography.displayLarge)
         Text(
-            "Known items return when their snooze ends. Buried items return tomorrow. Suspended and excluded items stay in the app but are skipped by every practice queue until you restore them.",
+            stringResource(R.string.hidden_intro),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.outline
         )
 
         if (items.isEmpty()) {
-            SectionCard("Nothing hidden") {
+            SectionCard(stringResource(R.string.hidden_nothing_title)) {
                 Text(
-                    "Nothing is hidden right now. Use Known, Bury, Suspend or Exclude on a practice result.",
+                    stringResource(R.string.hidden_nothing_body),
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
             Button(
                 onClick = onBack,
                 modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-            ) { Text("Back") }
+            ) { Text(stringResource(R.string.hidden_back)) }
             return@Column
         }
 
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
-            label = { Text("Search title, course or type") },
+            label = { Text(stringResource(R.string.hidden_search)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
         if (courses.size > 1) {
             Column {
-                Text("Course", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.hidden_course), style = MaterialTheme.typography.labelLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
                     FilterChip(
                         selected = course == "all",
                         onClick = { course = "all" },
-                        label = { Text("All courses") }
+                        label = { Text(stringResource(R.string.hidden_all_courses)) }
                     )
                     courses.take(4).forEach { name ->
                         FilterChip(
@@ -111,7 +120,7 @@ fun HiddenItemsScreen(
 
         if (visible.isEmpty()) {
             Text(
-                "No hidden items match that search or course.",
+                stringResource(R.string.hidden_no_match),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.outline
             )
@@ -120,7 +129,9 @@ fun HiddenItemsScreen(
         StudyStatus.HIDDEN_ORDER.forEach { status ->
             val rows = visible.filter { it.status == status }
             if (rows.isEmpty()) return@forEach
-            SectionCard("${StudyStatus.label(status)} (${rows.size})") {
+            SectionCard(
+                stringResource(R.string.hidden_group_title, statusText(status), rows.size)
+            ) {
                 rows.forEach { item ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -135,7 +146,7 @@ fun HiddenItemsScreen(
                         TextButton(
                             onClick = { onRestore(item.id) },
                             modifier = Modifier.heightIn(min = McqSpacing.touchMin)
-                        ) { Text("Restore") }
+                        ) { Text(stringResource(R.string.hidden_restore)) }
                     }
                 }
             }
@@ -144,6 +155,6 @@ fun HiddenItemsScreen(
         Button(
             onClick = onBack,
             modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-        ) { Text("Done") }
+        ) { Text(stringResource(R.string.hidden_done)) }
     }
 }
