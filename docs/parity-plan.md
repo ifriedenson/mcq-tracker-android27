@@ -38,7 +38,8 @@ workflow now releases only when `versionName` is above the highest existing tag.
 | Settings screen | Done: every label, button, status and error message |
 | Relative times | Done: `DataBrowser.relative` returns a bucket, and the Data screen turns it into words |
 | Practice tools | Done: the catalogue holds keys, and the sheet resolves tool labels, shortcut labels, directions, the calculator, the reference panel and the question menu |
-| Today, Practice, Study workspace, Reference and its sections, Insights | Still English in Kotlin: buttons, dialogs, status and error text |
+| Today | Done: the screen, the starter checklist, the due queue, the reading plans and the study log dialog read from the table. Text built in `TodayDashboard`, `Reminder`, `Frq`, `ReadingPlan.statusLabel` and `Assignments.formatEstimate` is still English |
+| Practice, Study workspace, Reference and its sections, Insights | Still English in Kotlin: buttons, dialogs, status and error text |
 | `PracticeMiniReference.INTRO` | Still English in the domain; it shows in the reference panel of the tools sheet |
 
 ## Rules that hold for every batch

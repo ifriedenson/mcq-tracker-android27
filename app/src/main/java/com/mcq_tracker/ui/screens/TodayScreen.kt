@@ -1,5 +1,6 @@
 package com.mcq_tracker.ui.screens
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.mcq_tracker.R
 
@@ -166,11 +167,11 @@ fun TodayScreen(
                 )
             }
             IconButton(onClick = onSettings) {
-                Icon(Icons.Outlined.Settings, contentDescription = "Settings")
+                Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.today_settings))
             }
         }
         Text(header.text, style = MaterialTheme.typography.bodyMedium)
-        TextButton(onClick = onHidden) { Text("Hidden items") }
+        TextButton(onClick = onHidden) { Text(stringResource(R.string.today_hidden_items)) }
 
         if (state.loading) {
             LinearProgressIndicator(progress = { 0f }, modifier = Modifier.fillMaxWidth())
@@ -179,11 +180,14 @@ fun TodayScreen(
 
         val reminder = Reminder.info(state.reminder, state.reminderCounts, reminderNow)
         if (reminder.visible) {
-            SectionCard("Study reminder") {
+            SectionCard(stringResource(R.string.today_study_reminder)) {
                 Text(reminder.text, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Local only · shown once a day from ${reminder.hour.toString().padStart(2, '0')}:00 · " +
-                        if (reminder.osNotifications) "sent to the operating system when allowed" else "no notification is sent",
+                    stringResource(
+                        if (reminder.osNotifications) R.string.today_reminder_note_os
+                        else R.string.today_reminder_note_local,
+                        reminder.hour.toString().padStart(2, '0')
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline
                 )
@@ -191,17 +195,17 @@ fun TodayScreen(
                     Button(
                         onClick = onStartDaily,
                         modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-                    ) { Text("Start daily quiz") }
+                    ) { Text(stringResource(R.string.today_start_daily)) }
                 } else if (reminder.counts.due > 0) {
                     OutlinedButton(
                         onClick = { onQuickStart(5, null) },
                         modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-                    ) { Text("Start 5 minutes") }
+                    ) { Text(stringResource(R.string.today_start_five)) }
                 }
                 TextButton(
                     onClick = onDismissReminder,
                     modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-                ) { Text("Dismiss today") }
+                ) { Text(stringResource(R.string.today_dismiss_today)) }
             }
         }
 
@@ -213,29 +217,36 @@ fun TodayScreen(
                 onFlashcards = onFlashcards
             )
         } else if (header.visible == 0) {
-            SectionCard("All questions are hidden") {
+            SectionCard(stringResource(R.string.today_all_hidden)) {
                 Text(
-                    "Hidden items are not in the practice queue. Restore them whenever you want them back.",
+                    stringResource(R.string.today_all_hidden_body),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Button(
                     onClick = onHidden,
                     modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-                ) { Text("Manage hidden items") }
+                ) { Text(stringResource(R.string.today_manage_hidden)) }
             }
         }
 
         if (plan != null) {
-            SectionCard("Study plan") {
+            SectionCard(stringResource(R.string.today_study_plan)) {
                 Text(
-                    if (plan.daysLeft == 0) "Exam today" else "Next exam in ${plan.daysLeft} day${if (plan.daysLeft == 1) "" else "s"}",
+                    if (plan.daysLeft == 0) stringResource(R.string.today_exam_today)
+                    else pluralStringResource(R.plurals.today_exam_in_days, plan.daysLeft, plan.daysLeft),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.outline
                 )
                 Text(plan.course, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "${plan.readiness?.let { "Readiness $it%" } ?: "Readiness not set"} · ${plan.due} due · " +
-                        "${plan.fresh} new · ${plan.cardsDue} cards",
+                    stringResource(
+                        R.string.today_plan_summary,
+                        plan.readiness?.let { stringResource(R.string.today_readiness_pct, it) }
+                            ?: stringResource(R.string.today_readiness_unset),
+                        plan.due,
+                        plan.fresh,
+                        plan.cardsDue
+                    ),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Text(plan.evidence.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
@@ -247,40 +258,41 @@ fun TodayScreen(
                         onClick = { if (plan.poolIds.isNotEmpty()) onStartIds(plan.poolIds, "Study plan") },
                         enabled = plan.poolIds.isNotEmpty(),
                         modifier = Modifier.weight(1f).heightIn(min = McqSpacing.touchMin)
-                    ) { Text("Start 10 min") }
+                    ) { Text(stringResource(R.string.today_start_ten)) }
                     OutlinedButton(
                         onClick = { if (plan.cramIds.isNotEmpty()) onStartIds(plan.cramIds, "Cram 10 min") },
                         enabled = plan.cramIds.isNotEmpty(),
                         modifier = Modifier.weight(1f).heightIn(min = McqSpacing.touchMin)
-                    ) { Text("Cram 10 min") }
+                    ) { Text(stringResource(R.string.today_cram_ten)) }
                 }
-                TextButton(onClick = onStudy, modifier = Modifier.fillMaxWidth()) { Text("Open topic planner") }
+                TextButton(onClick = onStudy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.today_open_planner)) }
             }
         }
 
         if (readingRows.isNotEmpty()) {
-            SectionCard("Readings") {
+            SectionCard(stringResource(R.string.today_readings)) {
                 for (row in readingRows) {
                     Text(
-                        row.course.ifBlank { "Reading plan" },
+                        row.course.ifBlank { stringResource(R.string.today_reading_plan) },
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.outline
                     )
-                    Text(row.title.ifBlank { "Reading" }, style = MaterialTheme.typography.titleMedium)
+                    Text(row.title.ifBlank { stringResource(R.string.today_reading) }, style = MaterialTheme.typography.titleMedium)
                     Text(
-                        (if (row.todayChunk > 0) "Today: ${row.todayChunk} pages" else "No pages scheduled today") +
-                            (if (row.behindPages > 0) " · ${row.behindPages} behind" else "") +
-                            (if (row.dueDate.isNotBlank()) " · due ${row.dueDate}" else ""),
+                        (if (row.todayChunk > 0) stringResource(R.string.today_reading_today_pages, row.todayChunk)
+                        else stringResource(R.string.today_reading_no_pages)) +
+                            (if (row.behindPages > 0) stringResource(R.string.today_reading_behind, row.behindPages) else "") +
+                            (if (row.dueDate.isNotBlank()) stringResource(R.string.today_reading_due, row.dueDate) else ""),
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Text(
-                        "${row.read}/${row.pages} pages · ${ReadingPlan.statusLabel(row.status)}",
+                        stringResource(R.string.today_reading_progress, row.read, row.pages, ReadingPlan.statusLabel(row.status)),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.outline
                     )
                 }
                 OutlinedButton(onClick = { showReadings = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Manage reading plans")
+                    Text(stringResource(R.string.today_manage_readings))
                 }
             }
         }
@@ -289,7 +301,7 @@ fun TodayScreen(
         if (frq.dueCount > 0) {
             SectionCard(Frq.TITLE) {
                 Text(
-                    "${frq.dueCount} free-response prompt${if (frq.dueCount == 1) "" else "s"} due",
+                    pluralStringResource(R.plurals.today_frq_due, frq.dueCount, frq.dueCount),
                     style = MaterialTheme.typography.titleMedium
                 )
                 Text(Frq.META, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
@@ -299,12 +311,12 @@ fun TodayScreen(
                             Text(entry.title, style = MaterialTheme.typography.bodyLarge)
                             Text(entry.scoreLine, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
                         }
-                        TextButton(onClick = onOpenFrq) { Text("Practice") }
+                        TextButton(onClick = onOpenFrq) { Text(stringResource(R.string.today_practice)) }
                     }
                 }
                 if (frq.upcoming > 0) {
                     Text(
-                        "${frq.upcoming} more scheduled for later this week.",
+                        stringResource(R.string.today_frq_more, frq.upcoming),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.outline
                     )
@@ -320,7 +332,7 @@ fun TodayScreen(
             // Without a vault there is no note to scan for AP FRQ prompts, so this
             // card is also the way in: it opens the screen that creates the first one.
             SectionCard(Frq.TITLE) {
-                Text("No free-response prompts yet", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.today_frq_none), style = MaterialTheme.typography.titleMedium)
                 Text(Frq.META, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
                 Button(
                     onClick = onOpenFrq,
@@ -332,16 +344,19 @@ fun TodayScreen(
         }
 
         if (state.dailyStatus.enabled) {
-            SectionCard("Daily quiz") {
+            SectionCard(stringResource(R.string.today_daily_quiz)) {
                 val daily = state.dailyStatus
                 Text(
-                    if (daily.done) "Today is complete" else "${daily.count} question${if (daily.count == 1) "" else "s"} today",
+                    if (daily.done) stringResource(R.string.today_daily_complete)
+                    else pluralStringResource(R.plurals.today_daily_count, daily.count, daily.count),
                     style = MaterialTheme.typography.titleMedium
                 )
                 Text(
-                    "Streak ${daily.streak} day${if (daily.streak == 1) "" else "s"} · best ${daily.best}" +
-                        (if (daily.freezeEnabled) " · ${daily.freezes} freeze${if (daily.freezes == 1) "" else "s"}" else "") +
-                        (if (daily.done) " · finish once counts once" else ""),
+                    pluralStringResource(R.plurals.today_daily_streak, daily.streak, daily.streak, daily.best) +
+                        (if (daily.freezeEnabled) {
+                            pluralStringResource(R.plurals.today_daily_freezes, daily.freezes, daily.freezes)
+                        } else "") +
+                        (if (daily.done) stringResource(R.string.today_daily_once) else ""),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline
                 )
@@ -349,12 +364,17 @@ fun TodayScreen(
                     onClick = onStartDaily,
                     enabled = daily.count > 0,
                     modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-                ) { Text(if (daily.done) "Practice again" else "Start daily quiz") }
+                ) {
+                    Text(
+                        if (daily.done) stringResource(R.string.today_practice_again)
+                        else stringResource(R.string.today_start_daily)
+                    )
+                }
             }
         }
 
         if (tasks.isNotEmpty()) {
-            SectionCard("Tasks") {
+            SectionCard(stringResource(R.string.today_tasks)) {
                 for (task in tasks) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -366,64 +386,81 @@ fun TodayScreen(
                                 Button(
                                     onClick = { onQuickStart(5, null) },
                                     modifier = Modifier.heightIn(min = McqSpacing.touchMin)
-                                ) { Text("Start 5 minutes") }
+                                ) { Text(stringResource(R.string.today_start_five)) }
                             }
                         } else {
                             TextButton(
                                 onClick = onAssignments,
                                 modifier = Modifier.heightIn(min = McqSpacing.touchMin)
-                            ) { Text("Open") }
+                            ) { Text(stringResource(R.string.today_open)) }
                         }
                     }
                 }
                 val work = TodayDashboard.workload(state.assignments, today)
                 if (work.total > 0) {
                     Text(
-                        "Estimated workload · today ${Assignments.formatEstimate(work.todayMinutes).ifEmpty { "0m" }} · " +
-                            "next 7 days ${Assignments.formatEstimate(work.weekMinutes).ifEmpty { "0m" }}" +
-                            (if (work.overdueMinutes > 0) " · overdue ${Assignments.formatEstimate(work.overdueMinutes)}" else ""),
+                        stringResource(
+                            R.string.today_workload,
+                            Assignments.formatEstimate(work.todayMinutes).ifEmpty { "0m" },
+                            Assignments.formatEstimate(work.weekMinutes).ifEmpty { "0m" }
+                        ) +
+                            (if (work.overdueMinutes > 0) {
+                                stringResource(
+                                    R.string.today_workload_overdue,
+                                    Assignments.formatEstimate(work.overdueMinutes)
+                                )
+                            } else ""),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.outline
                     )
                 }
-                TextButton(onClick = onAssignments, modifier = Modifier.fillMaxWidth()) { Text("Open Assignments") }
+                TextButton(onClick = onAssignments, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.today_open_assignments))
+                }
             }
         }
 
-        SectionCard("Focus") {
+        SectionCard(stringResource(R.string.today_focus)) {
             val focus = state.focus
             if (focus != null) {
                 Text(
-                    if (focus.course.isNotBlank()) "Focus · ${focus.course}" else "Focus session",
+                    if (focus.course.isNotBlank()) stringResource(R.string.today_focus_course, focus.course)
+                    else stringResource(R.string.today_focus_session),
                     style = MaterialTheme.typography.titleMedium
                 )
                 val elapsed = FocusTimer.elapsedMs(focus, clockNow)
                 val left = FocusTimer.remainingMs(focus, clockNow)
-                val where = if (left > 0) "${FocusTimer.formatClock(left)} left" else "${FocusTimer.formatClock(elapsed)} elapsed"
+                val where = if (left > 0) stringResource(R.string.today_focus_left, FocusTimer.formatClock(left))
+                else stringResource(R.string.today_focus_elapsed, FocusTimer.formatClock(elapsed))
                 Text(
-                    "${FocusTimer.formatClock(elapsed)} · $where",
+                    stringResource(R.string.today_focus_clock, FocusTimer.formatClock(elapsed), where),
                     style = MaterialTheme.typography.headlineSmall
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
                     Button(
                         onClick = if (focus.runningSince != null) onPauseFocus else onResumeFocus,
                         modifier = Modifier.weight(1f).heightIn(min = McqSpacing.touchMin)
-                    ) { Text(if (focus.runningSince != null) "Pause" else "Resume") }
+                    ) {
+                        Text(
+                            if (focus.runningSince != null) stringResource(R.string.today_pause)
+                            else stringResource(R.string.today_resume)
+                        )
+                    }
                     OutlinedButton(
                         onClick = onFinishFocus,
                         modifier = Modifier.weight(1f).heightIn(min = McqSpacing.touchMin)
-                    ) { Text("Finish & log") }
+                    ) { Text(stringResource(R.string.today_finish_log)) }
                 }
-                TextButton(onClick = onDiscardFocus) { Text("Discard") }
+                TextButton(onClick = onDiscardFocus) { Text(stringResource(R.string.today_discard)) }
             } else {
                 Text(
-                    "${study.todayMinutes} / ${study.goalMinutes} min today · ${study.streak}-day streak",
+                    stringResource(R.string.today_study_summary, study.todayMinutes, study.goalMinutes, study.streak),
                     style = MaterialTheme.typography.titleMedium
                 )
                 OutlinedTextField(
                     value = course,
                     onValueChange = { course = it },
-                    label = { Text("Course (optional)") },
+                    label = { Text(stringResource(R.string.today_course_optional)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -432,18 +469,20 @@ fun TodayScreen(
                         val start = { onStartFocus(minutes, course) }
                         val modifier = Modifier.weight(1f).heightIn(min = McqSpacing.touchMin)
                         if (minutes == 25) {
-                            Button(onClick = start, modifier = modifier) { Text("Start 25") }
+                            Button(onClick = start, modifier = modifier) { Text(stringResource(R.string.today_start_25)) }
                         } else {
-                            OutlinedButton(onClick = start, modifier = modifier) { Text("Start $minutes") }
+                            OutlinedButton(onClick = start, modifier = modifier) {
+                                Text(stringResource(R.string.today_start_minutes, minutes))
+                            }
                         }
                     }
                 }
                 TextButton(onClick = { showLog = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Log study time")
+                    Text(stringResource(R.string.today_log_study))
                 }
                 if (study.weekMinutes > 0 || study.todayMinutes > 0) {
                     Text(
-                        "${study.weekMinutes} min in the last 7 days · goal ${study.goalPct}% today",
+                        stringResource(R.string.today_week_minutes, study.weekMinutes, study.goalPct),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.outline
                     )
@@ -453,8 +492,12 @@ fun TodayScreen(
                     .sortedByDescending { it.value }
                     .take(3)
                 if (courses.isNotEmpty()) {
+                    val courseParts = ArrayList<String>()
+                    for (entry in courses) {
+                        courseParts += stringResource(R.string.today_course_minutes, entry.key, entry.value)
+                    }
                     Text(
-                        courses.joinToString(" · ") { "${it.key}: ${it.value} min" },
+                        courseParts.joinToString(" · "),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.outline
                     )
@@ -463,13 +506,21 @@ fun TodayScreen(
         }
 
         if (due.shown.total > 0) {
-            SectionCard("Due across modules") {
+            SectionCard(stringResource(R.string.today_due_modules)) {
                 val parts = ArrayList<String>()
-                if (due.shown.questions > 0) parts += "${due.shown.questions} question${if (due.shown.questions == 1) "" else "s"}"
-                if (due.shown.cardTotal > 0) parts += "${due.shown.cardTotal} flashcard${if (due.shown.cardTotal == 1) "" else "s"}"
+                if (due.shown.questions > 0) {
+                    parts += pluralStringResource(
+                        R.plurals.today_questions_count, due.shown.questions, due.shown.questions
+                    )
+                }
+                if (due.shown.cardTotal > 0) {
+                    parts += pluralStringResource(
+                        R.plurals.today_cards_count, due.shown.cardTotal, due.shown.cardTotal
+                    )
+                }
                 Text(
-                    parts.joinToString(" · ") + " due or new" +
-                        (if (due.deferred > 0) " · ${due.deferred} held by the daily cap" else ""),
+                    parts.joinToString(" · ") + stringResource(R.string.today_due_or_new) +
+                        (if (due.deferred > 0) stringResource(R.string.today_held_by_cap, due.deferred) else ""),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 for (item in due.items) {
@@ -478,7 +529,10 @@ fun TodayScreen(
                             Text(item.title, style = MaterialTheme.typography.bodyLarge)
                             Text(item.meta, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
                         }
-                        Text(if (item.isNew) "New" else "Due", style = MaterialTheme.typography.labelSmall)
+                        Text(
+                            if (item.isNew) stringResource(R.string.today_new) else stringResource(R.string.today_due),
+                            style = MaterialTheme.typography.labelSmall
+                        )
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
@@ -491,7 +545,7 @@ fun TodayScreen(
                                 )
                             },
                             modifier = Modifier.weight(1f).heightIn(min = McqSpacing.touchMin)
-                        ) { Text("Practice ${due.shown.questions}") }
+                        ) { Text(stringResource(R.string.today_practice_count, due.shown.questions)) }
                     }
                     if (due.shown.cardTotal > 0) {
                         OutlinedButton(
@@ -499,38 +553,43 @@ fun TodayScreen(
                                 onReviewCards(due.all.filter { it.type != TodayDashboard.ItemType.QUESTION }.map { it.id })
                             },
                             modifier = Modifier.weight(1f).heightIn(min = McqSpacing.touchMin)
-                        ) { Text("Review ${due.shown.cardTotal}") }
+                        ) { Text(stringResource(R.string.today_review_count, due.shown.cardTotal)) }
                     }
                 }
                 if (due.shown.questions > 0 && due.shown.cardTotal > 0) {
                     Button(
                         onClick = onMixedReview,
                         modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-                    ) { Text("Start mixed review") }
+                    ) { Text(stringResource(R.string.today_start_mixed)) }
                 }
-                TextButton(onClick = { showQueue = true }, modifier = Modifier.fillMaxWidth()) { Text("Open due queue") }
+                TextButton(onClick = { showQueue = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.today_open_queue))
+                }
             }
         }
 
         if (cards.enabled) {
-            SectionCard("Flashcards") {
+            SectionCard(stringResource(R.string.today_flashcards)) {
                 Text(
-                    if (cards.dueOrNew > 0) "Ready to review" else "All caught up",
+                    stringResource(if (cards.dueOrNew > 0) R.string.today_ready else R.string.today_caught_up),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.outline
                 )
                 Text(
-                    if (cards.dueOrNew > 0) "${cards.dueOrNew} flashcard${if (cards.dueOrNew == 1) "" else "s"} due or new"
-                    else "${cards.total} flashcard${if (cards.total == 1) "" else "s"} in your decks",
+                    if (cards.dueOrNew > 0) {
+                        pluralStringResource(R.plurals.today_cards_due, cards.dueOrNew, cards.dueOrNew)
+                    } else {
+                        pluralStringResource(R.plurals.today_cards_total, cards.total, cards.total)
+                    },
                     style = MaterialTheme.typography.titleMedium
                 )
                 Text(
-                    "Flashcards and vocabulary share the same review schedule as your questions.",
+                    stringResource(R.string.today_flashcards_note),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline
                 )
                 Text(
-                    "AI-graded typed answers are not enabled in this build.",
+                    stringResource(R.string.today_ai_note),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline
                 )
@@ -538,63 +597,79 @@ fun TodayScreen(
                     Button(
                         onClick = onFlashcards,
                         modifier = Modifier.weight(1f).heightIn(min = McqSpacing.touchMin)
-                    ) { Text(if (cards.dueOrNew > 0) "Review flashcards" else "Open flashcards") }
+                    ) {
+                        Text(
+                            if (cards.dueOrNew > 0) stringResource(R.string.today_review_flashcards)
+                            else stringResource(R.string.today_open_flashcards)
+                        )
+                    }
                     if (cards.dueOrNew > 0) {
                         OutlinedButton(
                             onClick = onNewCard,
                             modifier = Modifier.weight(1f).heightIn(min = McqSpacing.touchMin)
-                        ) { Text("New flashcard") }
+                        ) { Text(stringResource(R.string.today_new_flashcard)) }
                     }
                 }
             }
         }
 
         if (nextExam != null) {
-            SectionCard("Next up") {
-                Text("Next exam", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.outline)
+            SectionCard(stringResource(R.string.today_next_up)) {
+                Text(
+                    stringResource(R.string.today_next_exam),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.outline
+                )
                 Text(nextExam.course, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "${nextExam.examDay} · ${if (nextExam.daysLeft == 0) "today" else "in ${nextExam.daysLeft} day${if (nextExam.daysLeft == 1) "" else "s"}"}",
+                    if (nextExam.daysLeft == 0) stringResource(R.string.today_exam_day_today, nextExam.examDay)
+                    else pluralStringResource(
+                        R.plurals.today_exam_day_in,
+                        nextExam.daysLeft,
+                        nextExam.examDay,
+                        nextExam.daysLeft
+                    ),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 if (nextExam.resourceTitle.isNotBlank()) {
                     Text(
-                        "Saved resource: ${nextExam.resourceTitle}",
+                        stringResource(R.string.today_saved_resource, nextExam.resourceTitle),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.outline
                     )
                     TextButton(onClick = {
                         if (nextExam.resourceUrl.isNotBlank()) uriHandler.openUri(nextExam.resourceUrl)
-                    }) { Text("Open resource") }
+                    }) { Text(stringResource(R.string.today_open_resource)) }
                 }
             }
         }
 
         if (overall.total > 0) {
-            SectionCard("At a glance") {
+            SectionCard(stringResource(R.string.today_at_a_glance)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s24)) {
-                    StatTile("Due", overall.due.toString())
-                    StatTile("New", overall.newCount.toString())
-                    StatTile("Questions", overall.total.toString())
+                    StatTile(stringResource(R.string.today_due), overall.due.toString())
+                    StatTile(stringResource(R.string.today_new), overall.newCount.toString())
+                    StatTile(stringResource(R.string.today_questions), overall.total.toString())
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Readiness", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.today_readiness), style = MaterialTheme.typography.bodyMedium)
                     Spacer(Modifier.weight(1f))
-                    Text("${overall.readiness}%", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.today_percent, overall.readiness), style = MaterialTheme.typography.titleMedium)
                 }
                 LinearProgressIndicator(
                     progress = { overall.readiness / 100f },
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text(
-                    overall.accuracy?.let { "Accuracy ${(it * 100).roundToInt()}% over ${overall.attempts} attempts" }
-                        ?: "No attempts yet — start a session to begin.",
+                    overall.accuracy?.let {
+                        stringResource(R.string.today_accuracy, (it * 100).roundToInt(), overall.attempts)
+                    } ?: stringResource(R.string.today_no_attempts),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.outline
                 )
                 if (overall.heldByCap > 0) {
                     Text(
-                        "${overall.heldByCap} due held back by the daily cap; still due, waiting for another day.",
+                        stringResource(R.string.today_held_back, overall.heldByCap),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.outline
                     )
@@ -606,53 +681,58 @@ fun TodayScreen(
             Button(
                 onClick = { onQuickStart(5, null) },
                 modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-            ) { Text("Start 5 minutes") }
+            ) { Text(stringResource(R.string.today_start_five)) }
             OutlinedButton(
                 onClick = { onStart(SessionMode.SMART, 10, null, null) },
                 modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-            ) { Text("Start smart review") }
+            ) { Text(stringResource(R.string.today_start_smart)) }
             if (overall.due > 0) {
                 OutlinedButton(
                     onClick = { onStart(SessionMode.DUE, 50, null, null) },
                     modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-                ) { Text("Review due only (${overall.due})") }
+                ) { Text(stringResource(R.string.today_review_due_only, overall.due)) }
             }
             OutlinedButton(
                 onClick = onTimedTest,
                 modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-            ) { Text("Timed test") }
+            ) { Text(stringResource(R.string.today_timed_test)) }
             TextButton(onClick = onFilters, modifier = Modifier.fillMaxWidth()) {
-                Text("Filters and presets")
+                Text(stringResource(R.string.today_filters))
             }
             TextButton(onClick = onReview, modifier = Modifier.fillMaxWidth()) {
-                Text("Review schedule")
+                Text(stringResource(R.string.today_review_schedule))
             }
             TextButton(onClick = onPomodoro, modifier = Modifier.fillMaxWidth()) {
-                Text("Pomodoro timer")
+                Text(stringResource(R.string.today_pomodoro))
             }
             TextButton(onClick = onWhatsNew, modifier = Modifier.fillMaxWidth()) {
-                Text("What's new")
+                Text(stringResource(R.string.today_whats_new))
             }
         }
 
         state.weakest?.let { weakest ->
-            SectionCard("Weak spot") {
+            SectionCard(stringResource(R.string.today_weak_spot)) {
                 Text(
-                    "${weakest.skill} · ${(weakest.accuracy * 100).roundToInt()}% over ${weakest.attempts} attempts",
+                    stringResource(
+                        R.string.today_weak_line,
+                        weakest.skill,
+                        (weakest.accuracy * 100).roundToInt(),
+                        weakest.attempts
+                    ),
                     style = MaterialTheme.typography.bodyLarge
                 )
                 OutlinedButton(
                     onClick = { onStart(SessionMode.WEAK, 10, null, weakest.skill) },
                     modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-                ) { Text("Practice weakest skill") }
+                ) { Text(stringResource(R.string.today_practice_weakest)) }
             }
         }
 
         TextButton(onClick = { showReadings = true }, modifier = Modifier.fillMaxWidth()) {
-            Text("Reading plans (${state.readingPlans.size})")
+            Text(stringResource(R.string.today_reading_plans_count, state.readingPlans.size))
         }
         TextButton(onClick = onImport, modifier = Modifier.fillMaxWidth()) {
-            Text("Import more notes")
+            Text(stringResource(R.string.today_import_more))
         }
         Spacer(Modifier.padding(bottom = McqSpacing.s8))
     }
@@ -703,31 +783,49 @@ private fun StarterChecklist(
     val picked = questions > 0 || cards.isNotEmpty()
     val generated = questions > 0
     val reviewedDone = reviewed >= 5
-    SectionCard("Get started in 3 steps") {
+    SectionCard(stringResource(R.string.today_starter_title)) {
         Text(
-            "One short loop: import a file, generate questions, review flashcards.",
+            stringResource(R.string.today_starter_body),
             style = MaterialTheme.typography.bodyMedium
         )
-        Text("${if (picked) "\u2713 " else ""}1. Pick a PDF", style = MaterialTheme.typography.bodyLarge)
-        Text("Choose a lecture PDF to study.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
-        Button(onClick = onImport, modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)) {
-            Text("Import a file")
-        }
-        Text("${if (generated) "\u2713 " else ""}2. Generate questions", style = MaterialTheme.typography.bodyLarge)
-        Text("Turn your material into quiz questions.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
         Text(
-            "AI generation needs a configured provider; import an existing question file instead.",
+            (if (picked) "\u2713 " else "") + stringResource(R.string.today_starter_step1),
+            style = MaterialTheme.typography.bodyLarge
+        )
+        Text(
+            stringResource(R.string.today_starter_step1_body),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline
         )
-        Text("${if (reviewedDone) "\u2713 " else ""}3. Review 5 flashcards", style = MaterialTheme.typography.bodyLarge)
+        Button(onClick = onImport, modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)) {
+            Text(stringResource(R.string.today_import_file))
+        }
         Text(
-            if (reviewedDone) "$reviewed reviewed — nice work." else "${minOf(reviewed, 5)} of 5 reviewed",
+            (if (generated) "\u2713 " else "") + stringResource(R.string.today_starter_step2),
+            style = MaterialTheme.typography.bodyLarge
+        )
+        Text(
+            stringResource(R.string.today_starter_step2_body),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.outline
+        )
+        Text(
+            stringResource(R.string.today_starter_step2_note),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.outline
+        )
+        Text(
+            (if (reviewedDone) "\u2713 " else "") + stringResource(R.string.today_starter_step3),
+            style = MaterialTheme.typography.bodyLarge
+        )
+        Text(
+            if (reviewedDone) stringResource(R.string.today_starter_done, reviewed)
+            else stringResource(R.string.today_starter_progress, minOf(reviewed, 5)),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline
         )
         Button(onClick = onFlashcards, modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)) {
-            Text("Open flashcards")
+            Text(stringResource(R.string.today_open_flashcards))
         }
     }
 }
@@ -749,19 +847,21 @@ private fun DueQueueDialog(
     )
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text("Due across modules") },
+        title = { Text(stringResource(R.string.today_due_modules)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
                 Text(
-                    "${queue.shown.total} item${if (queue.shown.total == 1) "" else "s"} due or new · " +
-                        "${queue.shown.questions} question${if (queue.shown.questions == 1) "" else "s"} · " +
-                        "${queue.shown.cardTotal} card${if (queue.shown.cardTotal == 1) "" else "s"}" +
-                        (if (queue.deferred > 0) " · ${queue.deferred} held for another day by the daily cap" else ""),
+                    stringResource(
+                        R.string.today_queue_summary,
+                        queue.shown.total,
+                        queue.shown.questions,
+                        queue.shown.cardTotal
+                    ) + (if (queue.deferred > 0) stringResource(R.string.today_queue_held, queue.deferred) else ""),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 if (queue.items.isEmpty()) {
                     Text(
-                        "Nothing is due across the enabled modules. New cards and questions will appear here.",
+                        stringResource(R.string.today_queue_empty),
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
@@ -771,19 +871,26 @@ private fun DueQueueDialog(
                             Text(item.title, style = MaterialTheme.typography.bodyLarge)
                             Text(item.meta, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
                             Text(
-                                if (item.isNew) "New" else if (item.dueDate.isNotBlank()) "Due ${item.dueDate}" else "Due",
+                                if (item.isNew) stringResource(R.string.today_new)
+                                else if (item.dueDate.isNotBlank()) stringResource(R.string.today_due_date, item.dueDate)
+                                else stringResource(R.string.today_due),
                                 style = MaterialTheme.typography.labelSmall
                             )
                         }
                         TextButton(onClick = {
                             if (item.type == TodayDashboard.ItemType.QUESTION) onStartIds(listOf(item.id))
                             else onReviewCards(listOf(item.id))
-                        }) { Text(if (item.type == TodayDashboard.ItemType.QUESTION) "Practice" else "Review") }
+                        }) {
+                            Text(
+                                if (item.type == TodayDashboard.ItemType.QUESTION) stringResource(R.string.today_practice)
+                                else stringResource(R.string.today_review)
+                            )
+                        }
                     }
                 }
                 if (queue.shown.questions > 0 && queue.shown.cardTotal > 0) {
                     Text(
-                        "Mixed question-and-card review is not available; the two practice screens stay separate.",
+                        stringResource(R.string.today_queue_mixed_note),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.outline
                     )
@@ -795,16 +902,16 @@ private fun DueQueueDialog(
                 if (queue.shown.questions > 0) {
                     TextButton(onClick = {
                         onStartIds(queue.all.filter { it.type == TodayDashboard.ItemType.QUESTION }.map { it.id })
-                    }) { Text("Practice questions") }
+                    }) { Text(stringResource(R.string.today_practice_questions)) }
                 }
                 if (queue.shown.cardTotal > 0) {
                     TextButton(onClick = {
                         onReviewCards(queue.all.filter { it.type != TodayDashboard.ItemType.QUESTION }.map { it.id })
-                    }) { Text("Review cards") }
+                    }) { Text(stringResource(R.string.today_review_cards)) }
                 }
             }
         },
-        dismissButton = { TextButton(onClick = onClose) { Text("Close") } }
+        dismissButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.today_close)) } }
     )
 }
 
@@ -827,19 +934,24 @@ private fun ReadingPlansDialog(
     var progressFor by remember { mutableStateOf<String?>(null) }
     var progress by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
+    val pagesError = stringResource(R.string.today_pages_error)
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text("Reading plans") },
+        title = { Text(stringResource(R.string.today_reading_plans)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
                 if (rows.isEmpty()) {
-                    Text("No reading plans yet.", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.today_readings_empty), style = MaterialTheme.typography.bodyMedium)
                 }
                 for (row in rows) {
-                    val rowCourse = row.course.ifBlank { "Reading plan" }
                     Text(row.title, style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "$rowCourse · ${row.read}/${row.pages} pages · ${ReadingPlan.statusLabel(row.status)}",
+                        stringResource(
+                            R.string.today_reading_progress,
+                            row.read,
+                            row.pages,
+                            ReadingPlan.statusLabel(row.status)
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.outline
                     )
@@ -847,42 +959,42 @@ private fun ReadingPlansDialog(
                         TextButton(onClick = {
                             progressFor = row.id
                             progress = row.read.toString()
-                        }) { Text("Update progress") }
-                        TextButton(onClick = { onDelete(row.id) }) { Text("Delete") }
+                        }) { Text(stringResource(R.string.today_update_progress)) }
+                        TextButton(onClick = { onDelete(row.id) }) { Text(stringResource(R.string.today_delete)) }
                     }
                 }
                 notice?.let {
                     Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
-                    TextButton(onClick = onClearNotice) { Text("Dismiss message") }
+                    TextButton(onClick = onClearNotice) { Text(stringResource(R.string.today_dismiss_message)) }
                 }
                 if (progressFor != null) {
                     OutlinedTextField(
                         value = progress,
                         onValueChange = { progress = it; error = "" },
-                        label = { Text("Pages read") },
+                        label = { Text(stringResource(R.string.today_pages_read)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                     Button(onClick = {
                         val pages = progress.trim().toIntOrNull()
-                        if (pages == null || pages < 0) error = "Enter the pages read so far."
+                        if (pages == null || pages < 0) error = pagesError
                         else {
                             onUpdate(progressFor!!, pages)
                             progressFor = null
                         }
-                    }) { Text("Save progress") }
+                    }) { Text(stringResource(R.string.today_save_progress)) }
                 }
-                Text("New plan", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.today_new_plan), style = MaterialTheme.typography.titleMedium)
                 OutlinedTextField(
                     value = source,
                     onValueChange = { source = it; error = "" },
-                    label = { Text("reading-plan block") },
+                    label = { Text(stringResource(R.string.today_plan_block)) },
                     minLines = 5,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text(
-                    "Use title, pages, start, target, days and read. Add due, author, course, exam or off when needed.",
+                    stringResource(R.string.today_plan_block_help),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline
                 )
@@ -891,10 +1003,10 @@ private fun ReadingPlansDialog(
                 }
                 Button(onClick = {
                     onAdd(source) { ok, message -> if (!ok) error = message }
-                }) { Text("Add reading plan") }
+                }) { Text(stringResource(R.string.today_add_plan)) }
             }
         },
-        confirmButton = { TextButton(onClick = onClose) { Text("Close") } }
+        confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.today_close)) } }
     )
 }
 
@@ -910,27 +1022,29 @@ private fun LogStudyDialog(
     var course by remember { mutableStateOf(initialCourse) }
     var note by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
+    val dateError = stringResource(R.string.today_date_error)
+    val minutesError = stringResource(R.string.today_minutes_error)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Log study time") },
+        title = { Text(stringResource(R.string.today_log_study)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
                 Text(
-                    "Add time you studied offline. The focus timer logs itself when you finish a session.",
+                    stringResource(R.string.today_log_body),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 OutlinedTextField(
                     value = date,
                     onValueChange = { date = it; error = null },
-                    label = { Text("Date") },
-                    supportingText = { Text("YYYY-MM-DD") },
+                    label = { Text(stringResource(R.string.today_date)) },
+                    supportingText = { Text(stringResource(R.string.today_date_hint)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = minutes,
                     onValueChange = { minutes = it; error = null },
-                    label = { Text("Minutes") },
+                    label = { Text(stringResource(R.string.today_minutes)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -938,14 +1052,14 @@ private fun LogStudyDialog(
                 OutlinedTextField(
                     value = course,
                     onValueChange = { course = it },
-                    label = { Text("Course (optional)") },
+                    label = { Text(stringResource(R.string.today_course_optional)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = note,
                     onValueChange = { note = it },
-                    label = { Text("Note (optional)") },
+                    label = { Text(stringResource(R.string.today_note_optional)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -957,15 +1071,15 @@ private fun LogStudyDialog(
                 val parsedDate = runCatching { LocalDate.parse(date.trim()) }.getOrNull()
                 val parsedMinutes = minutes.trim().toIntOrNull()
                 when {
-                    parsedDate == null -> error = "Enter a date like 2026-12-06."
-                    parsedMinutes == null || parsedMinutes <= 0 -> error = "Enter the number of minutes you studied."
+                    parsedDate == null -> error = dateError
+                    parsedMinutes == null || parsedMinutes <= 0 -> error = minutesError
                     else -> {
                         onSave(date.trim(), parsedMinutes.coerceIn(1, StudyLog.MAX_MINUTES), course, note)
                         onDismiss()
                     }
                 }
-            }) { Text("Save time") }
+            }) { Text(stringResource(R.string.today_save_time)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.today_cancel)) } }
     )
 }
