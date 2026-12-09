@@ -15,7 +15,12 @@ import com.mcq_tracker.parser.ParsedNote
  * with an issue, exactly as the plugin flags them.
  */
 object NoteImporter {
-    data class Entry(val path: String, val text: String)
+    /**
+     * One source note. [uri] is the document URI the app keeps, so a later
+     * write-back can update the same file in place; pasted text and the bundled
+     * samples have none.
+     */
+    data class Entry(val path: String, val text: String, val uri: String = "")
 
     data class Issue(val path: String, val reasons: List<String>)
 
@@ -86,7 +91,7 @@ object NoteImporter {
                 duplicates.add(Issue(entry.path, listOf("Duplicate id $id")))
                 continue
             }
-            val entity = ObsidianParser.parse(id, entry.text).copy(path = entry.path)
+            val entity = ObsidianParser.parse(id, entry.text).copy(path = entry.path, sourceUri = entry.uri.trim())
             val noteIssues = issuesFor(note)
             if (noteIssues.isNotEmpty()) issues.add(Issue(entry.path, noteIssues))
             byId[id] = questions.size

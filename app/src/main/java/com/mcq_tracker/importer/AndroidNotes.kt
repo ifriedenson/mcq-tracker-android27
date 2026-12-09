@@ -19,7 +19,7 @@ object AndroidNotes {
     fun fromDocuments(context: Context, uris: List<Uri>): List<NoteImporter.Entry> =
         uris.mapNotNull { uri ->
             val name = DocumentFile.fromSingleUri(context, uri)?.name ?: uri.lastPathSegment ?: "note.md"
-            read(context, uri)?.let { NoteImporter.Entry(name, it) }
+            read(context, uri)?.let { NoteImporter.Entry(name, it, uri.toString()) }
         }
 
     fun samples(context: Context): List<NoteImporter.Entry> {
@@ -42,7 +42,7 @@ object AndroidNotes {
             if (child.isDirectory) {
                 walk(context, child, path, out)
             } else if (extensionOf(name) in MARKDOWN) {
-                read(context, child.uri)?.let { out.add(NoteImporter.Entry(path, it)) }
+                read(context, child.uri)?.let { out.add(NoteImporter.Entry(path, it, child.uri.toString())) }
             }
         }
     }

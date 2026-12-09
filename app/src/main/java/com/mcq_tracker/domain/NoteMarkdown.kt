@@ -121,6 +121,93 @@ object NoteMarkdown {
         return lines.joinToString("\n").trimEnd() + "\n"
     }
 
+    /**
+     * The properties the plugin rewrites on every attempt (`src/notes.js`
+     * frontmatter writes). Content the user typed is never touched.
+     */
+    private val TRACKING_KEYS = listOf(
+        "result", "attempts", "correct_count", "streak", "next_review", "interval",
+        "time_spent_total", "last_answer", "last_confidence", "last_error_type", "skip_count",
+        "last_skipped", "date attempted", "first_attempted", "flagged", "needs_fixing",
+        "study_status", "known_days", "known_until", "excluded_on", "excluded_reason",
+        "suspended_on", "buried_until", "history"
+    )
+
+    /**
+     * Write-back into a kept source note: the tracked properties are replaced in
+     * the note's own frontmatter and every other line stays as the user wrote it.
+     * A note without frontmatter gets a block with only the tracked properties.
+     * The original text is never thrown away.
+     */
+    fun writeBack(original: String, question: QuestionEntity): String {
+        val text = original.replace("\r\n", "\n")
+        val tracking = trackingLines(question)
+        val lines = text.split("\n")
+        val closing = if (lines.firstOrNull()?.trim() == "---") {
+            (1 until lines.size).firstOrNull { lines[it].trim() == "---" }
+        } else null
+        if (closing == null) {
+            val prefix = listOf("---") + tracking + listOf("---", "")
+            return (prefix + lines).joinToString("\n")
+        }
+        val head = lines.subList(1, closing)
+        val kept = ArrayList<String>()
+        var index = 0
+        while (index < head.size) {
+            val line = head[index]
+            val key = if (line.contains(":")) line.substringBefore(":").trim() else ""
+            if (key in TRACKING_KEYS) {
+                index++
+                // Drop the block-list children of a stored key, such as `history:`.
+                while (index < head.size && (head[index].startsWith("  - ") || head[index].startsWith("- ") || head[index].startsWith("  "))) index++
+                continue
+            }
+            kept += line
+            index++
+        }
+        val out = ArrayList<String>()
+        out += "---"
+        out += kept
+        out += tracking
+        out += "---"
+        out += lines.subList(closing + 1, lines.size)
+        return out.joinToString("\n")
+    }
+
+    private fun trackingLines(question: QuestionEntity): List<String> {
+        val lines = ArrayList<String>()
+        lines += "result: ${yaml(question.result)}"
+        lines += "attempts: ${question.attempts}"
+        lines += "correct_count: ${question.correctCount}"
+        lines += "streak: ${question.streak}"
+        lines += "next_review: ${yaml(question.nextReview.orEmpty())}"
+        lines += "interval: ${question.intervalDays}"
+        lines += "time_spent_total: ${question.timeSpentTotal}"
+        lines += "last_answer: ${yaml(question.lastAnswer)}"
+        lines += "last_confidence: ${yaml(question.lastConfidence?.toString().orEmpty())}"
+        lines += "last_error_type: ${yaml(question.lastErrorType)}"
+        lines += "skip_count: ${question.skipCount}"
+        lines += "last_skipped: ${yaml(question.lastSkipped.orEmpty())}"
+        lines += "date attempted: ${yaml(question.dateAttempted.orEmpty())}"
+        lines += "first_attempted: ${yaml(question.firstAttempted.orEmpty())}"
+        lines += "flagged: ${question.flagged}"
+        lines += "needs_fixing: ${question.needsFixing}"
+        lines += "study_status: ${yaml(question.studyStatus)}"
+        lines += "known_days: ${question.knownDays}"
+        lines += "known_until: ${yaml(question.knownUntil.orEmpty())}"
+        lines += "excluded_on: ${yaml(question.excludedOn.orEmpty())}"
+        lines += "excluded_reason: ${yaml(question.excludedReason)}"
+        lines += "suspended_on: ${yaml(question.suspendedOn.orEmpty())}"
+        lines += "buried_until: ${yaml(question.buriedUntil.orEmpty())}"
+        if (question.historyJson.isNotBlank()) {
+            lines += "history:"
+            for (row in question.historyJson.split("\n").filter { it.isNotBlank() }) lines += "  - ${yaml(row)}"
+        } else {
+            lines += "history: []"
+        }
+        return lines
+    }
+
     fun card(card: Flashcards.Card): String {
         val lines = ArrayList<String>()
         lines += "---"

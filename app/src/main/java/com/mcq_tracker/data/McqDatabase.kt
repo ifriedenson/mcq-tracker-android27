@@ -32,7 +32,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         FrqPromptEntity::class,
         FrqAttemptEntity::class
     ],
-    version = 26,
+    version = 27,
     exportSchema = false
 )
 abstract class McqDatabase : RoomDatabase() {
@@ -57,6 +57,13 @@ abstract class McqDatabase : RoomDatabase() {
     abstract fun frqDao(): FrqDao
 
     companion object {
+        /** Keeps the picked document URI per question so the source note can be updated in place. */
+        val MIGRATION_26_27 = object : Migration(26, 27) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `questions` ADD COLUMN `sourceUri` TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         /** Adds the local FRQ prompts and their saved attempts. */
         val MIGRATION_25_26 = object : Migration(25, 26) {
             override fun migrate(db: SupportSQLiteDatabase) {

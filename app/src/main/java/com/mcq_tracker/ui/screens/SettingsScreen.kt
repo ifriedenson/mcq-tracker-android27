@@ -1,5 +1,7 @@
 package com.mcq_tracker.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,11 +24,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import com.mcq_tracker.domain.AppSettings
 import com.mcq_tracker.domain.DailyQuiz
 import com.mcq_tracker.domain.Reminder
+import com.mcq_tracker.domain.SettingsBackup
 import com.mcq_tracker.domain.SettingsRules
+import java.time.LocalDate
 import com.mcq_tracker.ui.components.SectionCard
 import com.mcq_tracker.ui.tokens.McqSpacing
 
@@ -63,6 +68,41 @@ fun SettingsScreen(
     var reminderHourText by remember(reminder.hour) { mutableStateOf(reminder.hour.toString()) }
     var showErrors by remember { mutableStateOf(false) }
     var saved by remember { mutableStateOf(false) }
+
+    val context = LocalContext.current
+    var backupText by remember { mutableStateOf("") }
+    var backupStatus by remember { mutableStateOf("") }
+    val backupSaver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri == null) {
+            backupStatus = "No file was written."
+            return@rememberLauncherForActivityResult
+        }
+        val text = backupText
+        val written = runCatching {
+            context.contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray(Charsets.UTF_8)) }
+                ?: error("No output stream")
+        }
+        backupStatus = if (written.isSuccess) "Settings saved to that file." else "Could not write the settings file."
+    }
+    val backupOpener = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val text = runCatching {
+            context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+        }.getOrNull()
+        if (text == null) {
+            backupStatus = "Could not read that file."
+            return@rememberLauncherForActivityResult
+        }
+        val restored = SettingsBackup.parse(text)
+        val next = restored.settings
+        if (restored.ok && next != null) {
+            onSave(next)
+            saved = false
+            backupStatus = "Settings restored from that file."
+        } else {
+            backupStatus = restored.message
+        }
+    }
 
     val intervals = SettingsRules.parseIntervals(intervalsText)
     val labels = SettingsRules.parseLabels(labelsText)
@@ -265,6 +305,30 @@ fun SettingsScreen(
             },
             modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
         ) { Text("Save settings") }
+
+        SectionCard("Backup and restore") {
+            Text(
+                "Saves the review ladder, the three confidence labels, the due cap, the time target, " +
+                    "the study goal and the reminder settings as one JSON file. The daily quiz ledger " +
+                    "lives in another store, so it is not part of this file.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.outline
+            )
+            Button(
+                onClick = {
+                    backupText = SettingsBackup.export(settings, LocalDate.now().toString())
+                    backupSaver.launch(SettingsBackup.fileName(LocalDate.now().toString()))
+                },
+                modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+            ) { Text("Export settings") }
+            OutlinedButton(
+                onClick = { backupOpener.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
+                modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+            ) { Text("Restore settings") }
+            if (backupStatus.isNotBlank()) {
+                Text(backupStatus, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+            }
+        }
 
         OutlinedButton(
             onClick = onData,

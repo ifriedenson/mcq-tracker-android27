@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.mcq_tracker.data.FlashcardsStore
 import com.mcq_tracker.data.ImportedNoteStore
 import com.mcq_tracker.data.McqRepository
+import com.mcq_tracker.data.NoteWriter
 import com.mcq_tracker.data.QuestionEntity
 import com.mcq_tracker.domain.DataBrowser
 import com.mcq_tracker.domain.Flashcards
@@ -15,8 +16,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class DataUiState(
     val questions: List<QuestionEntity> = emptyList(),
@@ -43,7 +46,8 @@ class DataViewModel(
     private val repository: McqRepository,
     private val flashcards: FlashcardsStore,
     private val imported: ImportedNoteStore,
-    private val version: String = ""
+    private val version: String = "",
+    private val noteWriter: NoteWriter? = null
 ) : ViewModel() {
     private val query = MutableStateFlow("")
     private val pinnedOnly = MutableStateFlow(false)
@@ -104,6 +108,38 @@ class DataViewModel(
 
     fun report(text: String) {
         message.value = text
+    }
+
+    /**
+     * #57: write the latest tracking into the note the user imported, keeping
+     * every line they typed. A row with no kept URI falls back to the stated
+     * copy boundary instead of pretending to update a file.
+     */
+    fun writeBack(id: String) {
+        val row = state.value.questions.firstOrNull { it.id == id } ?: return
+        val writer = noteWriter
+        if (row.sourceUri.isBlank()) {
+            message.value = "This question was not imported from a file, so there is no note to update. Write a copy instead."
+            return
+        }
+        if (writer == null) {
+            message.value = "The note writer is not available on this screen."
+            return
+        }
+        viewModelScope.launch {
+            val original = withContext(Dispatchers.IO) { writer.read(row.sourceUri) }
+            if (original == null) {
+                message.value = "The app cannot read ${row.path.ifBlank { row.id }} any more. Import it again to renew access."
+                return@launch
+            }
+            val updated = NoteMarkdown.writeBack(original, row)
+            val outcome = withContext(Dispatchers.IO) { writer.write(row.sourceUri, updated) }
+            message.value = if (outcome.ok) {
+                "Updated ${row.path.ifBlank { row.id }} with the latest tracking (${outcome.bytes} bytes)."
+            } else {
+                outcome.message
+            }
+        }
     }
 
     fun buildBundle(): StudyBundle.Built? {

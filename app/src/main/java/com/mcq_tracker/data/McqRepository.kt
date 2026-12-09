@@ -250,6 +250,8 @@ class McqRepository(private val dao: QuestionDao) {
                     buriedUntil = existing.buriedUntil,
                     historyJson = existing.historyJson,
                     firstAttempted = existing.firstAttempted,
+                    // A paste or a sample has no URI; keep the one the note was imported with.
+                    sourceUri = if (incoming.sourceUri.isNotBlank()) incoming.sourceUri else existing.sourceUri,
                     updatedAt = System.currentTimeMillis(),
                     origin = existing.origin
                 )

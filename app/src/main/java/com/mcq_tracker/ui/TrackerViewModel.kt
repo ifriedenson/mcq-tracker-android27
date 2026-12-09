@@ -1,6 +1,7 @@
 package com.mcq_tracker.ui
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -244,9 +245,28 @@ class TrackerViewModel(
         }
     }
 
-    fun importTree(uri: Uri) = inspect("Folder") { AndroidNotes.fromTree(context, uri) }
+    fun importTree(uri: Uri) {
+        keepAccess(listOf(uri))
+        inspect("Folder") { AndroidNotes.fromTree(context, uri) }
+    }
 
-    fun importDocuments(uris: List<Uri>) = inspect("Files") { AndroidNotes.fromDocuments(context, uris) }
+    fun importDocuments(uris: List<Uri>) {
+        keepAccess(uris)
+        inspect("Files") { AndroidNotes.fromDocuments(context, uris) }
+    }
+
+    /**
+     * The picked notes are written back later, so the read grant must outlive
+     * this screen. A provider that does not offer a persistable grant is read
+     * normally and simply cannot be updated in place.
+     */
+    private fun keepAccess(uris: List<Uri>) {
+        for (uri in uris) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+        }
+    }
 
     fun updateDaily(enabled: Boolean? = null, count: Int? = null, freezeEnabled: Boolean? = null) {
         viewModelScope.launch {

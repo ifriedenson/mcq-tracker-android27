@@ -40,6 +40,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.mcq_tracker.data.AppContainer
+import com.mcq_tracker.data.NoteWriter
 import com.mcq_tracker.domain.PracticeTools
 import com.mcq_tracker.domain.Reminder
 import com.mcq_tracker.domain.SessionMode
@@ -178,7 +179,8 @@ class MainActivity : ComponentActivity() {
                             repo,
                             AppContainer.flashcards(applicationContext),
                             serviceImportStore,
-                            appVersion
+                            appVersion,
+                            NoteWriter(applicationContext.contentResolver)
                         )
                     }
                 }

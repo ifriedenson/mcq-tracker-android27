@@ -74,6 +74,7 @@ data class QuestionEntity(
     val historyJson: String = "", // one pipe row per attempt, newline separated
     val firstAttempted: String? = null,
     val path: String = "", // the note's path at import time, for export
+    val sourceUri: String = "", // the picked document URI kept at import, for write-back
     val sourcePath: String = "", // source_note/source_pdf/... grouped by the Concepts tab
     val sourceNote: String = "", // the note's source_note, an adaptive mastery facet
     val sourceLabel: String = "", // provenance label used by the results CSV

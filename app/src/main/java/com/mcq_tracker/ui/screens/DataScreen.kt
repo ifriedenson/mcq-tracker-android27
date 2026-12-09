@@ -117,7 +117,9 @@ fun DataScreen(vm: DataViewModel, onBack: () -> Unit) {
         Text(
             "A study bundle is one ZIP with the plugin's manifest, README and one Markdown note per " +
                 "question and card. Notes are rebuilt from the local row, because this app has no vault " +
-                "to copy byte for byte. A restore only adds new notes and never overwrites a different one.",
+                "to copy byte for byte. A restore only adds new notes and never overwrites a different one. " +
+                "A question imported from a file can update that file in place; it keeps every line you " +
+                "typed and rewrites only the tracked properties.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.outline
         )
@@ -308,13 +310,18 @@ fun DataScreen(vm: DataViewModel, onBack: () -> Unit) {
                 }
             },
             confirmButton = {
-                if (row.kind == "Question" || row.kind == "Flashcard" || row.kind == "Vocabulary") {
-                    TextButton(onClick = {
-                        saveNote(row)
-                        selected = null
-                    }) { Text("Write back a copy") }
-                } else {
-                    TextButton(onClick = { selected = null }) { Text("Close") }
+                val question = if (row.kind == "Question") ui.questions.firstOrNull { it.id == row.id } else null
+                when {
+                    question != null && question.sourceUri.isNotBlank() -> Row {
+                        TextButton(onClick = { saveNote(row); selected = null }) { Text("Write back a copy") }
+                        TextButton(onClick = { vm.writeBack(row.id); selected = null }) { Text("Update the note") }
+                    }
+                    row.kind == "Question" || row.kind == "Flashcard" || row.kind == "Vocabulary" ->
+                        TextButton(onClick = {
+                            saveNote(row)
+                            selected = null
+                        }) { Text("Write back a copy") }
+                    else -> TextButton(onClick = { selected = null }) { Text("Close") }
                 }
             },
             dismissButton = { TextButton(onClick = { selected = null }) { Text("Cancel") } }

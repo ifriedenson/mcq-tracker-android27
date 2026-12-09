@@ -4,34 +4,39 @@
 mcq-tracker Obsidian plugin at **1.310.0**. That document holds the evidence; this one only puts the
 open rows in one build order and names the Android file each row would change.
 
-**Counted 2026-12-09.** The worst-first table in `parity-gaps.md` holds 52 numbered rows. 18 are
-done, closed or removed at source, and **34 are open**:
+**Counted 2026-12-09, after batch 1.** The worst-first table in `parity-gaps.md` holds 52 numbered
+rows. 20 are done, closed or removed at source, and **32 are open**:
 
 ```
-3 4 7 9 10 12 13 14 17 19 32 33 34 35 36 41 43 44 45 46 47 48 49 50 52 53 55 57 58 59 60 61 62 63
+3 4 7 9 10 12 13 14 17 19 32 33 34 35 36 41 43 44 45 46 47 48 49 50 52 53 55 58 59 60 62 63
 ```
 
-**Size split:** 6 S, 14 M, 14 L.
+**Size split:** 5 S, 13 M, 14 L.
 
-Two counts in the tracker need a correction later. Its summary paragraph says "35 open gaps", but
-the table has 34 open rows. The gap numbering also skips 21–31 (those rows were closed and deleted
-in earlier batches), which is why the list jumps from 20 to 32. This plan uses the 34 rows the table
-actually lists.
+The tracker's summary paragraph once said "35 open gaps" while its table listed 34; batch 1 closed
+two of those, and the summary now says 32. The gap numbering also skips 21–31 (those rows were
+closed and deleted in earlier batches), which is why the list jumps from 20 to 32.
+
+## Batch 1 (done)
+
+| Row | Size | What shipped |
+| --- | --- | --- |
+| #61 | S | `domain/SettingsBackup.kt` writes the ladder, the three labels, the due cap, the time target, the study goal, the last course and the reminder state as one JSON file with an app tag, a schema number and stable keys. Settings has Export and Restore through the system file picker. A restore goes back through `AppSettings.fromStored`, so a hand-edited or older file is clamped and a missing value keeps its default. The daily quiz ledger is not in the file, and the screen says so. |
+| #57 | M | The picked document URI is kept per question (`sourceUri`, migration 26 → 27) and the read grant is persisted at import. `NoteMarkdown.writeBack` replaces only the tracked properties in the note's own frontmatter and keeps every other line; `NoteWriter` writes the result through the kept URI. The Data screen offers **Update the note** when a URI exists and **Write back a copy** when it does not. |
+
+Tests: `SettingsBackupTest` (7), `NoteWriteBackTest` (6), `QuestionSourceUriTest` (3). The release
+workflow now releases only when `versionName` is above the highest existing tag.
 
 ## Rules that hold for every batch
 
 - **APK budget:** the published 0.42.0 asset is 19,252,535 bytes (18.4 MB), under the 19 MB limit.
-  The debug APK built on this VM is 20,664,755 bytes, so only the release asset can be measured
-  against the budget. Every batch re-checks the release build before a version bump.
+  The debug APK built on this VM is larger, so only the release asset is measured against the budget.
 - **Version bump:** none until a batch of rows is finished and its tests pass.
-- **Strings:** there is no `res/values/strings.xml` and no `res/values-es` in this project. Every
-  label is a Kotlin string literal. So **English is complete and Spanish is zero**: the "both
-  strings complete" rule cannot be met by any row until the string table exists. That is a
-  prerequisite slice, not a parity row, and it must land before a batch that adds user-visible text
-  claims Spanish support. It is not scheduled below.
-- **Test command:** `./gradlew --offline :app:testDebugUnitTest` on the affected module, no emulator
-  run. A UI change stays unverified until a device pass covers it, and is listed in
-  `docs/known-unverified.md`.
+- **Strings:** there is still no `res/values/strings.xml` and no `res/values-es`. Every label is a
+  Kotlin string literal, so English is complete and Spanish is zero. Moving the labels into a string
+  table is a prerequisite slice, not a parity row, and it is not scheduled below.
+- **Test command:** `./gradlew --offline :app:testDebugUnitTest`, no emulator run. A UI change stays
+  unverified until a device pass covers it, and is listed in `docs/known-unverified.md`.
 
 ## The ordered list
 
@@ -40,50 +45,48 @@ waits on a vault, a network transport or an AI provider.
 
 | Order | Row | Size | What the plugin does | What Android does now | File that needs the change |
 | --- | --- | --- | --- | --- | --- |
-| 1 | #61 | S | `settings-backup.js` writes the whole plugin settings to a JSON backup file and restores it. | Nothing: Settings has no export or restore. | new `domain/SettingsBackup.kt`, `data/SettingsStore.kt`, `ui/screens/SettingsScreen.kt` |
-| 2 | #57 | M | `notes.js` writes the attempt result, counters, streak, next review, interval, time and statuses back into the question note's frontmatter. | `domain/NoteMarkdown.kt` builds a plugin-shaped note and the Data screen saves a **copy** through the picker; the original note is never updated because the source URI is not kept. | `data/QuestionEntity.kt` (keep the source URI + note body), `domain/NoteMarkdown.kt`, `ui/screens/DataScreen.kt` |
-| 3 | #58 | M | `file-explorer.js` and `recent-files.js` browse the vault, show recent notes and open a note in the editor. | The Data screen browses local question/card/note rows with search, pins, relative times and an in-app preview; a row cannot open its source note. | `domain/DataBrowser.kt`, `ui/screens/DataScreen.kt` |
-| 4 | #55 | S | `import-health.js` audits the source folder for notes whose file is missing or unreadable, next to the preflight report. | Preflight before a write and a broken-row scan both run, but no source file is retained, so a missing-source audit has nothing to read. | `domain/ImportHealth.kt`, `importer/NoteImporter.kt`, `ui/screens/ImportScreen.kt` |
-| 5 | #60 | M | `offline.js` queues an attempt that failed to write and retries it, and `notes.js:hasAttemptId` stops a double write. | The double-grade guard exists and Room writes are atomic, but no attempt leaves the device, so a retry queue would be dead code. | `ui/SessionViewModel.kt`, `data/McqRepository.kt`, `data/AttemptEntity.kt` |
-| 6 | #36 | S | `assignments-settings.js` has a module switch, a vault folder, an optional course registry and the category weights that drive the grade maths. | Weights, credits, target, final weight, course add and the grade maths ship; the switch, folder and registry do not exist. | `domain/Assignments.kt`, `domain/AppSettings.kt`, `ui/screens/AssignmentsScreen.kt` |
-| 7 | #35 | M | Assignments are Markdown notes: Open opens the note, the Tasks checkbox writes back, existing assignment notes are imported. | Local Room rows with CRUD, filters, due states, workload, course cards, letters and GPA. Open, write-back and note import need a vault. | `domain/Assignments.kt`, `ui/screens/AssignmentsScreen.kt`, `domain/NoteMarkdown.kt` |
-| 8 | #4 | M | `practice-tools.js` highlights the live text selection, offers an unscheduled break, opens the note, and the question menu lists only visited paths. | Twelve tools in the drawer; the highlights panel states the no-selection boundary, break sits only in the more menu, open-note has no vault, and the menu lists the whole queue. | `domain/PracticeTools.kt`, `ui/screens/PracticeToolsSheet.kt`, `ui/screens/PracticeScreen.kt` |
-| 9 | #44 | S | `plain-cards.js` and `sfc-cards.js` find `flashcard` / `simple-flashcards` / `sfc-cards` fenced blocks in a note and render them as cards. | Both parsers and all seven SFC types produce local cards with tests; no note surface discovers or renders a fenced block. | `domain/CardFormats.kt`, `importer/NoteImporter.kt`, `parser/ObsidianParser.kt` |
-| 10 | #10 | M | `knowledge-record.js` indexes the headings, definitions, bold terms and formulas of the source notes behind questions. | The Concepts tab indexes service-export bodies only; imported question notes keep no body, so the record cannot reach them. | `domain/KnowledgeRecord.kt`, `data/QuestionEntity.kt`, `ui/screens/InsightsScreen.kt` |
-| 11 | #34 | M | `study-stats.js` fills card maturity retention, memory-now, interval/ease/stability/difficulty, per-deck rows and the maturity split. | Eleven panels over real question and note history; the card panels are empty because they are not wired to the local card store, and durable recall has no recall-day log. | `domain/StudyStats.kt`, `ui/screens/StudyStatsScreen.kt`, `data/FlashcardsStore.kt` |
-| 12 | #33 | M | `study-tools.js` and `cornell.js` write a Cornell or lecture note into the vault and open block Recall; a lecture with a note path offers Generate practice. | Goals, lectures, Cornell parse/template/generated Markdown ship; Create note keeps local Markdown for copying, and there is no Recall block or lecture practice. | `domain/Cornell.kt`, `ui/screens/StudyToolsScreen.kt`, `data/StudyWorkspaceStore.kt` |
-| 13 | #63 | M | `a11y.js` and `docs/ui-conventions.md` set the label, focus, motion and target-size rules. | Content descriptions on icons and 48 dp tokens; never audited, not even on the device pass. | `ui/components/Controls.kt`, `ui/screens/*`, `ui/tokens/Spacing.kt` |
-| 14 | #9 | M | `welcome.js:16-77` and `settings-global.js` expose six module descriptions, seven presets and a switch per module. | The descriptions and all seven presets exist as exact data, but there is no registry and no switch, so a preset would toggle nothing. | `domain/ModulePresets.kt`, `domain/AppSettings.kt`, `data/SettingsStore.kt`, `ui/screens/SettingsScreen.kt` |
-| 15 | #13 | L | `study-plan.js:183` builds the plan from the class calendar: exam countdown, readiness evidence, the exam carousel and the FRQ next prompt. | The local topic-planner exam drives a countdown, readiness, due/new/card counts, work items and Start/Cram. No class calendar, so no carousel and no course overview. | `domain/TodayDashboard.kt`, `ui/screens/TodayScreen.kt`, new `data/ClassCalendarStore.kt` |
-| 16 | #17 | S | `today-view.js:371-391` prompts for attendance after a class and records attended or absent. | The selection rule, ids, course fallback and idempotent replacement are ported and tested; no class calendar and no `afterClassPrompt` setting, so no prompt can arise. | `domain/Attendance.kt`, `domain/AppSettings.kt`, `ui/screens/TodayScreen.kt` |
-| 17 | #19 | M | `today-view.js` shows the next class and `ap-resources.js` attaches a resource to an exam. | Next local exam plus the matching official AP released-FRQ link. No next-class card and no resource-to-exam attach store. | `domain/TodayDashboard.kt`, new `data/ExamResourceStore.kt`, `ui/screens/TodayScreen.kt` |
-| 18 | #32 | L | `study-workspace-view.js` has 21 tabs: recall, retention, reading, citations, quiz index, lectures, read aloud, bookmarks, AI feedback and PDF annotations are the ten still absent. | Eleven tabs ship; Courses, Time blocks and Course health stay Partial, and Retention's forecast is ported but its tab is not shown. | `ui/screens/StudyScreen.kt`, `domain/StudyWorkspace.kt`, one new domain file per tab |
-| 19 | #7 | L | `cbt-exam.js` is a separate computer-based-test runner with its own layout and behaviour. | The timed test has setup, sections, resume, section clock and full results; there is no CBT runner. | new `domain/CbtExam.kt`, `ui/ExamViewModel.kt`, `ui/screens/ExamScreen.kt` |
-| 20 | #3 | L | `review-session.js` and `study-skin.js` review a whole note or a card set through flip, choice, Learn, Test and Match skins. | No skin. Practice has the six question modes and the Review sidebar grades whole notes. | new `domain/StudySkins.kt`, `ui/screens/PracticeScreen.kt`, `ui/ReviewViewModel.kt` |
-| 21 | #14 | M | `today-view.js` card section shows the cards due count and the pending AI-graded answers waiting for a grade. | The due/new card shows the plugin's wording, total and counts; pending AI grades need a grader and an outbox, and neither exists. | `domain/Flashcards.kt`, `data/FlashcardsStore.kt`, `ui/screens/TodayScreen.kt` |
-| 22 | #49 | L | `ai-connection.js`, `chat-models.js` and `api-client.js` hold the provider presets, model list, key storage and request shape; `opencode-manager.js` runs a local server. | Presets, model normalisation, availability checks and resolution labels are shown; no provider, no key store and no OpenCode server, so Send refuses. | `domain/AgentProvider.kt`, new `data/ProviderKeyStore.kt`, `ui/screens/SettingsScreen.kt` |
-| 23 | #46 | L | `agent-view.js` and `chat-panel.js` send the composed prompt to the configured provider and render the reply, with sessions, commands, mentions and a token gauge. | The whole local panel ships and Send shows the provider boundary. | `domain/AgentProvider.kt`, `ui/AgentViewModel.kt`, `ui/screens/AgentScreen.kt` |
-| 24 | #45 | L | `card-generator.js` and `cards-extract.js` generate and extract cards through the provider. | Local create/edit and the provider seam exist; nothing generates a card, and the pending-grade outbox has no producer. | new `domain/CardGenerator.kt`, `domain/AgentProvider.kt`, `ui/screens/FlashcardsScreen.kt` |
-| 25 | #48 | M | `ai-tools.js` applies `update_section` to a named note and keeps an edit journal with undo. | `create_question` and `create_card` are reviewed, applied and journaled; `update_section` is reviewed and written nowhere. | `domain/AgentEdits.kt`, `data/AgentStore.kt` |
-| 26 | #47 | M | `agent-retrieval.js` and `citations.js` rank vault passages and cite `[[path#Lnn]]`. | Local retrieval over questions and cards with the plugin's bounds; citations point at paths that cannot be opened. | `domain/Agent.kt`, `ui/screens/AgentScreen.kt` |
-| 27 | #50 | L | `chat-pdf.js` extracts PDF pages as attachments; `chat-skills.js` reads skill notes from a vault folder. | Branches, compaction, memory redaction, projects and the PDF bounds ship; no PDF extraction and no vault skill folder. | `domain/Agent.kt`, `domain/DocumentImport.kt`, `ui/screens/AgentScreen.kt` |
-| 28 | #53 | L | `ocr.js`, `ocr-modal.js` and `paper-scanner.js` capture paper, crop and rotate it, ask a vision model for the text and build a note. | The vision prompt, OCR prompt, cleanup, JPEG validation, crop/rotate maths and the JPEG-backed PDF writer ship; no OCR engine, no vision provider and no camera screen. | `domain/OcrImport.kt`, `domain/PaperScanner.kt`, new `ui/screens/OcrCaptureScreen.kt` |
-| 29 | #52 | L | `pdf.js` and `documents.js` read PDF, Word, PowerPoint and ODF, then extract questions through the provider. | Word, PowerPoint, ODF, text, Markdown, CSV, HTML and RTF are read locally with the page ranges, readability gate, chunking and prompt; PDF has no text engine and no provider is configured. | new `domain/PdfText.kt`, `domain/DocumentImport.kt`, `ui/screens/ImportScreen.kt` |
-| 30 | #41 | L | `cards-import.js` reads 18 formats and `apkg-export.js` writes APKG plus the other export shapes. | Seven text importers, six exporters and the schema-1 archive round-trip. APKG/ZIP, PDF printouts, GIFT/Moodle XML and external-app formats are absent. | `domain/CardFormats.kt`, `ui/screens/FlashcardsScreen.kt` |
-| 31 | #62 | L | `qti-archive.js` and the remaining `cards-import.js` readers take Anki, Quizlet, CSV, JSON and QTI question sources. | Nothing beyond the #41 formats. | `domain/CardFormats.kt`, new `domain/QtiArchive.kt`, `ui/screens/ImportScreen.kt` |
-| 32 | #43 | L | `anki-connect.js` talks to a local Anki add-on and `couchdb-sync.js` syncs card state, with conflict handling. | No network sync at all. | new `domain/CardSync.kt`, `data/FlashcardsStore.kt`, `ui/screens/SettingsScreen.kt` |
-| 33 | #59 | L | `couchdb-sync.js` syncs review state and `study-bundle.js` moves a study bundle. | The study bundle is real: stored ZIP, plugin manifest, restore preview, identical/conflict handling. CouchDB has no transport. | new `domain/CouchSync.kt`, `data/McqRepository.kt`, `ui/screens/DataScreen.kt` |
-| 34 | #12 | S | `analytics-embed.js` renders a dashboard block inside a note. | Nothing: there is no note renderer to host an embed. | none until a note renderer exists — keep this row as a stated boundary |
+| 1 | #58 | M | `file-explorer.js` and `recent-files.js` browse the vault, show recent notes and open a note in the editor. | The Data screen browses local question/card/note rows with search, pins, relative times and an in-app preview; a row cannot open its source note, even though the URI is now kept. | `domain/DataBrowser.kt`, `ui/screens/DataScreen.kt` |
+| 2 | #55 | S | `import-health.js` audits the source folder for notes whose file is missing or unreadable, next to the preflight report. | Preflight before a write and a broken-row scan both run, but the scan reads stored rows only; the kept URI is not checked. | `domain/ImportHealth.kt`, `importer/NoteImporter.kt`, `ui/screens/ImportScreen.kt` |
+| 3 | #60 | M | `offline.js` queues an attempt that failed to write and retries it, and `notes.js:hasAttemptId` stops a double write. | The double-grade guard exists and Room writes are atomic. The write-back is a manual Data action, so no attempt is written automatically and a retry queue has no producer yet. | `ui/SessionViewModel.kt`, `data/McqRepository.kt`, `data/AttemptEntity.kt` |
+| 4 | #36 | S | `assignments-settings.js` has a module switch, a vault folder, an optional course registry and the category weights that drive the grade maths. | Weights, credits, target, final weight, course add and the grade maths ship; the switch, folder and registry do not exist. | `domain/Assignments.kt`, `domain/AppSettings.kt`, `ui/screens/AssignmentsScreen.kt` |
+| 5 | #35 | M | Assignments are Markdown notes: Open opens the note, the Tasks checkbox writes back, existing assignment notes are imported. | Local Room rows with CRUD, filters, due states, workload, course cards, letters and GPA. Open, write-back and note import need a vault. | `domain/Assignments.kt`, `ui/screens/AssignmentsScreen.kt`, `domain/NoteMarkdown.kt` |
+| 6 | #4 | M | `practice-tools.js` highlights the live text selection, offers an unscheduled break, opens the note, and the question menu lists only visited paths. | Twelve tools in the drawer; the highlights panel states the no-selection boundary, break sits only in the more menu, open-note has no vault, and the menu lists the whole queue. | `domain/PracticeTools.kt`, `ui/screens/PracticeToolsSheet.kt`, `ui/screens/PracticeScreen.kt` |
+| 7 | #44 | S | `plain-cards.js` and `sfc-cards.js` find `flashcard` / `simple-flashcards` / `sfc-cards` fenced blocks in a note and render them as cards. | Both parsers and all seven SFC types produce local cards with tests; no note surface discovers or renders a fenced block. | `domain/CardFormats.kt`, `importer/NoteImporter.kt`, `parser/ObsidianParser.kt` |
+| 8 | #10 | M | `knowledge-record.js` indexes the headings, definitions, bold terms and formulas of the source notes behind questions. | The Concepts tab indexes service-export bodies only; imported question notes keep no body, so the record cannot reach them. | `domain/KnowledgeRecord.kt`, `data/QuestionEntity.kt`, `ui/screens/InsightsScreen.kt` |
+| 9 | #34 | M | `study-stats.js` fills card maturity retention, memory-now, interval/ease/stability/difficulty, per-deck rows and the maturity split. | Eleven panels over real question and note history; the card panels are empty because they are not wired to the local card store, and durable recall has no recall-day log. | `domain/StudyStats.kt`, `ui/screens/StudyStatsScreen.kt`, `data/FlashcardsStore.kt` |
+| 10 | #33 | M | `study-tools.js` and `cornell.js` write a Cornell or lecture note into the vault and open block Recall; a lecture with a note path offers Generate practice. | Goals, lectures, Cornell parse/template/generated Markdown ship; Create note keeps local Markdown for copying, and there is no Recall block or lecture practice. | `domain/Cornell.kt`, `ui/screens/StudyToolsScreen.kt`, `data/StudyWorkspaceStore.kt` |
+| 11 | #63 | M | `a11y.js` and `docs/ui-conventions.md` set the label, focus, motion and target-size rules. | Content descriptions on icons and 48 dp tokens; never audited, not even on the device pass. | `ui/components/Controls.kt`, `ui/screens/*`, `ui/tokens/Spacing.kt` |
+| 12 | #9 | M | `welcome.js:16-77` and `settings-global.js` expose six module descriptions, seven presets and a switch per module. | The descriptions and all seven presets exist as exact data, but there is no registry and no switch, so a preset would toggle nothing. | `domain/ModulePresets.kt`, `domain/AppSettings.kt`, `data/SettingsStore.kt`, `ui/screens/SettingsScreen.kt` |
+| 13 | #13 | L | `study-plan.js:183` builds the plan from the class calendar: exam countdown, readiness evidence, the exam carousel and the FRQ next prompt. | The local topic-planner exam drives a countdown, readiness, due/new/card counts, work items and Start/Cram. No class calendar, so no carousel and no course overview. | `domain/TodayDashboard.kt`, `ui/screens/TodayScreen.kt`, new `data/ClassCalendarStore.kt` |
+| 14 | #17 | S | `today-view.js:371-391` prompts for attendance after a class and records attended or absent. | The selection rule, ids, course fallback and idempotent replacement are ported and tested; no class calendar and no `afterClassPrompt` setting, so no prompt can arise. | `domain/Attendance.kt`, `domain/AppSettings.kt`, `ui/screens/TodayScreen.kt` |
+| 15 | #19 | M | `today-view.js` shows the next class and `ap-resources.js` attaches a resource to an exam. | Next local exam plus the matching official AP released-FRQ link. No next-class card and no resource-to-exam attach store. | `domain/TodayDashboard.kt`, new `data/ExamResourceStore.kt`, `ui/screens/TodayScreen.kt` |
+| 16 | #32 | L | `study-workspace-view.js` has 21 tabs: recall, retention, reading, citations, quiz index, lectures, read aloud, bookmarks, AI feedback and PDF annotations are the ten still absent. | Eleven tabs ship; Courses, Time blocks and Course health stay Partial, and Retention's forecast is ported but its tab is not shown. | `ui/screens/StudyScreen.kt`, `domain/StudyWorkspace.kt`, one new domain file per tab |
+| 17 | #7 | L | `cbt-exam.js` is a separate computer-based-test runner with its own layout and behaviour. | The timed test has setup, sections, resume, section clock and full results; there is no CBT runner. | new `domain/CbtExam.kt`, `ui/ExamViewModel.kt`, `ui/screens/ExamScreen.kt` |
+| 18 | #3 | L | `review-session.js` and `study-skin.js` review a whole note or a card set through flip, choice, Learn, Test and Match skins. | No skin. Practice has the six question modes and the Review sidebar grades whole notes. | new `domain/StudySkins.kt`, `ui/screens/PracticeScreen.kt`, `ui/ReviewViewModel.kt` |
+| 19 | #14 | M | `today-view.js` card section shows the cards due count and the pending AI-graded answers waiting for a grade. | The due/new card shows the plugin's wording, total and counts; pending AI grades need a grader and an outbox, and neither exists. | `domain/Flashcards.kt`, `data/FlashcardsStore.kt`, `ui/screens/TodayScreen.kt` |
+| 20 | #49 | L | `ai-connection.js`, `chat-models.js` and `api-client.js` hold the provider presets, model list, key storage and request shape; `opencode-manager.js` runs a local server. | Presets, model normalisation, availability checks and resolution labels are shown; no provider, no key store and no OpenCode server, so Send refuses. | `domain/AgentProvider.kt`, new `data/ProviderKeyStore.kt`, `ui/screens/SettingsScreen.kt` |
+| 21 | #46 | L | `agent-view.js` and `chat-panel.js` send the composed prompt to the configured provider and render the reply, with sessions, commands, mentions and a token gauge. | The whole local panel ships and Send shows the provider boundary. | `domain/AgentProvider.kt`, `ui/AgentViewModel.kt`, `ui/screens/AgentScreen.kt` |
+| 22 | #45 | L | `card-generator.js` and `cards-extract.js` generate and extract cards through the provider. | Local create/edit and the provider seam exist; nothing generates a card, and the pending-grade outbox has no producer. | new `domain/CardGenerator.kt`, `domain/AgentProvider.kt`, `ui/screens/FlashcardsScreen.kt` |
+| 23 | #48 | M | `ai-tools.js` applies `update_section` to a named note and keeps an edit journal with undo. | `create_question` and `create_card` are reviewed, applied and journaled; `update_section` is reviewed and written nowhere. | `domain/AgentEdits.kt`, `data/AgentStore.kt` |
+| 24 | #47 | M | `agent-retrieval.js` and `citations.js` rank vault passages and cite `[[path#Lnn]]`. | Local retrieval over questions and cards with the plugin's bounds; citations point at paths that cannot be opened. | `domain/Agent.kt`, `ui/screens/AgentScreen.kt` |
+| 25 | #50 | L | `chat-pdf.js` extracts PDF pages as attachments; `chat-skills.js` reads skill notes from a vault folder. | Branches, compaction, memory redaction, projects and the PDF bounds ship; no PDF extraction and no vault skill folder. | `domain/Agent.kt`, `domain/DocumentImport.kt`, `ui/screens/AgentScreen.kt` |
+| 26 | #53 | L | `ocr.js`, `ocr-modal.js` and `paper-scanner.js` capture paper, crop and rotate it, ask a vision model for the text and build a note. | The vision prompt, OCR prompt, cleanup, JPEG validation, crop/rotate maths and the JPEG-backed PDF writer ship; no OCR engine, no vision provider and no camera screen. | `domain/OcrImport.kt`, `domain/PaperScanner.kt`, new `ui/screens/OcrCaptureScreen.kt` |
+| 27 | #52 | L | `pdf.js` and `documents.js` read PDF, Word, PowerPoint and ODF, then extract questions through the provider. | Word, PowerPoint, ODF, text, Markdown, CSV, HTML and RTF are read locally with the page ranges, readability gate, chunking and prompt; PDF has no text engine and no provider is configured. | new `domain/PdfText.kt`, `domain/DocumentImport.kt`, `ui/screens/ImportScreen.kt` |
+| 28 | #41 | L | `cards-import.js` reads 18 formats and `apkg-export.js` writes APKG plus the other export shapes. | Seven text importers, six exporters and the schema-1 archive round-trip. APKG/ZIP, PDF printouts, GIFT/Moodle XML and external-app formats are absent. | `domain/CardFormats.kt`, `ui/screens/FlashcardsScreen.kt` |
+| 29 | #62 | L | `qti-archive.js` and the remaining `cards-import.js` readers take Anki, Quizlet, CSV, JSON and QTI question sources. | Nothing beyond the #41 formats. | `domain/CardFormats.kt`, new `domain/QtiArchive.kt`, `ui/screens/ImportScreen.kt` |
+| 30 | #43 | L | `anki-connect.js` talks to a local Anki add-on and `couchdb-sync.js` syncs card state, with conflict handling. | No network sync at all. | new `domain/CardSync.kt`, `data/FlashcardsStore.kt`, `ui/screens/SettingsScreen.kt` |
+| 31 | #59 | L | `couchdb-sync.js` syncs review state and `study-bundle.js` moves a study bundle. | The study bundle is real: stored ZIP, plugin manifest, restore preview, identical/conflict handling. CouchDB has no transport. | new `domain/CouchSync.kt`, `data/McqRepository.kt`, `ui/screens/DataScreen.kt` |
+| 32 | #12 | S | `analytics-embed.js` renders a dashboard block inside a note. | Nothing: there is no note renderer to host an embed. | none until a note renderer exists — keep this row as a stated boundary |
 
 ## Gates that move several rows at once
 
-Four shared pieces unblock most of the list. Do them once, in the order shown, and several rows
-become small:
+Four shared pieces unblock most of the list. The first is half done: the source URI is kept, the note
+body is not.
 
-1. **A retained source note** (URI plus body, kept at import in `data/QuestionEntity.kt`). Unblocks
-   #57, #58, #55, #60, #44, #10 and the vault half of #35.
-2. **A class calendar** (`data/ClassCalendarStore.kt`). Unblocks #13, #17 and #19, which are three of
-   the six S/M Today rows.
+1. **A retained source note** (URI plus body, kept at import in `data/QuestionEntity.kt`). The URI
+   landed in batch 1 and unblocked #57. The body is still missing, and it gates #58, #55, #44 and
+   #10.
+2. **A class calendar** (`data/ClassCalendarStore.kt`). Unblocks #13, #17 and #19.
 3. **A provider seam with a key store** (`domain/AgentProvider.kt`, `data/ProviderKeyStore.kt`).
    Unblocks #46, #45, #49, #52, #53 and #14's pending grades.
 4. **A note renderer/viewer** (`domain/DataBrowser.kt` preview). Unblocks #44's in-place blocks and
@@ -91,15 +94,12 @@ become small:
 
 ## First five rows, next
 
-1. **#61 Settings backup/restore (S).** Local only, no dependency, and it closes the last plain
-   Settings gap.
-2. **#57 Attempt write-back (M).** Adds the retained source URI, which is the gate for five other
-   rows.
-3. **#58 Note browser and open note (M).** Uses the URI from #57 and completes the Data screen.
-4. **#55 Import-health source audit (S).** Reads the same retained source, so it is nearly free
-   after #57.
-5. **#60 Offline pending queue (M).** After #57 there is a real write to retry, so the plugin's
-   queue stops being dead code.
+1. **#58 Note browser and open note (M).** The URI from batch 1 is already stored; this row makes it
+   useful and completes the Data screen.
+2. **#55 Import-health source audit (S).** Reads the same kept URI, so it is nearly free after #58.
+3. **#60 Offline pending queue (M).** After #57 there is a real note write, so the plugin's queue
+   stops being dead code.
+4. **#36 Assignment settings and course registry (S).** Local only, and it completes Assignments.
+5. **#35 Assignments vault side (M).** Uses the write-back path from #57.
 
-Batch 1 should be #61 alone: it is small, it needs no migration, and it proves the test command and
-the release-size check before the #57 migration lands.
+Batch 2 should be #58 and #55 together: both read the kept source, and neither needs a migration.
