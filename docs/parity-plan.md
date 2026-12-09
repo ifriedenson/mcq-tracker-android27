@@ -49,7 +49,9 @@ workflow now releases only when `versionName` is above the highest existing tag.
 | Study workspace, part 4 | Done: the tasks and time-block sections read from the table |
 | Study workspace, part 5 | Done: deep notes, vocabulary and course health read from the table; the screen has no English literals |
 | Reference | Shell, formulas, constants, periodic table, sheets, Punnett square, structures (with parser error codes), unit converter, calculator, geometry, 3D, graph, vector field, matrix, AP score and AP resources done. The geometry summary, measurement and error sentences, the vector field summary line and the matrix error text now show translated sentences built from domain codes |
-| Insights | Done: the screen reads from the table; the Insights, Analytics and KnowledgeRecord sentences still come from the domain |
+| Insights | Done: the screen, the trend sentences, the band names, the miss-reason tags and the course-health rows read from the table |
+| Filters | Done: the presets, sets, pick card and field names read from the table |
+| Hidden items | Done: the list, search, course filter and restore text read from the table |
 
 ## Rules that hold for every batch
 
