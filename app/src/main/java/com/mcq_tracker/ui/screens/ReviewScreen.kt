@@ -41,17 +41,17 @@ import com.mcq_tracker.ui.components.StatTile
 import com.mcq_tracker.ui.tokens.McqSpacing
 
 private val SORT_LABELS = listOf(
-    "due" to "Due date",
-    "title" to "Title",
-    "time" to "Longest first",
-    "priority" to "Priority"
+    "due" to R.string.review_sort_due,
+    "title" to R.string.review_sort_title,
+    "time" to R.string.review_sort_time,
+    "priority" to R.string.review_sort_priority
 )
 
 private val FILTER_LABELS = listOf(
-    "all" to "All",
-    "due" to "Due today",
-    "upcoming" to "Upcoming",
-    "overdue" to "Overdue"
+    "all" to R.string.review_filter_all,
+    "due" to R.string.review_filter_due,
+    "upcoming" to R.string.review_filter_upcoming,
+    "overdue" to R.string.review_filter_overdue
 )
 
 /** `src/review-sidebar.js`: the whole-note due list, estimates and row actions. */
@@ -82,28 +82,32 @@ fun ReviewScreen(
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.review_schedule_title), style = MaterialTheme.typography.displayLarge)
                 Text(
-                    "Whole notes due from your review sets. Times are estimates and never change a schedule.",
+                    stringResource(R.string.review_body),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.outline
                 )
             }
-            TextButton(onClick = onCalendar) { Text("Calendar") }
-            TextButton(onClick = onBack) { Text("Back") }
+            TextButton(onClick = onCalendar) { Text(stringResource(R.string.review_open_calendar)) }
+            TextButton(onClick = onBack) { Text(stringResource(R.string.review_back)) }
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s24)) {
-            StatTile("Due", board.counts.due.toString())
-            StatTile("Overdue", board.counts.overdue.toString())
-            StatTile("Upcoming", board.counts.upcoming.toString())
+            StatTile(stringResource(R.string.review_stat_due), board.counts.due.toString())
+            StatTile(stringResource(R.string.review_stat_overdue), board.counts.overdue.toString())
+            StatTile(stringResource(R.string.review_stat_upcoming), board.counts.upcoming.toString())
         }
 
-        SectionCard("Workload") {
+        SectionCard(stringResource(R.string.review_workload_title)) {
             Text(
-                "${NoteReview.workloadLabel(board.minutes)} today · target ${NoteReview.workloadLabel(board.targetMinutes)}",
+                stringResource(
+                    R.string.review_workload_line,
+                    NoteReview.workloadLabel(board.minutes),
+                    NoteReview.workloadLabel(board.targetMinutes)
+                ),
                 style = MaterialTheme.typography.titleMedium
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Show estimates", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.review_show_estimates), style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.weight(1f))
                 Switch(checked = state.settings.showEstimates, onCheckedChange = onEstimates)
             }
@@ -111,14 +115,14 @@ fun ReviewScreen(
                 OutlinedTextField(
                     value = state.settings.overrideHours.toString(),
                     onValueChange = { onOverride(it.toIntOrNull() ?: 0, state.settings.overrideMinutes, state.settings.overrideMode) },
-                    label = { Text("Hours") },
+                    label = { Text(stringResource(R.string.review_hours)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.width(96.dp)
                 )
                 OutlinedTextField(
                     value = state.settings.overrideMinutes.toString(),
                     onValueChange = { onOverride(state.settings.overrideHours, it.toIntOrNull() ?: 0, state.settings.overrideMode) },
-                    label = { Text("Minutes") },
+                    label = { Text(stringResource(R.string.review_minutes)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.width(96.dp)
                 )
@@ -126,24 +130,24 @@ fun ReviewScreen(
                     FilterChip(
                         selected = state.settings.overrideMode == "add",
                         onClick = { onOverride(state.settings.overrideHours, state.settings.overrideMinutes, "add") },
-                        label = { Text("Add") }
+                        label = { Text(stringResource(R.string.review_add)) }
                     )
                     FilterChip(
                         selected = state.settings.overrideMode == "replace",
                         onClick = { onOverride(state.settings.overrideHours, state.settings.overrideMinutes, "replace") },
-                        label = { Text("Replace") }
+                        label = { Text(stringResource(R.string.review_replace)) }
                     )
                 }
             }
         }
 
-        SectionCard("Order and window") {
+        SectionCard(stringResource(R.string.review_order_title)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
                 SORT_LABELS.forEach { (key, label) ->
                     FilterChip(
                         selected = state.settings.sort == key,
                         onClick = { onSort(key) },
-                        label = { Text(label) }
+                        label = { Text(stringResource(label)) }
                     )
                 }
             }
@@ -152,17 +156,17 @@ fun ReviewScreen(
                     FilterChip(
                         selected = state.settings.filter == key,
                         onClick = { onFilter(key) },
-                        label = { Text(label) }
+                        label = { Text(stringResource(label)) }
                     )
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Upcoming window", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.review_upcoming_window), style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.weight(1f))
                 OutlinedTextField(
                     value = state.settings.upcomingDays.toString(),
                     onValueChange = { onUpcomingDays(it.toIntOrNull() ?: 14) },
-                    label = { Text("Days") },
+                    label = { Text(stringResource(R.string.review_days)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.width(96.dp)
                 )
@@ -170,19 +174,26 @@ fun ReviewScreen(
         }
 
         if (state.loading) {
-            Text("Loading notes…", style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.review_loading), style = MaterialTheme.typography.bodyMedium)
         } else if (board.rows.isEmpty()) {
-            SectionCard("No notes in review") {
+            SectionCard(stringResource(R.string.review_empty_title)) {
                 Text(
-                    "Import Markdown notes that set note_review: true in their frontmatter. Question and card notes are reviewed by their own queues.",
+                    stringResource(R.string.review_empty_body),
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
         }
 
         board.groups.forEach { group ->
-            SectionCard("${group.label} · ${NoteReview.workloadLabel(group.minutes)}") {
+            SectionCard(
+                stringResource(
+                    R.string.review_group_title,
+                    group.label,
+                    NoteReview.workloadLabel(group.minutes)
+                )
+            ) {
                 group.rows.forEach { row ->
+                    val dueText = reviewDueLabel(row)
                     Column(verticalArrangement = Arrangement.spacedBy(McqSpacing.s4)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
@@ -190,29 +201,36 @@ fun ReviewScreen(
                                 Text(
                                     listOfNotNull(
                                         row.set.ifBlank { null },
-                                        dueLabel(row),
+                                        dueText,
                                         if (state.settings.showEstimates) NoteReview.workloadLabel(row.minutes) else null,
-                                        if (row.isNew) "new" else null
+                                        if (row.isNew) stringResource(R.string.review_new) else null
                                     ).joinToString(" · "),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.outline
                                 )
                             }
                             TextButton(onClick = { expanded = if (expanded == row.path) "" else row.path }) {
-                                Text(if (expanded == row.path) "Hide" else "Actions")
+                                Text(
+                                    if (expanded == row.path) stringResource(R.string.review_hide)
+                                    else stringResource(R.string.review_actions)
+                                )
                             }
                         }
                         if (expanded == row.path) {
                             Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
                                 NoteReview.GRADES.forEach { grade ->
                                     OutlinedButton(onClick = { onGrade(row.path, grade) }) {
-                                        Text(grade.replaceFirstChar { it.uppercase() })
+                                        Text(gradeLabel(grade))
                                     }
                                 }
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-                                OutlinedButton(onClick = { onPostpone(row.path) }) { Text("Postpone 1 day") }
-                                TextButton(onClick = { onRemove(row.path) }) { Text("Remove from review") }
+                                OutlinedButton(onClick = { onPostpone(row.path) }) {
+                                    Text(stringResource(R.string.review_postpone))
+                                }
+                                TextButton(onClick = { onRemove(row.path) }) {
+                                    Text(stringResource(R.string.review_remove))
+                                }
                             }
                         }
                     }
@@ -222,7 +240,7 @@ fun ReviewScreen(
 
         if (board.rows.isNotEmpty()) {
             Text(
-                "Grade records the whole-note review and reschedules with your interval ladder. Postpone moves it one day; removing keeps its schedule and history but hides it.",
+                stringResource(R.string.review_footer),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
@@ -230,8 +248,17 @@ fun ReviewScreen(
     }
 }
 
-private fun dueLabel(row: NoteReview.Row): String = when (row.status) {
-    "overdue" -> "${Math.abs(row.days)}d overdue"
-    "due" -> "due today"
-    else -> "due ${row.due}"
+@Composable
+private fun reviewDueLabel(row: NoteReview.Row): String = when (row.status) {
+    "overdue" -> stringResource(R.string.review_due_overdue, Math.abs(row.days))
+    "due" -> stringResource(R.string.review_due_today)
+    else -> stringResource(R.string.review_due_on, row.due)
+}
+
+@Composable
+private fun gradeLabel(grade: String): String = when (grade) {
+    "again" -> stringResource(R.string.review_grade_again)
+    "hard" -> stringResource(R.string.review_grade_hard)
+    "easy" -> stringResource(R.string.review_grade_easy)
+    else -> stringResource(R.string.review_grade_good)
 }

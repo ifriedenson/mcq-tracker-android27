@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.mcq_tracker.domain.ImportHealth
 import com.mcq_tracker.importer.ImportPreflight
 import com.mcq_tracker.ui.ImportUi
 import com.mcq_tracker.ui.components.SectionCard
@@ -213,7 +214,8 @@ fun ImportScreen(
         imports.error?.let { error ->
             if (imports.report == null) {
                 SectionCard(stringResource(R.string.import_failed_title)) {
-                    Text(error, style = MaterialTheme.typography.bodyMedium)
+                    val failedText = if (imports.errorCode.isBlank()) error else importMessage(imports.errorCode)
+                    Text(failedText, style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }
@@ -230,7 +232,7 @@ fun ImportScreen(
                 modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
             ) { Text(stringResource(R.string.import_scan_button)) }
             imports.health?.let { health ->
-                Text(health.summary, style = MaterialTheme.typography.bodyMedium)
+                Text(healthSummary(health), style = MaterialTheme.typography.bodyMedium)
                 if (health.unstamped > 0) {
                     Text(
                         pluralStringResource(
@@ -373,6 +375,14 @@ private fun importSummary(report: ImportPreflight.Report): String {
     if (report.skipped > 0) parts += stringResource(R.string.import_part_skipped, report.skipped)
     if (report.problems.isNotEmpty()) parts += stringResource(R.string.import_part_problems, report.problems.size)
     return parts.joinToString(" · ")
+}
+
+/** The scan summary, translated from the report code. */
+@Composable
+private fun healthSummary(health: ImportHealth.Report): String = when (health.summaryCode) {
+    "empty" -> stringResource(R.string.import_health_empty)
+    "all_ok" -> pluralStringResource(R.plurals.import_health_all_ok, health.valid, health.valid)
+    else -> stringResource(R.string.import_health_mixed, health.valid, health.broken.size)
 }
 
 /** The plugin's message line, chosen by code. */

@@ -14,6 +14,14 @@ object ImportHealth {
         val total: Int get() = valid + broken.size
         val problemCount: Int get() = broken.sumOf { it.problems.size }
 
+        /** Stable code for the UI; the English sentence stays in [summary]. */
+        val summaryCode: String
+            get() = when {
+                total == 0 -> "empty"
+                broken.isEmpty() -> "all_ok"
+                else -> "mixed"
+            }
+
         val summary: String
             get() = when {
                 total == 0 -> "No question notes have been imported yet."

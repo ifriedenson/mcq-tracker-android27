@@ -98,7 +98,8 @@ data class ImportUi(
     val report: ImportPreflight.Report? = null,
     val pending: List<NoteImporter.Entry>? = null,
     val pendingLabel: String = "",
-    val health: ImportHealth.Report? = null
+    val health: ImportHealth.Report? = null,
+    val errorCode: String = ""
 )
 
 class TrackerViewModel(
@@ -401,7 +402,11 @@ class TrackerViewModel(
                         pendingLabel = "Pasted questions"
                     )
                 } else {
-                    ImportUi(report = report, error = report.message.ifBlank { null })
+                    ImportUi(
+                        report = report,
+                        error = report.message.ifBlank { null },
+                        errorCode = report.messageCode
+                    )
                 }
             } catch (e: Exception) {
                 importState.value = ImportUi(error = e.message ?: "The pasted questions could not be read.")
@@ -419,7 +424,11 @@ class TrackerViewModel(
                 importState.value = if (report.ok) {
                     ImportUi(report = report, pending = entries, pendingLabel = label)
                 } else {
-                    ImportUi(report = report, error = report.message.ifBlank { null })
+                    ImportUi(
+                        report = report,
+                        error = report.message.ifBlank { null },
+                        errorCode = report.messageCode
+                    )
                 }
             } catch (e: Exception) {
                 importState.value = ImportUi(error = e.message ?: "The import could not be read.")

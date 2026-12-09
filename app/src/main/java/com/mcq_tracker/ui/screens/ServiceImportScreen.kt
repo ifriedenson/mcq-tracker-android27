@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.mcq_tracker.data.ImportedNoteStore
 import com.mcq_tracker.ui.ServiceImportViewModel
 import com.mcq_tracker.ui.components.SectionCard
 import com.mcq_tracker.ui.tokens.McqSpacing
@@ -122,7 +123,7 @@ fun ServiceImportScreen(vm: ServiceImportViewModel, onBack: () -> Unit) {
 
         ui.result?.let { result ->
             SectionCard(stringResource(R.string.service_import_complete_title)) {
-                Text(result.notice, style = MaterialTheme.typography.bodyMedium)
+                Text(importNotice(result), style = MaterialTheme.typography.bodyMedium)
                 Text(
                     stringResource(
                         R.string.service_import_counts,
@@ -205,4 +206,37 @@ fun ServiceImportScreen(vm: ServiceImportViewModel, onBack: () -> Unit) {
             )
         }
     }
+}
+
+/** The post-import line, translated from the result counts. */
+@Composable
+private fun importNotice(result: ImportedNoteStore.ImportResult): String = when {
+    result.skipped > 0 && result.emptyOrTrashed > 0 -> stringResource(
+        R.string.service_import_notice_both,
+        result.service,
+        result.written.size,
+        result.folder,
+        result.skipped,
+        result.emptyOrTrashed
+    )
+    result.skipped > 0 -> stringResource(
+        R.string.service_import_notice_skipped,
+        result.service,
+        result.written.size,
+        result.folder,
+        result.skipped
+    )
+    result.emptyOrTrashed > 0 -> stringResource(
+        R.string.service_import_notice_empty,
+        result.service,
+        result.written.size,
+        result.folder,
+        result.emptyOrTrashed
+    )
+    else -> stringResource(
+        R.string.service_import_notice_plain,
+        result.service,
+        result.written.size,
+        result.folder
+    )
 }

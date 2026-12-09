@@ -1,5 +1,6 @@
 package com.mcq_tracker.ui.screens
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.mcq_tracker.R
 
@@ -47,6 +48,7 @@ import com.mcq_tracker.ui.components.StatTile
 import com.mcq_tracker.ui.tokens.McqSpacing
 import java.time.LocalDate
 import java.time.YearMonth
+import java.util.Locale
 
 /** `src/review-calendar-view.js`: month grid, selected-day panel and month navigation. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -76,46 +78,56 @@ fun ReviewCalendarScreen(
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.review_calendar_title), style = MaterialTheme.typography.displayLarge)
                 Text(
-                    "Due whole notes from their own next_review properties. Separate from classes and exams.",
+                    stringResource(R.string.review_calendar_body),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.outline
                 )
             }
-            TextButton(onClick = onBack) { Text("Back") }
+            TextButton(onClick = onBack) { Text(stringResource(R.string.review_calendar_back)) }
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s24)) {
-            StatTile("Notes due", forecast.totals.notes.toString())
-            StatTile("Cards due", forecast.totals.cards.toString())
-            StatTile("Next 7 days", forecast.next7.total.toString())
-            StatTile("Estimated work", NoteReview.workloadLabel(forecast.next7.minutes))
+            StatTile(stringResource(R.string.review_calendar_notes_due), forecast.totals.notes.toString())
+            StatTile(stringResource(R.string.review_calendar_cards_due), forecast.totals.cards.toString())
+            StatTile(stringResource(R.string.review_calendar_next7), forecast.next7.total.toString())
+            StatTile(
+                stringResource(R.string.review_calendar_estimated_work),
+                NoteReview.workloadLabel(forecast.next7.minutes)
+            )
         }
 
-        SectionCard("Calendar") {
+        SectionCard(stringResource(R.string.review_calendar_card_title)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-                OutlinedButton(onClick = { cursor = cursor.minusMonths(1) }) { Text("Previous month") }
+                OutlinedButton(onClick = { cursor = cursor.minusMonths(1) }) {
+                    Text(stringResource(R.string.review_calendar_prev_month))
+                }
                 OutlinedButton(onClick = {
                     cursor = YearMonth.from(LocalDate.parse(today))
                     selected = today
-                }) { Text("Today") }
-                OutlinedButton(onClick = { cursor = cursor.plusMonths(1) }) { Text("Next month") }
+                }) { Text(stringResource(R.string.review_calendar_today)) }
+                OutlinedButton(onClick = { cursor = cursor.plusMonths(1) }) {
+                    Text(stringResource(R.string.review_calendar_next_month))
+                }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Week starts on", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.review_calendar_week_start), style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.weight(1f))
                 FilterChip(
                     selected = state.settings.weekStartsOn == "monday",
                     onClick = { onWeekStart("monday") },
-                    label = { Text("Monday") }
+                    label = { Text(stringResource(R.string.review_calendar_monday)) }
                 )
                 FilterChip(
                     selected = state.settings.weekStartsOn == "sunday",
                     onClick = { onWeekStart("sunday") },
-                    label = { Text("Sunday") }
+                    label = { Text(stringResource(R.string.review_calendar_sunday)) }
                 )
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Minutes per note", style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    stringResource(R.string.review_calendar_minutes_per_note),
+                    style = MaterialTheme.typography.bodyMedium
+                )
                 Spacer(Modifier.weight(1f))
                 OutlinedTextField(
                     value = minutesText,
@@ -129,11 +141,11 @@ fun ReviewCalendarScreen(
             }
 
             Text(
-                ReviewCalendar.monthLabel(cursor.year, cursor.monthValue),
+                ReviewCalendar.monthLabel(cursor.year, cursor.monthValue, Locale.getDefault()),
                 style = MaterialTheme.typography.titleMedium
             )
             Row(Modifier.fillMaxWidth()) {
-                ReviewCalendar.weekLabels(state.settings.weekStartsOn).forEach { label ->
+                ReviewCalendar.weekLabels(state.settings.weekStartsOn, Locale.getDefault()).forEach { label ->
                     Text(
                         label,
                         modifier = Modifier.weight(1f).padding(vertical = McqSpacing.s4),
@@ -183,7 +195,11 @@ fun ReviewCalendarScreen(
                                 )
                                 if (cell.total > 0) {
                                     Text(
-                                        "${cell.total} · ${NoteReview.workloadLabel(cell.minutes)}",
+                                        stringResource(
+                                            R.string.review_calendar_cell,
+                                            cell.total,
+                                            NoteReview.workloadLabel(cell.minutes)
+                                        ),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.primary
                                     )
@@ -195,19 +211,24 @@ fun ReviewCalendarScreen(
             }
         }
 
-        SectionCard(ReviewCalendar.dayLabel(selected)) {
+        SectionCard(ReviewCalendar.dayLabel(selected, Locale.getDefault())) {
             Text(
                 if (selectedDay != null && selectedDay.total > 0) {
-                    "${selectedDay.total} item${if (selectedDay.total == 1) "" else "s"} · ${NoteReview.workloadLabel(selectedDay.minutes)}"
+                    pluralStringResource(
+                        R.plurals.review_calendar_items,
+                        selectedDay.total,
+                        selectedDay.total,
+                        NoteReview.workloadLabel(selectedDay.minutes)
+                    )
                 } else {
-                    "No work due"
+                    stringResource(R.string.review_calendar_no_work)
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.outline
             )
             if (selectedDay == null || selectedDay.total == 0) {
                 Text(
-                    "No notes or cards due on this day.",
+                    stringResource(R.string.review_calendar_empty),
                     style = MaterialTheme.typography.bodyMedium
                 )
             } else {
@@ -216,8 +237,16 @@ fun ReviewCalendarScreen(
                         Text(entry.title, style = MaterialTheme.typography.titleMedium)
                         Text(
                             listOf(
-                                if (entry.kind == "note") "Note · ${entry.set}" else "Card · ${entry.deck.ifBlank { "Deck" }}",
-                                if (entry.isNew) "new" else "due ${entry.due}",
+                                if (entry.kind == "note") {
+                                    stringResource(R.string.review_calendar_note, entry.set)
+                                } else {
+                                    stringResource(
+                                        R.string.review_calendar_card,
+                                        entry.deck.ifBlank { stringResource(R.string.review_calendar_deck) }
+                                    )
+                                },
+                                if (entry.isNew) stringResource(R.string.review_calendar_new)
+                                else stringResource(R.string.review_calendar_due, entry.due),
                                 NoteReview.workloadLabel(entry.minutes)
                             ).joinToString(" · "),
                             style = MaterialTheme.typography.labelSmall,
@@ -229,7 +258,7 @@ fun ReviewCalendarScreen(
         }
 
         Text(
-            "Counts and minutes are estimates from the note's own schedule and never reschedule anything. Opening a note is not available: the app has no note viewer.",
+            stringResource(R.string.review_calendar_footer),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline
         )

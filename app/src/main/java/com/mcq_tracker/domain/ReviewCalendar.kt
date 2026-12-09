@@ -188,18 +188,25 @@ object ReviewCalendar {
         }
     }
 
-    fun dayLabel(key: String): String {
+    fun dayLabel(key: String, locale: Locale = Locale.ENGLISH): String {
         val date = runCatching { LocalDate.parse(key) }.getOrNull() ?: return key
-        val weekday = date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.ENGLISH)
-        val month = date.month.getDisplayName(TextStyle.FULL, Locale.ENGLISH)
+        val weekday = date.dayOfWeek.getDisplayName(TextStyle.FULL, locale)
+        val month = date.month.getDisplayName(TextStyle.FULL, locale)
         return "$weekday, $month ${date.dayOfMonth}"
     }
 
-    fun monthLabel(year: Int, month: Int): String =
-        YearMonth.of(year, month).month.getDisplayName(TextStyle.FULL, Locale.ENGLISH) + " $year"
+    fun monthLabel(year: Int, month: Int, locale: Locale = Locale.ENGLISH): String =
+        YearMonth.of(year, month).month.getDisplayName(TextStyle.FULL, locale) + " $year"
 
-    fun weekLabels(weekStartsOn: String): List<String> =
-        if (weekStartsOn == "sunday") listOf("Sun") + WEEK_LABELS.dropLast(1) else WEEK_LABELS
+    fun weekLabels(weekStartsOn: String, locale: Locale = Locale.ENGLISH): List<String> {
+        val names = if (locale == Locale.ENGLISH) {
+            WEEK_LABELS
+        } else {
+            val monday = LocalDate.of(2024, 1, 1)
+            (0..6).map { monday.plusDays(it.toLong()).dayOfWeek.getDisplayName(TextStyle.SHORT, locale) }
+        }
+        return if (weekStartsOn == "sunday") listOf(names.last()) + names.dropLast(1) else names
+    }
 
     private fun round1(value: Double): Double = Math.round(value * 10.0) / 10.0
 }

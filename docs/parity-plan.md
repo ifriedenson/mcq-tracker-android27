@@ -55,6 +55,8 @@ workflow now releases only when `versionName` is above the highest existing tag.
 | Import | Done: the cards, fields, dialog and summary lines read from the table; the import report sentences still come from the domain |
 | Import app export | Done: the fields, actions, progress and notes read from the table |
 | Export | Done: the cards, buttons, share chooser and status lines read from the table; the saved file stays English |
+| Review | Done: the chips, groups, grade buttons and footer read from the table; the NoteReview workload and group words still come from the domain |
+| Review calendar | Done: the month, day and week names use the phone locale |
 
 ## Rules that hold for every batch
 
