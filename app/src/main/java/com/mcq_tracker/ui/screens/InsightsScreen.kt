@@ -1,5 +1,6 @@
 package com.mcq_tracker.ui.screens
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.mcq_tracker.R
 
@@ -71,20 +72,25 @@ fun InsightsScreen(
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.insights_title), style = MaterialTheme.typography.displayLarge)
                 Text(
-                    "Practice, courses, memory and the next step, calculated locally.",
+                    stringResource(R.string.insights_subtitle),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline
                 )
             }
-            TextButton(onClick = onBack) { Text("Back") }
+            TextButton(onClick = onBack) { Text(stringResource(R.string.insights_back)) }
         }
         TabRow(selectedTabIndex = tab) {
-            listOf("Overview", "Progress", "Concepts", "Error log").forEachIndexed { index, label ->
+            listOf(
+                R.string.insights_tab_overview,
+                R.string.insights_tab_progress,
+                R.string.insights_tab_concepts,
+                R.string.insights_tab_error_log
+            ).forEachIndexed { index, label ->
                 Tab(
                     selected = tab == index,
                     onClick = { tab = index },
                     modifier = Modifier.heightIn(min = McqSpacing.touchMin),
-                    text = { Text(label) }
+                    text = { Text(stringResource(label)) }
                 )
             }
         }
@@ -121,37 +127,58 @@ private fun OverviewTab(state: TrackerState) {
         )
     }
     if (!overview.hasActivity) {
-        SectionCard("Your study snapshot") {
-            Text("A few minutes of practice fills this in", style = MaterialTheme.typography.titleMedium)
+        SectionCard(stringResource(R.string.insights_snapshot_title)) {
             Text(
-                "Answer a question, review a card or log a focus session. Grades, memory and study trends appear here once there is something to measure.",
+                stringResource(R.string.insights_snapshot_headline),
+                style = MaterialTheme.typography.titleMedium
+            )
+            Text(
+                stringResource(R.string.insights_snapshot_body),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.outline
             )
             val facts = listOfNotNull(
-                state.questions.size.takeIf { it > 0 }?.let { "$it question${if (it == 1) "" else "s"} ready" },
-                state.cards.size.takeIf { it > 0 }?.let { "$it card${if (it == 1) "" else "s"} ready" },
-                state.workspace.subjects.size.takeIf { it > 0 }?.let { "$it course${if (it == 1) "" else "s"} in the workspace" }
+                state.questions.size.takeIf { it > 0 }?.let {
+                    pluralStringResource(R.plurals.insights_questions_ready, it, it)
+                },
+                state.cards.size.takeIf { it > 0 }?.let {
+                    pluralStringResource(R.plurals.insights_cards_ready, it, it)
+                },
+                state.workspace.subjects.size.takeIf { it > 0 }?.let {
+                    pluralStringResource(R.plurals.insights_courses_workspace, it, it)
+                }
             )
-            Text(facts.ifEmpty { listOf("No notes yet") }.joinToString(" · "), style = MaterialTheme.typography.labelSmall)
+            Text(
+                facts.ifEmpty { listOf(stringResource(R.string.insights_no_notes)) }.joinToString(" · "),
+                style = MaterialTheme.typography.labelSmall
+            )
         }
         return
     }
 
-    SectionCard("At a glance") {
+    SectionCard(stringResource(R.string.insights_glance_title)) {
         Text(
-            "Grades, course health, FSRS memory, the next seven days of reviews and exam readiness in one place.",
+            stringResource(R.string.insights_glance_body),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline
         )
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s24)) {
-            StatTile("Grades", gradeGlance(overview.grade))
-            StatTile("Course health", if (overview.health.total > 0) "${overview.health.good}/${overview.health.total}" else "—")
-            StatTile("FSRS depth", overview.memory.now?.let { pct(it) } ?: "—")
+            StatTile(stringResource(R.string.insights_grades), gradeGlance(overview.grade))
+            StatTile(
+                stringResource(R.string.insights_course_health),
+                if (overview.health.total > 0) "${overview.health.good}/${overview.health.total}" else "—"
+            )
+            StatTile(
+                stringResource(R.string.insights_fsrs_depth),
+                overview.memory.now?.let { pct(it) } ?: "—"
+            )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s24)) {
-            StatTile("Due load", overview.dueLoad.total.toString())
-            StatTile("Readiness", overview.exam?.readiness?.let { "$it%" } ?: "—")
+            StatTile(stringResource(R.string.insights_due_load), overview.dueLoad.total.toString())
+            StatTile(
+                stringResource(R.string.insights_readiness),
+                overview.exam?.readiness?.let { "$it%" } ?: "—"
+            )
         }
         Text(
             gradeGlanceHint(overview.grade),
@@ -160,55 +187,86 @@ private fun OverviewTab(state: TrackerState) {
         )
         Text(
             if (overview.health.total > 0) {
-                "${overview.health.watch} to watch · ${overview.health.atRisk} at risk"
-            } else "No courses tracked yet",
+                stringResource(
+                    R.string.insights_watch_risk,
+                    overview.health.watch,
+                    overview.health.atRisk
+                )
+            } else stringResource(R.string.insights_no_courses),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline
         )
         Text(
             if (overview.memory.cards > 0) {
-                "${overview.memory.cards} FSRS card${if (overview.memory.cards == 1) "" else "s"} with a stability estimate"
-            } else "No stability estimates yet",
+                pluralStringResource(
+                    R.plurals.insights_stability,
+                    overview.memory.cards,
+                    overview.memory.cards
+                )
+            } else stringResource(R.string.insights_no_stability),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline
         )
         Text(
-            "${overview.cardsDue} card${if (overview.cardsDue == 1) "" else "s"} due now · ${overview.dueLoad.activeDays} day${if (overview.dueLoad.activeDays == 1) "" else "s"} ahead",
+            stringResource(
+                R.string.insights_cards_due_days,
+                overview.cardsDue,
+                overview.dueLoad.activeDays
+            ),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline
         )
         Text(
-            overview.exam?.let { "${it.course} · ${if (it.daysLeft == 0) "exam today" else "${it.daysLeft} day${if (it.daysLeft == 1) "" else "s"} away"}" }
-                ?: "No exam in the plan window",
+            overview.exam?.let { exam ->
+                if (exam.daysLeft == 0) {
+                    stringResource(R.string.insights_exam_today, exam.course)
+                } else {
+                    pluralStringResource(
+                        R.plurals.insights_exam_away,
+                        exam.daysLeft,
+                        exam.course,
+                        exam.daysLeft
+                    )
+                }
+            } ?: stringResource(R.string.insights_no_exam),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline
         )
     }
 
-    SectionCard("Courses to watch") {
+    SectionCard(stringResource(R.string.insights_watch_title)) {
         val health = overview.health
         if (health.total == 0) {
             Text(
-                "Add a subject, a lecture or a grade item in Study Workspace to build course health.",
+                stringResource(R.string.insights_health_empty_body),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.outline
             )
         } else if (health.watch == 0 && health.atRisk == 0) {
             Text(
-                "All ${health.total} course${if (health.total == 1) "" else "s"} clear: no warning in grades, attendance, overdue tasks or upcoming exams.",
+                pluralStringResource(R.plurals.insights_courses_clear, health.total, health.total),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.outline
             )
         } else {
             Text(
-                "${health.good} good · ${health.watch} to watch · ${health.atRisk} at risk · ${health.warnings} warning${if (health.warnings == 1) "" else "s"}. Checks run locally.",
+                stringResource(
+                    R.string.insights_health_counts,
+                    health.good,
+                    health.watch,
+                    health.atRisk,
+                    health.warnings
+                ),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
             health.rows.filter { it.status != "good" }.forEach { row ->
                 Column(verticalArrangement = Arrangement.spacedBy(McqSpacing.s4)) {
                     Text(
-                        "${row.name} · ${if (row.status == "at-risk") "At risk" else "Watch"}",
+                        "${row.name} · " + stringResource(
+                            if (row.status == "at-risk") R.string.insights_at_risk
+                            else R.string.insights_watch
+                        ),
                         style = MaterialTheme.typography.bodyLarge
                     )
                     row.checks.filter { it.level == "warn" }.take(3).forEach { check ->
@@ -219,23 +277,26 @@ private fun OverviewTab(state: TrackerState) {
         }
     }
 
-    SectionCard("Grade snapshot") {
+    SectionCard(stringResource(R.string.insights_grade_title)) {
         val grade = overview.grade
         if (!grade.hasAny) {
             Text(
-                "No practice or assignment grade yet. Answer a question or add a graded assignment to start the snapshot.",
+                stringResource(R.string.insights_no_grade_body),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.outline
             )
         } else {
             if (grade.hasPractice) {
                 Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s24)) {
-                    StatTile("Practice", grade.overallGrade)
-                    StatTile("Accuracy", grade.overallAccuracy?.let { pct(it) } ?: "—")
-                    StatTile("Attempts", grade.overallAttempts.toString())
+                    StatTile(stringResource(R.string.insights_practice), grade.overallGrade)
+                    StatTile(
+                        stringResource(R.string.insights_accuracy),
+                        grade.overallAccuracy?.let { pct(it) } ?: "—"
+                    )
+                    StatTile(stringResource(R.string.insights_attempts), grade.overallAttempts.toString())
                 }
                 Text(
-                    "Practice accuracy on questions, not the weighted assignment gradebook.",
+                    stringResource(R.string.insights_practice_note),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline
                 )
@@ -243,7 +304,11 @@ private fun OverviewTab(state: TrackerState) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(row.course, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                         Text(
-                            "${row.accuracy?.let { pct(it) } ?: "—"} · ${row.attempts} attempt${if (row.attempts == 1) "" else "s"}",
+                            stringResource(
+                                R.string.insights_accuracy_attempts,
+                                row.accuracy?.let { pct(it) } ?: "—",
+                                row.attempts
+                            ),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.outline
                         )
@@ -253,16 +318,20 @@ private fun OverviewTab(state: TrackerState) {
                 }
             }
             if (grade.hasGradebook) {
-                val gpa = grade.gpa?.let { " · GPA $it" }.orEmpty()
+                val gpa = grade.gpa?.let { stringResource(R.string.insights_gpa, it) }.orEmpty()
                 Text(
-                    "${grade.gradedCourses} weighted course${if (grade.gradedCourses == 1) "" else "s"}$gpa",
+                    stringResource(R.string.insights_weighted_courses, grade.gradedCourses, gpa),
                     style = MaterialTheme.typography.titleSmall
                 )
                 grade.gradebook.forEach { row ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(row.course, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                         Text(
-                            "${row.current.roundToInt()}% · ${row.graded} graded",
+                            stringResource(
+                                R.string.insights_grade_row,
+                                row.current.roundToInt(),
+                                row.graded
+                            ),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.outline
                         )
@@ -271,64 +340,96 @@ private fun OverviewTab(state: TrackerState) {
                     }
                 }
                 Text(
-                    "Assignment categories and weights, separate from practice accuracy.",
+                    stringResource(R.string.insights_assignment_weights),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline
                 )
             }
             Text(
-                "Two different measures: practice accuracy checks recall; the gradebook tracks graded coursework. Neither replaces the other.",
+                stringResource(R.string.insights_two_measures),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
         }
     }
 
-    SectionCard("Study activity") {
+    SectionCard(stringResource(R.string.insights_activity_title)) {
         Text(
-            "Practice volume, accuracy, focus time and review load from your local rows.",
+            stringResource(R.string.insights_activity_body),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline
         )
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s24)) {
-            StatTile("Attempts", state.overall.attempts.toString())
-            StatTile("Accuracy", state.overall.accuracy?.let { pct(it) } ?: "—")
-            StatTile("Study today", "${overview.study.todayMinutes} min")
+            StatTile(stringResource(R.string.insights_attempts), state.overall.attempts.toString())
+            StatTile(
+                stringResource(R.string.insights_accuracy),
+                state.overall.accuracy?.let { pct(it) } ?: "—"
+            )
+            StatTile(
+                stringResource(R.string.insights_study_today),
+                stringResource(R.string.insights_minutes_value, overview.study.todayMinutes)
+            )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s24)) {
-            StatTile("Cards due", overview.cardsDue.toString())
-            StatTile("Due next 7 days", overview.dueLoad.total.toString())
-            StatTile("Assignments", overview.assignments?.open?.toString() ?: "—")
+            StatTile(stringResource(R.string.insights_cards_due), overview.cardsDue.toString())
+            StatTile(stringResource(R.string.insights_due_next7), overview.dueLoad.total.toString())
+            StatTile(
+                stringResource(R.string.insights_assignments),
+                overview.assignments?.open?.toString() ?: "—"
+            )
         }
         if (overview.memory.now != null) {
             Text(
-                "Memory now ${overview.memory.now?.let { pct(it) }} across ${overview.memory.cards} FSRS card${if (overview.memory.cards == 1) "" else "s"}.",
+                stringResource(
+                    R.string.insights_memory_now,
+                    overview.memory.now?.let { pct(it) }.orEmpty(),
+                    overview.memory.cards
+                ),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
         }
         Text(
-            "${state.overall.attempted} of ${state.overall.total} questions tried · ${state.questions.sumOf { it.skipCount }} logged skips",
+            stringResource(
+                R.string.insights_questions_tried,
+                state.overall.attempted,
+                state.overall.total,
+                state.questions.sumOf { it.skipCount }
+            ),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline
         )
         Text(
-            "${overview.study.streak} day streak · ${overview.study.weekMinutes} min in the last 7 days · ${overview.study.sessionsToday} session${if (overview.study.sessionsToday == 1) "" else "s"} today",
+            stringResource(
+                R.string.insights_streak,
+                overview.study.streak,
+                overview.study.weekMinutes,
+                overview.study.sessionsToday
+            ),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline
         )
         overview.assignments?.let {
             Text(
-                "${it.overdue} overdue · ${it.dueToday} due today · ${it.total} total",
+                stringResource(
+                    R.string.insights_assignments_line,
+                    it.overdue,
+                    it.dueToday,
+                    it.total
+                ),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
         }
     }
 
-    SectionCard("Study heatmap") {
+    SectionCard(stringResource(R.string.insights_heatmap_title)) {
         Text(
-            "Last 12 weeks · ${overview.activeDays} active day${if (overview.activeDays == 1) "" else "s"} · ${overview.studyMinutes} logged minute${if (overview.studyMinutes == 1) "" else "s"}",
+            stringResource(
+                R.string.insights_heatmap_line,
+                overview.activeDays,
+                overview.studyMinutes
+            ),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline
         )
@@ -345,19 +446,19 @@ private fun OverviewTab(state: TrackerState) {
             }
         }
         Text(
-            "Less → more. A cell counts question and card reviews plus logged study minutes.",
+            stringResource(R.string.insights_heatmap_legend),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline
         )
     }
 
     if (overview.byCourse.isNotEmpty()) {
-        SectionCard("Study time by course") {
+        SectionCard(stringResource(R.string.insights_by_course_title)) {
             val max = overview.byCourse.maxOfOrNull { it.second }?.coerceAtLeast(1) ?: 1
             overview.byCourse.forEach { row ->
                 Text(row.first, style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    "${row.second} minute${if (row.second == 1) "" else "s"}",
+                    pluralStringResource(R.plurals.insights_minutes, row.second, row.second),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline
                 )
@@ -369,17 +470,17 @@ private fun OverviewTab(state: TrackerState) {
         }
     }
 
-    SectionCard("Confidence calibration") {
+    SectionCard(stringResource(R.string.insights_calibration_title)) {
         val calibration = state.calibration
         if (calibration.total == 0) {
             Text(
-                "No confidence ratings yet. Pick a confidence chip when you answer and this panel fills in.",
+                stringResource(R.string.insights_calibration_empty),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.outline
             )
         } else {
             Text(
-                "${calibration.total} rated attempt${if (calibration.total == 1) "" else "s"} in the last 8 weeks",
+                stringResource(R.string.insights_rated_attempts, calibration.total),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
@@ -387,38 +488,54 @@ private fun OverviewTab(state: TrackerState) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(bucket.label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                     Text(
-                        "${bucket.accuracy?.let { pct(it) } ?: "—"} · ${bucket.attempts} attempt${if (bucket.attempts == 1) "" else "s"}",
+                        stringResource(
+                            R.string.insights_accuracy_attempts,
+                            bucket.accuracy?.let { pct(it) } ?: "—",
+                            bucket.attempts
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.outline
                     )
                 }
             }
             Text(
-                "Unrated: ${calibration.unrated.attempts} attempt${if (calibration.unrated.attempts == 1) "" else "s"}",
+                pluralStringResource(
+                    R.plurals.insights_unrated,
+                    calibration.unrated.attempts,
+                    calibration.unrated.attempts
+                ),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
         }
     }
 
-    SectionCard("Retention trend") {
+    SectionCard(stringResource(R.string.insights_retention_title)) {
         val retention = state.retention
         if (retention.attempts == 0) {
             Text(
-                "No repeat attempts yet. Answer the same question twice and the repeat accuracy appears here.",
+                stringResource(R.string.insights_retention_empty),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.outline
             )
         } else {
             Text(
-                "${retention.attempts} repeat attempt${if (retention.attempts == 1) "" else "s"} · ${retention.accuracy?.let { pct(it) } ?: "—"} correct in the last 8 weeks",
+                stringResource(
+                    R.string.insights_repeat_attempts,
+                    retention.attempts,
+                    retention.accuracy?.let { pct(it) } ?: "—"
+                ),
                 style = MaterialTheme.typography.bodyMedium
             )
             retention.weeks.filter { it.attempts > 0 }.forEach { week ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(weekLabel(week.start), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                     Text(
-                        "${week.accuracy?.let { pct(it) } ?: "—"} · ${week.attempts} attempt${if (week.attempts == 1) "" else "s"}",
+                        stringResource(
+                            R.string.insights_accuracy_attempts,
+                            week.accuracy?.let { pct(it) } ?: "—",
+                            week.attempts
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.outline
                     )
@@ -428,19 +545,31 @@ private fun OverviewTab(state: TrackerState) {
     }
 
     overview.exam?.let { exam ->
-        SectionCard("Next exam") {
+        SectionCard(stringResource(R.string.insights_next_exam)) {
             Text(
-                if (exam.daysLeft == 0) "Exam today" else "${exam.daysLeft} day${if (exam.daysLeft == 1) "" else "s"} away",
+                if (exam.daysLeft == 0) stringResource(R.string.insights_exam_today_short)
+                else pluralStringResource(R.plurals.insights_days_away, exam.daysLeft, exam.daysLeft),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
             Text(exam.course, style = MaterialTheme.typography.titleLarge)
             Text(
-                "Readiness ${exam.readiness?.let { "$it%" } ?: "—"} · ${exam.due} due · ${exam.fresh} new · ${exam.cardsDue} cards",
+                stringResource(
+                    R.string.insights_exam_line,
+                    exam.readiness?.let { "$it%" } ?: "—",
+                    exam.due,
+                    exam.fresh,
+                    exam.cardsDue
+                ),
                 style = MaterialTheme.typography.bodyMedium
             )
             Text(
-                "${exam.masteredTopics}/${exam.declaredTopics} topics mastered (${exam.masteryPct}%)",
+                stringResource(
+                    R.string.insights_topics_mastered,
+                    exam.masteredTopics,
+                    exam.declaredTopics,
+                    exam.masteryPct.toString()
+                ),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
@@ -448,7 +577,7 @@ private fun OverviewTab(state: TrackerState) {
     }
 
     Text(
-        "Everything on this page is calculated locally; nothing is uploaded.",
+        stringResource(R.string.insights_footer),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.outline
     )
@@ -472,65 +601,100 @@ private fun ProgressTab(
 
     if (questions.isEmpty()) {
         Text(
-            "Nothing to chart yet. Answer a question and this page fills in.",
+            stringResource(R.string.insights_progress_empty),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.outline
         )
         return
     }
 
-    SectionCard("This week") {
+    SectionCard(stringResource(R.string.insights_this_week)) {
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s24)) {
-            StatTile("Accuracy", progress.momentum?.current?.accuracy?.let { pct(it) } ?: "—")
-            StatTile("Attempts", (progress.momentum?.current?.attempts ?: 0).toString())
-            StatTile("Mastery", "${progress.mastery.mastered} of ${progress.mastery.total}")
+            StatTile(
+                stringResource(R.string.insights_accuracy),
+                progress.momentum?.current?.accuracy?.let { pct(it) } ?: "—"
+            )
+            StatTile(
+                stringResource(R.string.insights_attempts),
+                (progress.momentum?.current?.attempts ?: 0).toString()
+            )
+            StatTile(
+                stringResource(R.string.insights_mastery),
+                stringResource(
+                    R.string.insights_mastery_of,
+                    progress.mastery.mastered,
+                    progress.mastery.total
+                )
+            )
         }
         val momentum = progress.momentum
         if (momentum != null) {
             Text(
-                "Monday to today, next to last week. " +
-                    (momentum.accuracyDelta?.let {
-                        "${if (it > 0) "+" else ""}$it pts accuracy vs last week"
-                    } ?: "First week"),
+                stringResource(
+                    R.string.insights_momentum,
+                    momentum.accuracyDelta?.let {
+                        "${if (it > 0) "+" else ""}" +
+                            stringResource(R.string.insights_points_delta, it)
+                    } ?: stringResource(R.string.insights_first_week)
+                ),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
             Text(
-                "${momentum.current.activeDays} active day${if (momentum.current.activeDays == 1) "" else "s"} · " +
-                    (momentum.attemptsDelta?.let { "${if (it > 0) "+" else ""}$it attempts vs last week" } ?: "no earlier week"),
+                stringResource(
+                    R.string.insights_active_days_delta,
+                    momentum.current.activeDays,
+                    momentum.attemptsDelta?.let {
+                        "${if (it > 0) "+" else ""}" +
+                            stringResource(R.string.insights_attempts_delta, it)
+                    } ?: stringResource(R.string.insights_no_earlier_week)
+                ),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
         }
         Text(
-            "Study minutes and the daily goal are on the Overview tab, from the local focus log.",
+            stringResource(R.string.insights_study_minutes_note),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline
         )
     }
 
-    SectionCard("Question mastery") {
+    SectionCard(stringResource(R.string.insights_mastery_title)) {
         if (progress.scopes.isNotEmpty()) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-                FilterChip(selected = scope.isBlank(), onClick = { scope = "" }, label = { Text("All questions") })
+                FilterChip(selected = scope.isBlank(), onClick = { scope = "" }, label = { Text(stringResource(R.string.insights_all_questions)) })
                 progress.scopes.forEach { value ->
                     FilterChip(selected = scope == value, onClick = { scope = value }, label = { Text(value) })
                 }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-            listOf(0 to "All time", 7 to "Last 7 days", 30 to "Last 30 days").forEach { (value, label) ->
-                FilterChip(selected = days == value, onClick = { days = value }, label = { Text(label) })
+            listOf(
+                0 to R.string.insights_all_time,
+                7 to R.string.insights_last_7,
+                30 to R.string.insights_last_30
+            ).forEach { (value, label) ->
+                FilterChip(
+                    selected = days == value,
+                    onClick = { days = value },
+                    label = { Text(stringResource(label)) }
+                )
             }
         }
         val mastery = progress.mastery
         Text(
             if (mastery.total > 0) {
-                "${mastery.tried} of ${mastery.total} question${if (mastery.total == 1) "" else "s"}" +
-                    (if (scope.isNotBlank()) " in $scope" else "") +
-                    (if (progress.days > 0) " in the last ${progress.days} days" else "") +
-                    " tried. Mastery is practice accuracy on each question, weakest band first."
-            } else if (scope.isNotBlank()) "No questions in $scope yet." else "No question notes yet.",
+                stringResource(
+                    R.string.insights_mastery_line,
+                    mastery.tried,
+                    mastery.total,
+                    if (scope.isNotBlank()) stringResource(R.string.insights_scope_suffix, scope) else "",
+                    if (progress.days > 0) stringResource(R.string.insights_days_suffix, progress.days) else ""
+                )
+            } else if (scope.isNotBlank()) {
+                stringResource(R.string.insights_no_questions_scope, scope)
+            } else stringResource(R.string.insights_no_question_notes),
             style = MaterialTheme.typography.bodyMedium
         )
         if (mastery.total > 0) {
@@ -553,7 +717,7 @@ private fun ProgressTab(
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Text(
-                        "${band.count} · ${pct(band.pct)}",
+                        stringResource(R.string.insights_band_count, band.count, pct(band.pct)),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.outline
                     )
@@ -566,7 +730,7 @@ private fun ProgressTab(
                     if (pool.isNotEmpty()) {
                         TextButton(onClick = {
                             onPracticeIds(pool.map { it.id }, "${band.label}${if (scope.isNotBlank()) " · $scope" else ""}")
-                        }) { Text("Practice") }
+                        }) { Text(stringResource(R.string.insights_practice)) }
                     }
                 }
             }
@@ -578,13 +742,13 @@ private fun ProgressTab(
         }
     }
 
-    SectionCard("Weekly activity") {
+    SectionCard(stringResource(R.string.insights_weekly_title)) {
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
             listOf(4, 8, 12).forEach { value ->
                 FilterChip(
                     selected = weekCount == value,
                     onClick = { weekCount = value },
-                    label = { Text("$value weeks") }
+                    label = { Text(stringResource(R.string.insights_weeks_count, value)) }
                 )
             }
         }
@@ -592,9 +756,12 @@ private fun ProgressTab(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(weekLabel(week.start), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                 Text(
-                    "${week.attempts} attempt${if (week.attempts == 1) "" else "s"} · " +
-                        (week.accuracy?.let { pct(it) } ?: "—") +
-                        " · ${week.activeDays} active day${if (week.activeDays == 1) "" else "s"}",
+                    stringResource(
+                        R.string.insights_week_row,
+                        week.attempts,
+                        week.accuracy?.let { pct(it) } ?: "—",
+                        week.activeDays
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline
                 )
@@ -602,41 +769,44 @@ private fun ProgressTab(
         }
     }
 
-    SectionCard("Next up") {
+    SectionCard(stringResource(R.string.insights_next_up)) {
         val next = progress.next
         val weak = next.weak
         if (weak != null) {
-            Text("Weakest skill: ${weak.skill}", style = MaterialTheme.typography.titleMedium)
             Text(
-                "${pct(weak.accuracy)} correct over ${weak.attempts} attempt${if (weak.attempts == 1) "" else "s"}",
+                stringResource(R.string.insights_weakest_skill, weak.skill),
+                style = MaterialTheme.typography.titleMedium
+            )
+            Text(
+                stringResource(R.string.insights_weak_accuracy, pct(weak.accuracy), weak.attempts),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
             Button(
                 onClick = { onPracticeSkill(weak.skill) },
                 modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-            ) { Text("Practice weakest skill") }
+            ) { Text(stringResource(R.string.insights_practice_weakest)) }
         } else {
             Text(
-                "Your weakest skill shows up once questions have a skill property and some attempts.",
+                stringResource(R.string.insights_weak_empty),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.outline
             )
         }
         Text(
-            "${next.due} due · ${next.fresh} new · ${next.hidden} hidden",
+            stringResource(R.string.insights_next_counts, next.due, next.fresh, next.hidden),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline
         )
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
             if (next.due > 0) {
                 OutlinedButton(onClick = { onPracticeMode(SessionMode.DUE, next.due, "Due review") }) {
-                    Text("Review ${next.due} due")
+                    Text(stringResource(R.string.insights_review_due, next.due))
                 }
             }
             if (next.fresh > 0) {
                 OutlinedButton(onClick = { onPracticeMode(SessionMode.UNSEEN, next.fresh, "New questions") }) {
-                    Text("Practice ${next.fresh} new")
+                    Text(stringResource(R.string.insights_practice_new, next.fresh))
                 }
             }
         }
@@ -652,13 +822,13 @@ private fun ConceptsTab(
     KnowledgeRecordCard(notes, questions, today)
     val rows = remember(questions) { Analytics.concepts(questions) }
     Text(
-        "One row per note that generated practice items, weakest first. The meter is practice accuracy on that note's linked questions.",
+        stringResource(R.string.insights_concepts_note),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.outline
     )
     if (rows.isEmpty()) {
         Text(
-            "No linked practice yet. Import questions with source_note, and they are grouped here.",
+            stringResource(R.string.insights_concepts_empty),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.outline
         )
@@ -676,9 +846,14 @@ private fun ConceptsTab(
             }
             Text(
                 if (row.attempts > 0) {
-                    "${row.questions} question${if (row.questions == 1) "" else "s"} · ${row.correct}/${row.attempts} right"
+                    stringResource(
+                        R.string.insights_concept_row,
+                        row.questions,
+                        row.correct,
+                        row.attempts
+                    )
                 } else {
-                    "${row.questions} question${if (row.questions == 1) "" else "s"} · not tried yet"
+                    stringResource(R.string.insights_concept_untried, row.questions)
                 },
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
@@ -695,7 +870,7 @@ private fun ConceptsTab(
         }
     }
     Text(
-        "Mastery is practice accuracy, not a grade. A note with no attempts stays visible but sits at the end. Source notes are not stored in the app, so a row cannot open one.",
+        stringResource(R.string.insights_mastery_note),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.outline
     )
@@ -708,28 +883,31 @@ private fun KnowledgeRecordCard(
     today: String
 ) {
     val record = remember(notes, questions, today) { KnowledgeRecord.build(notes, questions, today) }
-    SectionCard("Knowledge record") {
+    SectionCard(stringResource(R.string.insights_record_title)) {
         Text(
-            "What your stored notes teach, linked to the practice you have done. Built locally from headings, terms and error tags.",
+            stringResource(R.string.insights_record_body),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline
         )
         if (!record.hasConcepts) {
             Text(
-                "No stored note bodies to index. Import a service export on the Data screen; the app does not keep vault source notes, so those cannot be read here.",
+                stringResource(R.string.insights_record_empty),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.outline
             )
             return@SectionCard
         }
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s24)) {
-            StatTile("Notes", record.notes.toString())
-            StatTile("Concepts", record.concepts.toString())
-            StatTile("Known", record.known.toString())
-            StatTile("Due", record.due.toString())
+            StatTile(stringResource(R.string.insights_notes), record.notes.toString())
+            StatTile(stringResource(R.string.insights_concepts_stat), record.concepts.toString())
+            StatTile(stringResource(R.string.insights_known), record.known.toString())
+            StatTile(stringResource(R.string.insights_due), record.due.toString())
         }
         if (record.noteRows.isNotEmpty()) {
-            Text("Coverage by note", style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.insights_coverage_title),
+                style = MaterialTheme.typography.titleSmall
+            )
             record.noteRows.take(8).forEach { row ->
                 Column(verticalArrangement = Arrangement.spacedBy(McqSpacing.s4)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -737,7 +915,13 @@ private fun KnowledgeRecordCard(
                         Text(pct(row.coverage), style = MaterialTheme.typography.titleSmall)
                     }
                     Text(
-                        "${row.known}/${row.total} concepts known · ${row.tested} tested · ${row.due} due",
+                        stringResource(
+                            R.string.insights_coverage_row,
+                            row.known,
+                            row.total,
+                            row.tested,
+                            row.due
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.outline
                     )
@@ -746,20 +930,26 @@ private fun KnowledgeRecordCard(
             }
         }
         if (record.misconceptions.isNotEmpty()) {
-            Text("Misconceptions", style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.insights_misconceptions),
+                style = MaterialTheme.typography.titleSmall
+            )
             record.misconceptions.forEach { row ->
                 Text(row.label, style = MaterialTheme.typography.bodyMedium)
-                val notesLabel = "${row.count} miss${if (row.count == 1) "" else "es"} across ${row.notes} note${if (row.notes == 1) "" else "s"}"
+                val notesLabel = stringResource(R.string.insights_miss_line, row.count, row.notes)
                 val concepts = if (row.concepts.isEmpty()) "" else " · ${row.concepts.joinToString(", ")}"
                 Text(notesLabel + concepts, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
             }
         }
         if (record.weak.isNotEmpty()) {
-            Text("Concepts to revisit", style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.insights_revisit_title),
+                style = MaterialTheme.typography.titleSmall
+            )
             record.weak.forEach { concept ->
                 Text(concept.label, style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    "${concept.correct}/${concept.attempts} right" +
+                    stringResource(R.string.insights_right, concept.correct, concept.attempts) +
                         (if (concept.lastError.isNotBlank()) " · ${KnowledgeRecord.tagLabel(concept.lastError).lowercase()}" else ""),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline
@@ -767,7 +957,7 @@ private fun KnowledgeRecordCard(
             }
         }
         Text(
-            "This index is built from service-export notes stored on this phone, not a vault. A concept's due date is projected from its linked questions; rebuilds are deterministic.",
+            stringResource(R.string.insights_record_note),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline
         )
@@ -783,26 +973,29 @@ private fun ErrorLogTab(
     val groups = remember(questions) { Insights.errorLog(questions) }
     if (groups.isEmpty()) {
         Text(
-            "No missed questions yet. When you miss one, pick why on the result screen and it will be grouped here.",
+            stringResource(R.string.insights_error_empty),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.outline
         )
         return
     }
     Text(
-        "Questions whose latest attempt was a miss, grouped by the reason you gave.",
+        stringResource(R.string.insights_error_body),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.outline
     )
     TextButton(onClick = onExport, modifier = Modifier.heightIn(min = McqSpacing.touchMin)) {
-        Text("Export due review sheet")
+        Text(stringResource(R.string.insights_export_sheet))
     }
     var showAll by remember { mutableStateOf(emptySet<String>()) }
     groups.forEach { group ->
-        SectionCard(group.type.ifBlank { "No reason picked" }) {
+        val groupTitle = if (group.type.isNotBlank()) group.type
+        else stringResource(R.string.insights_no_reason)
+        SectionCard(groupTitle) {
             Text(
-                if (group.type.isNotBlank()) "${group.notes.size} still missed · ${group.total} in all"
-                else "${group.notes.size} still missed",
+                if (group.type.isNotBlank()) {
+                    stringResource(R.string.insights_group_line, group.notes.size, group.total)
+                } else stringResource(R.string.insights_group_line_simple, group.notes.size),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
@@ -820,19 +1013,23 @@ private fun ErrorLogTab(
             }
             if (group.notes.size > shown.size) {
                 TextButton(onClick = { showAll = showAll + key }) {
-                    Text("Show all ${group.notes.size}")
+                    Text(stringResource(R.string.insights_show_all, group.notes.size))
                 }
             }
+            val sessionLabel = if (group.type.isNotBlank()) {
+                stringResource(R.string.insights_missed_prefix, group.type)
+            } else stringResource(R.string.insights_all_missed)
             OutlinedButton(
                 onClick = {
-                    onPracticeIds(
-                        group.notes.map { it.questionId },
-                        if (group.type.isNotBlank()) "Missed · ${group.type}" else "All missed"
-                    )
+                    onPracticeIds(group.notes.map { it.questionId }, sessionLabel)
                 },
                 modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
             ) {
-                Text(if (group.type.isNotBlank()) "Practice these (${group.notes.size})" else "Practice all missed")
+                Text(
+                    if (group.type.isNotBlank()) {
+                        stringResource(R.string.insights_practice_these, group.notes.size)
+                    } else stringResource(R.string.insights_practice_all_missed)
+                )
             }
         }
     }
@@ -844,13 +1041,19 @@ private fun gradeGlance(grade: InsightsOverview.GradeSnapshot): String = when {
     else -> "—"
 }
 
+@Composable
 private fun gradeGlanceHint(grade: InsightsOverview.GradeSnapshot): String = when {
     grade.hasPractice -> {
-        val practice = "${grade.overallAccuracy?.let { pct(it) } ?: "—"} practice"
-        if (grade.gradedCourses > 0) "$practice · ${grade.gradedCourses} graded course${if (grade.gradedCourses == 1) "" else "s"}" else practice
+        val practice = stringResource(
+            R.string.insights_practice_hint,
+            grade.overallAccuracy?.let { pct(it) } ?: "—"
+        )
+        if (grade.gradedCourses > 0) {
+            stringResource(R.string.insights_practice_hint_graded, practice, grade.gradedCourses)
+        } else practice
     }
-    grade.gradedCourses > 0 -> "${grade.gradedCourses} weighted gradebook course${if (grade.gradedCourses == 1) "" else "s"}"
-    else -> "Nothing graded yet"
+    grade.gradedCourses > 0 -> stringResource(R.string.insights_weighted_hint, grade.gradedCourses)
+    else -> stringResource(R.string.insights_nothing_graded)
 }
 
 private fun pct(value: Double): String = "${(value * 100).roundToInt()}%"
