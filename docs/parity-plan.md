@@ -41,7 +41,8 @@ workflow now releases only when `versionName` is above the highest existing tag.
 | Today | Done: the screen, the starter checklist, the due queue, the reading plans and the study log dialog read from the table. Text built in `TodayDashboard`, `Reminder`, `Frq`, `ReadingPlan.statusLabel` and `Assignments.formatEstimate` is still English |
 | Practice | Done: the start panel, the empty and summary panels, the active question, the verdict card, the set-aside card and the exclude dialog read from the table. `PracticeMiniReference.INTRO` is a key now |
 | Shared domain text | Done: `QuestionMode.label`, `MissReasons.labelKey`, `ResultDetails` tags and summary lines, the true/false labels, the reference group and item names, and the session labels return keys. `ui/text/DomainText.kt` resolves them |
-| Grading text | Partly done: `GradedAnswer` carries `reasonKey`/`reasonArgs` for the fixed sentences, and `gradingReason` shows them. `reason` stays English for the export file. Dynamic unit, range, tolerance and sig-fig sentences still fall back to English |
+| Grading text | Done for reasons: every `NumericGrading` reason carries a key and its values, including units, ranges, tolerance and significant figures. `reason` stays English for the export file |
+| Grading interpreted line | Still English: `GradedAnswer.interpreted` and the `NumericGrading` interpreted lines ("No answer entered.", "Read as ...") |
 | Study workspace, part 1 | Done: the header, the eleven tab labels, the Feynman section and the topic planner read from the table |
 | Study workspace, part 2 | Done: the subjects and courses sections, and `StudyWorkspace.FEYNMAN_STEPS`, `FEYNMAN_PROMPTS` and `SCORE_LABELS` are keys |
 | Study workspace, part 3 | Still English: tasks, flow, time blocks, annotations, deep notes, vocabulary and course health |

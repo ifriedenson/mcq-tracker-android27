@@ -18,6 +18,32 @@ import kotlin.math.pow
  * `src/polynomial.js`.
  */
 object NumericGrading {
+    /** A reason as a string key plus its values. */
+    private fun line(key: String, vararg args: String): Pair<String, List<String>> =
+        key to args.toList()
+
+    /** The English sentence for a key. The export file keeps this wording. */
+    private fun englishReason(line: Pair<String, List<String>>): String {
+        val a = line.second
+        return when (line.first) {
+            "grading_range_units" -> "The stored range uses incompatible units."
+            "grading_unit_dimension" -> "Unit ${a[0]} is not compatible with ${a[1]}."
+            "grading_unit_unknown" -> "Unit ${a[0]} is not recognized."
+            "grading_cannot_compare" -> "${a[0]} cannot be compared with ${a[1]}."
+            "grading_inside_range" -> "Inside the accepted range ${a[0]}."
+            "grading_outside_range" -> "${a[0]} is outside ${a[1]}."
+            "grading_stored_unit_bad" -> "The stored answer uses an unknown or incompatible unit (${a[0]})."
+            "grading_exact_match" -> "Exact match for ${a[0]}."
+            "grading_within_tolerance" -> "Within the ${a[0]} tolerance of ${a[1]}."
+            "grading_not_equal" -> "${a[0]} is not ${a[1]}."
+            "grading_sigfigs_exact" ->
+                "Use exactly ${a[0]} significant figure${if (a[0] == "1") "" else "s"}; “${a[1]}” has ${a[2]}."
+            "grading_sigfigs_min" ->
+                "Use at least ${a[0]} significant figure${if (a[0] == "1") "" else "s"}; “${a[1]}” has ${a[2]}."
+            else -> ""
+        }
+    }
+
     private val SUPERSCRIPT = mapOf(
         '⁰' to "0", '¹' to "1", '²' to "2", '³' to "3", '⁴' to "4",
         '⁵' to "5", '⁶' to "6", '⁷' to "7", '⁸' to "8", '⁹' to "9",
@@ -563,17 +589,14 @@ object NumericGrading {
 
     /* ------------------------------------------------------ sig figs */
 
-    private fun checkSigFigs(quantity: Quantity, spec: NumericSpec): String? {
+    private fun checkSigFigs(quantity: Quantity, spec: NumericSpec): Pair<String, List<String>>? {
         val required = spec.sigFigs ?: return null
         if (required <= 0) return null
         val sigFigs = quantity.sigFigs ?: return null
         val exact = Regex("exact|require|equal").containsMatchIn(spec.sigFigsMode.trim().lowercase())
-        if (exact && sigFigs != required) {
-            return "Use exactly $required significant figure${if (required == 1) "" else "s"}; “${quantity.written}” has $sigFigs."
-        }
-        if (!exact && sigFigs < required) {
-            return "Use at least $required significant figure${if (required == 1) "" else "s"}; “${quantity.written}” has $sigFigs."
-        }
+        val args = listOf(required.toString(), quantity.written, sigFigs.toString())
+        if (exact && sigFigs != required) return line("grading_sigfigs_exact", *args.toTypedArray())
+        if (!exact && sigFigs < required) return line("grading_sigfigs_min", *args.toTypedArray())
         return null
     }
 
@@ -654,16 +677,20 @@ object NumericGrading {
 
         val sig = checkSigFigs(quantity, spec)
         if (sig != null) {
-            return GradedAnswer(false, "spr", describeQuantity(quantity), sig, expectedLabel)
+            return GradedAnswer(
+                false, "spr", describeQuantity(quantity), englishReason(sig), expectedLabel,
+                reasonKey = sig.first,
+                reasonArgs = sig.second
+            )
         }
 
-        var firstUnitProblem = ""
-        var closest = ""
+        var firstUnitProblem: Pair<String, List<String>>? = null
+        var closest: Pair<String, List<String>>? = null
         for (alt in numeric) {
             when (alt) {
                 is Alternative.Range -> {
                     if (alt.invalid.isNotEmpty()) {
-                        if (firstUnitProblem.isEmpty()) firstUnitProblem = "The stored range uses incompatible units."
+                        if (firstUnitProblem == null) firstUnitProblem = line("grading_range_units")
                         continue
                     }
                     var converted = quantity.value
@@ -671,15 +698,19 @@ object NumericGrading {
                     if (quantity.unit.isNotEmpty()) {
                         val (value, reason) = convertValue(quantity.value, quantity.unit, alt.unit.ifEmpty { quantity.unit })
                         if (value == null) {
-                            if (firstUnitProblem.isEmpty()) {
+                            if (firstUnitProblem == null) {
                                 firstUnitProblem = if (reason == "dimension") {
-                                    "Unit ${quantity.unit} is not compatible with ${alt.unit}."
+                                    line("grading_unit_dimension", quantity.unit, alt.unit)
                                 } else {
-                                    "Unit ${quantity.unit.ifEmpty { "?" }} is not recognized."
+                                    line("grading_unit_unknown", quantity.unit.ifEmpty { "?" })
                                 }
                             }
-                            if (closest.isEmpty()) {
-                                closest = "${describeQuantity(quantity)} cannot be compared with ${describeAlternative(alt)}."
+                            if (closest == null) {
+                                closest = line(
+                                    "grading_cannot_compare",
+                                    describeQuantity(quantity),
+                                    describeAlternative(alt)
+                                )
                             }
                             continue
                         }
@@ -692,17 +723,23 @@ object NumericGrading {
                             true, "spr",
                             describeQuantity(quantity.copy(value = converted, unit = convertedUnit)),
                             "Inside the accepted range ${describeAlternative(alt)}.",
-                            expectedLabel
+                            expectedLabel,
+                            reasonKey = "grading_inside_range",
+                            reasonArgs = listOf(describeAlternative(alt))
                         )
                     }
-                    if (closest.isEmpty()) {
-                        closest = "${formatNumber(converted)}${unitSuffix(convertedUnit)} is outside ${describeAlternative(alt)}."
+                    if (closest == null) {
+                        closest = line(
+                            "grading_outside_range",
+                            formatNumber(converted) + unitSuffix(convertedUnit),
+                            describeAlternative(alt)
+                        )
                     }
                 }
                 is Alternative.Number -> {
                     if (alt.unitError.isNotEmpty()) {
-                        if (firstUnitProblem.isEmpty()) {
-                            firstUnitProblem = "The stored answer uses an unknown or incompatible unit (${alt.unit})."
+                        if (firstUnitProblem == null) {
+                            firstUnitProblem = line("grading_stored_unit_bad", alt.unit)
                         }
                         continue
                     }
@@ -712,15 +749,19 @@ object NumericGrading {
                         if (quantity.unit.isNotEmpty()) {
                             val (value, reason) = convertValue(quantity.value, quantity.unit, alt.unit)
                             if (value == null) {
-                                if (firstUnitProblem.isEmpty()) {
+                                if (firstUnitProblem == null) {
                                     firstUnitProblem = if (reason == "dimension") {
-                                        "Unit ${quantity.unit} is not compatible with ${alt.unit}."
+                                        line("grading_unit_dimension", quantity.unit, alt.unit)
                                     } else {
-                                        "Unit ${quantity.unit.ifEmpty { "?" }} is not recognized."
+                                        line("grading_unit_unknown", quantity.unit.ifEmpty { "?" })
                                     }
                                 }
-                                if (closest.isEmpty()) {
-                                    closest = "${describeQuantity(quantity)} cannot be compared with ${describeAlternative(alt)}."
+                                if (closest == null) {
+                                    closest = line(
+                                        "grading_cannot_compare",
+                                        describeQuantity(quantity),
+                                        describeAlternative(alt)
+                                    )
                                 }
                                 continue
                             }
@@ -736,32 +777,42 @@ object NumericGrading {
                             if (quantity.unit.isNotEmpty() && alt.unit.isNotEmpty() && normalizeUnit(quantity.unit) != normalizeUnit(alt.unit)) {
                                 " (${formatNumber(converted)}${unitSuffix(alt.unit)})"
                             } else ""
-                        val reason = if (tolerance.type == "exact") {
-                            "Exact match for ${describeAlternative(alt)}."
+                        val reasonKey = if (tolerance.type == "exact") "grading_exact_match"
+                        else "grading_within_tolerance"
+                        val reasonArgs = if (tolerance.type == "exact") {
+                            listOf(describeAlternative(alt))
                         } else {
-                            "Within the ${toleranceLabel(tolerance)} tolerance of ${describeAlternative(alt)}."
+                            listOf(toleranceLabel(tolerance), describeAlternative(alt))
                         }
                         return GradedAnswer(
                             true, "spr",
                             "Read as ${describeQuantity(quantity)}$convertedText",
-                            reason,
-                            expectedLabel
+                            englishReason(reasonKey to reasonArgs),
+                            expectedLabel,
+                            reasonKey = reasonKey,
+                            reasonArgs = reasonArgs
                         )
                     }
-                    if (closest.isEmpty()) {
-                        closest = "${formatNumber(converted)}${unitSuffix(convertedUnit)} is not ${describeAlternative(alt)}."
+                    if (closest == null) {
+                        closest = line(
+                            "grading_not_equal",
+                            formatNumber(converted) + unitSuffix(convertedUnit),
+                            describeAlternative(alt)
+                        )
                     }
                 }
                 is Alternative.Text -> Unit
             }
         }
 
+        val problem = firstUnitProblem ?: closest
         return GradedAnswer(
             false, "spr",
             describeQuantity(quantity),
-            firstUnitProblem.ifEmpty { closest.ifEmpty { "The answer does not match the stored answer." } },
+            problem?.let { englishReason(it) } ?: "The answer does not match the stored answer.",
             expectedLabel,
-            reasonKey = if (firstUnitProblem.isEmpty() && closest.isEmpty()) "grading_no_match" else ""
+            reasonKey = problem?.first ?: "grading_no_match",
+            reasonArgs = problem?.second ?: emptyList()
         )
     }
 

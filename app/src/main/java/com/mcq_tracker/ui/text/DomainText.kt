@@ -1,6 +1,7 @@
 package com.mcq_tracker.ui.text
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.mcq_tracker.R
 import com.mcq_tracker.domain.GradedAnswer
@@ -92,6 +93,16 @@ private val GRADING_KEYS = mapOf(
     "grading_missing" to R.string.grading_missing,
     "grading_extra" to R.string.grading_extra,
     "grading_choose_tf" to R.string.grading_choose_tf,
+    "grading_range_units" to R.string.grading_range_units,
+    "grading_unit_dimension" to R.string.grading_unit_dimension,
+    "grading_unit_unknown" to R.string.grading_unit_unknown,
+    "grading_cannot_compare" to R.string.grading_cannot_compare,
+    "grading_inside_range" to R.string.grading_inside_range,
+    "grading_outside_range" to R.string.grading_outside_range,
+    "grading_stored_unit_bad" to R.string.grading_stored_unit_bad,
+    "grading_exact_match" to R.string.grading_exact_match,
+    "grading_within_tolerance" to R.string.grading_within_tolerance,
+    "grading_not_equal" to R.string.grading_not_equal,
 )
 
 /**
@@ -100,6 +111,18 @@ private val GRADING_KEYS = mapOf(
  */
 @Composable
 fun gradingReason(answer: GradedAnswer): String {
+    if (answer.reasonKey == "grading_sigfigs_exact" || answer.reasonKey == "grading_sigfigs_min") {
+        val id = if (answer.reasonKey == "grading_sigfigs_exact") R.plurals.grading_sigfigs_exact
+        else R.plurals.grading_sigfigs_min
+        val count = answer.reasonArgs.firstOrNull()?.toIntOrNull() ?: 1
+        return pluralStringResource(
+            id,
+            count,
+            count,
+            answer.reasonArgs.getOrElse(1) { "" },
+            answer.reasonArgs.getOrElse(2) { "" }
+        )
+    }
     val res = GRADING_KEYS[answer.reasonKey] ?: return answer.reason
     val args = answer.reasonArgs
     return when (args.size) {
