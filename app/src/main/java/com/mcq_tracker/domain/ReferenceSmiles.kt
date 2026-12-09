@@ -24,7 +24,12 @@ object ReferenceSmiles {
 
     data class Bond(val a: Int, val b: Int, val order: Double)
     data class Graph(val smiles: String, val atoms: List<Atom>, val bonds: List<Bond>)
-    data class ParseResult(val ok: Boolean, val graph: Graph? = null, val error: String = "")
+    data class ParseResult(
+        val ok: Boolean,
+        val graph: Graph? = null,
+        val error: String = "",
+        val errorCode: String = ""
+    )
     data class Point(val x: Double, val y: Double)
     data class BondLine(val x1: Double, val y1: Double, val x2: Double, val y2: Double)
     data class Label(val text: String, val x: Double, val y: Double, val width: Double, val height: Double)
@@ -38,6 +43,7 @@ object ReferenceSmiles {
         val atomCount: Int = 0,
         val bondCount: Int = 0,
         val smiles: String = "",
+        val errorCode: String = ""
     )
 
     private val ORGANIC = setOf("B", "C", "N", "O", "P", "S", "F", "Cl", "Br", "I")
@@ -160,7 +166,9 @@ object ReferenceSmiles {
     /** Parses the supported SMILES subset, returning the plugin's exact errors. */
     fun parse(input: String?): ParseResult {
         val smiles = input.orEmpty().trim()
-        if (smiles.isEmpty()) return ParseResult(false, error = "Enter a SMILES string.")
+        if (smiles.isEmpty()) {
+            return ParseResult(false, error = "Enter a SMILES string.", errorCode = "empty")
+        }
         val graph = MutableGraph(smiles)
         var current: Int? = null
         var pendingOrder: Double? = null
@@ -169,7 +177,9 @@ object ReferenceSmiles {
         try {
             while (i < smiles.length) {
                 val char = smiles[i]
-                if (char.isWhitespace()) return ParseResult(false, error = "SMILES cannot contain whitespace.")
+                if (char.isWhitespace()) {
+                    return ParseResult(false, error = "SMILES cannot contain whitespace.", errorCode = "whitespace")
+                }
                 if (BOND_CHARS.containsKey(char.toString())) {
                     pendingOrder = BOND_CHARS[char.toString()]
                     i++
@@ -232,7 +242,8 @@ object ReferenceSmiles {
             if (graph.atoms.isEmpty()) throw IllegalArgumentException("No atoms were found.")
             return ParseResult(true, finalGraph(graph))
         } catch (e: Exception) {
-            return ParseResult(false, error = e.message ?: e.toString())
+            val message = e.message ?: e.toString()
+            return ParseResult(false, error = message, errorCode = codeFor(message))
         }
     }
 
@@ -377,13 +388,25 @@ object ReferenceSmiles {
         return "$element$h$charge"
     }
 
+    /** Maps the plugin's exact parser message to a stable code for the UI. */
+    private fun codeFor(message: String): String = when {
+        message.startsWith("An atom bracket is not closed.") -> "bracket_open"
+        message.startsWith("Unsupported bracket atom") -> "bracket_unsupported"
+        message.startsWith("Unexpected character") -> "char"
+        else -> "syntax"
+    }
+
     /** Builds viewBox-space geometry for Canvas drawing. */
     fun render(input: String?, scale: Double = 34.0): Render {
         val parsed = parse(input)
-        if (!parsed.ok || parsed.graph == null) return Render(false, parsed.error)
+        if (!parsed.ok || parsed.graph == null) {
+            return Render(false, parsed.error, errorCode = parsed.errorCode)
+        }
         val graph = parsed.graph
         val positions = layout(graph)
-        if (positions.isEmpty()) return Render(false, "That structure cannot be drawn.")
+        if (positions.isEmpty()) {
+            return Render(false, "That structure cannot be drawn.", errorCode = "layout")
+        }
         val xs = positions.values.map { it.x }
         val ys = positions.values.map { it.y }
         val minX = xs.min()

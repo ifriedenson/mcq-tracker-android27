@@ -1034,6 +1034,13 @@
     <string name="reference_structures_empty">Enter a SMILES string to draw a structure.</string>
     <string name="reference_structure_stats">%1$d atoms, %2$d bonds - %3$s</string>
     <string name="reference_structure_desc">Chemical structure: %1$s</string>
+    <string name="reference_smiles_err_empty">Enter a SMILES string to draw a structure.</string>
+    <string name="reference_smiles_err_whitespace">SMILES cannot contain whitespace.</string>
+    <string name="reference_smiles_err_bracket_open">An atom bracket is not closed.</string>
+    <string name="reference_smiles_err_bracket_unsupported">Unsupported bracket atom.</string>
+    <string name="reference_smiles_err_char">Unexpected character in the SMILES string.</string>
+    <string name="reference_smiles_err_layout">That structure cannot be drawn.</string>
+    <string name="reference_smiles_err_syntax">The SMILES string could not be read.</string>
     <string name="reference_structures_supported">Supported: common organic atoms, bracket atoms with charge and hydrogen counts, single/double/triple/aromatic bonds, branches, ring labels and disconnected fragments. Unsupported SMILES shows an error rather than a guessed structure.</string>
     <string name="reference_structures_boundary">Drawn with the plugin\'s local parser and layout on a Compose Canvas; the plugin\'s SVG surface is not available on Android.</string>
     <string name="reference_value_to_convert">Value to convert</string>

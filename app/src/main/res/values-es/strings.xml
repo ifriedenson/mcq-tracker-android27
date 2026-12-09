@@ -1034,6 +1034,13 @@
     <string name="reference_structures_empty">Escribe una cadena SMILES para dibujar una estructura.</string>
     <string name="reference_structure_stats">%1$d átomos, %2$d enlaces - %3$s</string>
     <string name="reference_structure_desc">Estructura química: %1$s</string>
+    <string name="reference_smiles_err_empty">Escribe una cadena SMILES para dibujar una estructura.</string>
+    <string name="reference_smiles_err_whitespace">La cadena SMILES no puede tener espacios.</string>
+    <string name="reference_smiles_err_bracket_open">No se ha cerrado un corchete de átomo.</string>
+    <string name="reference_smiles_err_bracket_unsupported">Átomo entre corchetes no admitido.</string>
+    <string name="reference_smiles_err_char">Carácter inesperado en la cadena SMILES.</string>
+    <string name="reference_smiles_err_layout">Esa estructura no se puede dibujar.</string>
+    <string name="reference_smiles_err_syntax">No se ha podido leer la cadena SMILES.</string>
     <string name="reference_structures_supported">Se admiten átomos orgánicos comunes, átomos entre corchetes con carga y número de hidrógenos, enlaces simple/doble/triple/aromático, ramas, etiquetas de anillo y fragmentos separados. Un SMILES no admitido muestra un error en lugar de una estructura suponida.</string>
     <string name="reference_structures_boundary">Se dibuja con el analizador y la distribución locales del plugin sobre un Canvas de Compose; la superficie SVG del plugin no está disponible en Android.</string>
     <string name="reference_value_to_convert">Valor a convertir</string>

@@ -76,7 +76,7 @@ internal fun StructuresSection() {
         val render = ReferenceSmiles.render(input)
         if (!render.ok) {
             Text(
-                render.error,
+                smilesErrorMessage(render),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error
             )
@@ -108,6 +108,19 @@ internal fun StructuresSection() {
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.outline
     )
+}
+
+/** Shows the translated sentence for the parser code; the exact English text stays for logs. */
+@Composable
+private fun smilesErrorMessage(render: ReferenceSmiles.Render): String = when (render.errorCode) {
+    "empty" -> stringResource(R.string.reference_smiles_err_empty)
+    "whitespace" -> stringResource(R.string.reference_smiles_err_whitespace)
+    "bracket_open" -> stringResource(R.string.reference_smiles_err_bracket_open)
+    "bracket_unsupported" -> stringResource(R.string.reference_smiles_err_bracket_unsupported)
+    "char" -> stringResource(R.string.reference_smiles_err_char)
+    "layout" -> stringResource(R.string.reference_smiles_err_layout)
+    "syntax" -> stringResource(R.string.reference_smiles_err_syntax)
+    else -> render.error
 }
 
 @Composable
