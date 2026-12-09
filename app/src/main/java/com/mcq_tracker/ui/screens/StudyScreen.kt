@@ -1,5 +1,6 @@
 package com.mcq_tracker.ui.screens
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.mcq_tracker.R
 
@@ -58,6 +59,23 @@ import kotlin.math.roundToInt
  * Study Tools and Study statistics are separate screens, matching the plugin's
  * separate views, and are reachable here.
  */
+private val TAB_KEYS = mapOf(
+    "study_tab_feynman" to R.string.study_tab_feynman,
+    "study_tab_planner" to R.string.study_tab_planner,
+    "study_tab_flow" to R.string.study_tab_flow,
+    "study_tab_subjects" to R.string.study_tab_subjects,
+    "study_tab_courses" to R.string.study_tab_courses,
+    "study_tab_tasks" to R.string.study_tab_tasks,
+    "study_tab_time_blocks" to R.string.study_tab_time_blocks,
+    "study_tab_annotations" to R.string.study_tab_annotations,
+    "study_tab_deep_notes" to R.string.study_tab_deep_notes,
+    "study_tab_vocabulary" to R.string.study_tab_vocabulary,
+    "study_tab_health" to R.string.study_tab_health,
+)
+
+@Composable
+private fun tabLabel(tab: StudyTab): String = stringResource(TAB_KEYS.getValue(tab.label))
+
 @Composable
 fun StudyScreen(state: StudyUi, vm: StudyViewModel, onOpenTools: () -> Unit, onOpenStats: () -> Unit) {
     Column(
@@ -66,23 +84,23 @@ fun StudyScreen(state: StudyUi, vm: StudyViewModel, onOpenTools: () -> Unit, onO
     ) {
         Text(stringResource(R.string.study_workspace_title), style = MaterialTheme.typography.displayLarge)
         Text(
-            "Eleven local sections work without a vault: explain a concept, plan topic passes, capture excerpts and annotations, track subjects and keep the next study task visible.",
+            stringResource(R.string.study_intro),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.outline
         )
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
             OutlinedButton(onClick = onOpenTools, modifier = Modifier.weight(1f).heightIn(min = McqSpacing.touchMin)) {
-                Text("Study Tools")
+                Text(stringResource(R.string.study_open_tools))
             }
             OutlinedButton(onClick = onOpenStats, modifier = Modifier.weight(1f).heightIn(min = McqSpacing.touchMin)) {
-                Text("Statistics")
+                Text(stringResource(R.string.study_open_stats))
             }
         }
         if (state.message.isNotBlank()) {
             Card(Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(McqSpacing.s12), verticalAlignment = Alignment.CenterVertically) {
                     Text(state.message, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    TextButton(onClick = vm::clearMessage) { Text("Dismiss") }
+                    TextButton(onClick = vm::clearMessage) { Text(stringResource(R.string.study_dismiss)) }
                 }
             }
         }
@@ -91,7 +109,7 @@ fun StudyScreen(state: StudyUi, vm: StudyViewModel, onOpenTools: () -> Unit, onO
                 Tab(
                     selected = state.tab == tab,
                     onClick = { vm.selectTab(tab) },
-                    text = { Text(tab.label) }
+                    text = { Text(tabLabel(tab)) }
                 )
             }
         }
@@ -115,28 +133,28 @@ fun StudyScreen(state: StudyUi, vm: StudyViewModel, onOpenTools: () -> Unit, onO
 private fun FeynmanSection(state: StudyUi, vm: StudyViewModel) {
     val topic = state.draft("feynman.topic")
     val course = state.draft("feynman.course")
-    SectionCard("Start a Feynman cycle") {
+    SectionCard(stringResource(R.string.study_feynman_start_title)) {
         Text(
-            "Explain a concept in four steps, then score your explanation. Nothing leaves this device.",
+            stringResource(R.string.study_feynman_start_body),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.outline
         )
-        OutlinedTextField(topic, { vm.setDraft("feynman.topic", it) }, label = { Text("Concept") }, placeholder = { Text("Cellular respiration") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(course, { vm.setDraft("feynman.course", it) }, label = { Text("Course") }, placeholder = { Text("Biology") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(topic, { vm.setDraft("feynman.topic", it) }, label = { Text(stringResource(R.string.study_concept)) }, placeholder = { Text(stringResource(R.string.study_concept_hint)) }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(course, { vm.setDraft("feynman.course", it) }, label = { Text(stringResource(R.string.study_course)) }, placeholder = { Text(stringResource(R.string.study_course_hint)) }, modifier = Modifier.fillMaxWidth())
         Button(
             onClick = { vm.startFeynman(topic, course) },
             modifier = Modifier.heightIn(min = McqSpacing.touchMin)
-        ) { Text("Start cycle") }
+        ) { Text(stringResource(R.string.study_start_cycle)) }
     }
 
     val sessions = StudyWorkspace.savedFeynman(state.workspace.feynman)
     if (sessions.isEmpty()) {
         EmptyState(
-            "Start with one concept",
+            stringResource(R.string.study_feynman_empty_title),
             listOf(
-                "Name a concept you can already explain roughly.",
-                "Work through the four prompts without looking it up.",
-                "Score the explanation and drill the weakest dimension."
+                stringResource(R.string.study_feynman_empty_1),
+                stringResource(R.string.study_feynman_empty_2),
+                stringResource(R.string.study_feynman_empty_3)
             )
         )
         return
@@ -155,17 +173,30 @@ private fun FeynmanSection(state: StudyUi, vm: StudyViewModel) {
         val weak = StudyWorkspace.feynmanWeakPoints(active.scores)
         SectionCard(active.topic) {
             Text(
-                "${active.course.ifBlank { "No course" }} · Complete",
+                stringResource(
+                    R.string.study_course_complete,
+                    active.course.ifBlank { stringResource(R.string.study_no_course) }
+                ),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
-            Text("Average score: ${formatOne(average)}/5", style = MaterialTheme.typography.titleMedium)
             Text(
-                if (weak.isEmpty()) "No weak dimension recorded. Start another cycle for a new concept."
-                else "Review: ${weak.joinToString(", ") { StudyWorkspace.SCORE_LABELS[listOf("clarity", "accuracy", "simplicity").indexOf(it)] }}",
+                stringResource(R.string.study_average_score, formatOne(average)),
+                style = MaterialTheme.typography.titleMedium
+            )
+            Text(
+                if (weak.isEmpty()) stringResource(R.string.study_no_weak)
+                else stringResource(
+                    R.string.study_review_weak,
+                    weak.joinToString(", ") {
+                        StudyWorkspace.SCORE_LABELS[listOf("clarity", "accuracy", "simplicity").indexOf(it)]
+                    }
+                ),
                 style = MaterialTheme.typography.bodyMedium
             )
-            OutlinedButton(onClick = { vm.reopenFeynman(active.id) }) { Text("Open for editing") }
+            OutlinedButton(onClick = { vm.reopenFeynman(active.id) }) {
+                Text(stringResource(R.string.study_open_editing))
+            }
         }
     } else {
         val step = active.step.coerceIn(0, StudyWorkspace.FEYNMAN_STEPS.lastIndex)
@@ -174,29 +205,43 @@ private fun FeynmanSection(state: StudyUi, vm: StudyViewModel) {
         val answer = state.drafts[answerKey] ?: active.answers[key].orEmpty()
         SectionCard(active.topic) {
             Text(
-                "${active.course.ifBlank { "No course" }} · Step ${step + 1} of ${StudyWorkspace.FEYNMAN_STEPS.size}",
+                stringResource(
+                    R.string.study_step_line,
+                    active.course.ifBlank { stringResource(R.string.study_no_course) },
+                    step + 1,
+                    StudyWorkspace.FEYNMAN_STEPS.size
+                ),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
-            Text("Step ${step + 1}: ${StudyWorkspace.FEYNMAN_STEPS[step]}", style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(R.string.study_step_title, step + 1, StudyWorkspace.FEYNMAN_STEPS[step]),
+                style = MaterialTheme.typography.titleMedium
+            )
             Text(StudyWorkspace.FEYNMAN_PROMPTS[step], style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline)
             OutlinedTextField(
                 answer,
                 { vm.setDraft(answerKey, it) },
-                label = { Text("Feynman explanation") },
-                placeholder = { Text("Write your explanation in your own words.") },
+                label = { Text(stringResource(R.string.study_feynman_answer)) },
+                placeholder = { Text(stringResource(R.string.study_feynman_answer_hint)) },
                 minLines = 6,
                 modifier = Modifier.fillMaxWidth()
             )
             if (step == StudyWorkspace.FEYNMAN_STEPS.lastIndex) {
-                Text("Score this explanation", style = MaterialTheme.typography.titleSmall)
-                ScorePicker("Clarity", clarity) { vm.setDraft(clarityKey, it.toString()) }
-                ScorePicker("Accuracy", accuracy) { vm.setDraft(accuracyKey, it.toString()) }
-                ScorePicker("Simplicity", simplicity) { vm.setDraft(simplicityKey, it.toString()) }
+                Text(stringResource(R.string.study_score_title), style = MaterialTheme.typography.titleSmall)
+                ScorePicker(stringResource(R.string.study_clarity), clarity) { vm.setDraft(clarityKey, it.toString()) }
+                ScorePicker(stringResource(R.string.study_accuracy), accuracy) {
+                    vm.setDraft(accuracyKey, it.toString())
+                }
+                ScorePicker(stringResource(R.string.study_simplicity), simplicity) {
+                    vm.setDraft(simplicityKey, it.toString())
+                }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
                 if (step > 0) {
-                    OutlinedButton(onClick = { vm.goBackFeynman(active.id, answer) }) { Text("Back") }
+                    OutlinedButton(onClick = { vm.goBackFeynman(active.id, answer) }) {
+                        Text(stringResource(R.string.study_back))
+                    }
                 }
                 Button(
                     onClick = {
@@ -208,30 +253,43 @@ private fun FeynmanSection(state: StudyUi, vm: StudyViewModel) {
                     },
                     modifier = Modifier.heightIn(min = McqSpacing.touchMin)
                 ) {
-                    Text(if (step == StudyWorkspace.FEYNMAN_STEPS.lastIndex) "Finish and score" else "Next step")
+                    Text(
+                        if (step == StudyWorkspace.FEYNMAN_STEPS.lastIndex) stringResource(R.string.study_finish_score)
+                        else stringResource(R.string.study_next_step)
+                    )
                 }
             }
         }
     }
 
-    SectionCard("Saved cycles") {
+    SectionCard(stringResource(R.string.study_saved_cycles)) {
         sessions.forEach { session ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(session.topic, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
                     val average = StudyWorkspace.feynmanAverage(session.scores)
                     Text(
-                        "${session.course.ifBlank { "" } + if (session.course.isBlank()) "" else " · "}" +
-                            (if (session.completed) "Complete" else "Step ${session.step + 1} of ${StudyWorkspace.FEYNMAN_STEPS.size}") +
-                            if (average > 0) " · ${formatOne(average)}/5" else "",
+                        (if (session.course.isBlank()) "" else session.course + " · ") +
+                            (if (session.completed) stringResource(R.string.study_complete)
+                            else stringResource(
+                                R.string.study_step_short,
+                                session.step + 1,
+                                StudyWorkspace.FEYNMAN_STEPS.size
+                            )) +
+                            if (average > 0) stringResource(R.string.study_score_suffix, formatOne(average)) else "",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.outline
                     )
                 }
                 TextButton(onClick = { vm.openSession(session.id) }) {
-                    Text(if (session.id == active.id) "Open" else "Review")
+                    Text(
+                        if (session.id == active.id) stringResource(R.string.study_open)
+                        else stringResource(R.string.study_review)
+                    )
                 }
-                TextButton(onClick = { vm.deleteFeynman(session.id) }) { Text("Delete") }
+                TextButton(onClick = { vm.deleteFeynman(session.id) }) {
+                    Text(stringResource(R.string.study_delete))
+                }
             }
         }
     }
@@ -261,39 +319,44 @@ private fun PlannerSection(state: StudyUi, vm: StudyViewModel) {
     val target = state.drafts["planner.target"] ?: "3"
     val topics = state.draft("planner.topics")
     val plans = state.workspace.plans.sortedBy { it.examDate.ifEmpty { "9999-12-31" } }
-    SectionCard(if (plans.isEmpty()) "New topic plan" else "New topic plan") {
+    SectionCard(stringResource(R.string.study_new_plan)) {
         Text(
-            "Plan repeated passes over a course's topics. Buffer days stay free before the exam.",
+            stringResource(R.string.study_plan_body),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.outline
         )
-        OutlinedTextField(course, { vm.setDraft("planner.course", it) }, label = { Text("Course") }, placeholder = { Text("Biology") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(exam, { vm.setDraft("planner.exam", it) }, label = { Text("Exam date (YYYY-MM-DD)") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(course, { vm.setDraft("planner.course", it) }, label = { Text(stringResource(R.string.study_course)) }, placeholder = { Text(stringResource(R.string.study_course_hint)) }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(
+            exam,
+            { vm.setDraft("planner.exam", it) },
+            label = { Text(stringResource(R.string.study_exam_date)) },
+            modifier = Modifier.fillMaxWidth()
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-            OutlinedTextField(buffer, { vm.setDraft("planner.buffer", it) }, label = { Text("Buffer days") }, modifier = Modifier.weight(1f))
-            OutlinedTextField(target, { vm.setDraft("planner.target", it) }, label = { Text("Passes per topic") }, modifier = Modifier.weight(1f))
+            OutlinedTextField(buffer, { vm.setDraft("planner.buffer", it) }, label = { Text(stringResource(R.string.study_buffer_days)) }, modifier = Modifier.weight(1f))
+            OutlinedTextField(target, { vm.setDraft("planner.target", it) }, label = { Text(stringResource(R.string.study_passes_per_topic)) }, modifier = Modifier.weight(1f))
         }
         OutlinedTextField(
             topics,
             { vm.setDraft("planner.topics", it) },
-            label = { Text("Topics (one per line)") },
-            placeholder = { Text("Cell structure\nRespiration\nPhotosynthesis") },
+            label = { Text(stringResource(R.string.study_topics_label)) },
+            placeholder = { Text(stringResource(R.string.study_topics_hint)) },
             minLines = 4,
             modifier = Modifier.fillMaxWidth()
         )
         Button(
             onClick = { vm.createPlan(course, exam, buffer, target, topics) },
             modifier = Modifier.heightIn(min = McqSpacing.touchMin)
-        ) { Text("Create plan") }
+        ) { Text(stringResource(R.string.study_create_plan)) }
     }
 
     if (plans.isEmpty()) {
         EmptyState(
-            "Turn an exam date into a plan",
+            stringResource(R.string.study_plan_empty_title),
             listOf(
-                "Set the exam date and keep a buffer before it.",
-                "Add one topic per line and choose the number of passes.",
-                "Tick off passes as you complete them; the day grid follows."
+                stringResource(R.string.study_plan_empty_1),
+                stringResource(R.string.study_plan_empty_2),
+                stringResource(R.string.study_plan_empty_3)
             )
         )
         return
@@ -302,13 +365,24 @@ private fun PlannerSection(state: StudyUi, vm: StudyViewModel) {
     val summary = StudyWorkspace.planSummary(plan, LocalDate.now().toString())
     SectionCard(plan.course) {
         Text(
-            "${summary.allocation.daysLeft} day${if (summary.allocation.daysLeft == 1L) "" else "s"} left" +
-                if (summary.allocation.examDate.isNotEmpty()) " · exam ${summary.allocation.examDate}" else "",
+            pluralStringResource(
+                R.plurals.study_days_left,
+                summary.allocation.daysLeft.toInt(),
+                summary.allocation.daysLeft
+            ) +
+                if (summary.allocation.examDate.isNotEmpty()) {
+                    stringResource(R.string.study_exam_suffix, summary.allocation.examDate)
+                } else "",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline
         )
         Text(
-            "${summary.progress.passes} of ${summary.progress.target} passes · ${summary.allocation.bufferDays} buffer day${if (summary.allocation.bufferDays == 1) "" else "s"}",
+            stringResource(
+                R.string.study_passes_line,
+                summary.progress.passes,
+                summary.progress.target,
+                summary.allocation.bufferDays
+            ),
             style = MaterialTheme.typography.titleMedium
         )
         LinearProgressIndicator(
@@ -317,8 +391,9 @@ private fun PlannerSection(state: StudyUi, vm: StudyViewModel) {
         )
         if (summary.allocation.examDate.isNotEmpty() && summary.progress.percent < 100) {
             Text(
-                summary.nextDay?.let { "Next allocation: ${it.date} — ${it.topics.joinToString(", ")}" }
-                    ?: "No study day fits before the buffer. Move the exam date or shorten the buffer.",
+                summary.nextDay?.let {
+                    stringResource(R.string.study_next_allocation, it.date, it.topics.joinToString(", "))
+                } ?: stringResource(R.string.study_no_day),
                 style = MaterialTheme.typography.bodyMedium
             )
         }
@@ -326,22 +401,35 @@ private fun PlannerSection(state: StudyUi, vm: StudyViewModel) {
 
     val newTopic = state.draft("planner.newTopic")
     val newTarget = state.drafts["planner.newTarget"] ?: plan.targetPasses.toString()
-    SectionCard("Add a topic") {
-        OutlinedTextField(newTopic, { vm.setDraft("planner.newTopic", it) }, label = { Text("Add topic") }, placeholder = { Text("Krebs cycle") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(newTarget, { vm.setDraft("planner.newTarget", it) }, label = { Text("Target passes") }, modifier = Modifier.fillMaxWidth())
-        Button(onClick = { vm.addTopic(plan.id, newTopic, newTarget) }) { Text("Add topic") }
+    SectionCard(stringResource(R.string.study_add_topic_title)) {
+        OutlinedTextField(
+            newTopic,
+            { vm.setDraft("planner.newTopic", it) },
+            label = { Text(stringResource(R.string.study_add_topic)) },
+            placeholder = { Text(stringResource(R.string.study_add_topic_hint)) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            newTarget,
+            { vm.setDraft("planner.newTarget", it) },
+            label = { Text(stringResource(R.string.study_target_passes)) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        Button(onClick = { vm.addTopic(plan.id, newTopic, newTarget) }) {
+            Text(stringResource(R.string.study_add_topic))
+        }
     }
 
-    SectionCard("Topics") {
+    SectionCard(stringResource(R.string.study_topics)) {
         if (plan.topics.isEmpty()) {
-            Text("No topics yet. Add the first one above.", style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.study_no_topics), style = MaterialTheme.typography.bodyMedium)
         }
         plan.topics.forEach { topic ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(topic.name, style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        "${topic.passes} / ${topic.targetPasses} passes",
+                        stringResource(R.string.study_topic_passes, topic.passes, topic.targetPasses),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.outline
                     )
@@ -351,42 +439,62 @@ private fun PlannerSection(state: StudyUi, vm: StudyViewModel) {
                     )
                 }
                 if (topic.passes < topic.targetPasses) {
-                    TextButton(onClick = { vm.addPass(plan.id, topic.id) }) { Text("+1 pass") }
+                    TextButton(onClick = { vm.addPass(plan.id, topic.id) }) {
+                        Text(stringResource(R.string.study_add_pass))
+                    }
                 }
-                TextButton(onClick = { vm.removeTopic(plan.id, topic.id) }) { Text("Remove") }
+                TextButton(onClick = { vm.removeTopic(plan.id, topic.id) }) {
+                    Text(stringResource(R.string.study_remove))
+                }
             }
         }
     }
 
-    SectionCard("Day-level allocation") {
+    SectionCard(stringResource(R.string.study_allocation)) {
         if (summary.allocation.days.isEmpty()) {
-            Text("No study days fit before the buffer.", style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.study_no_days), style = MaterialTheme.typography.bodyMedium)
         } else {
             summary.allocation.days.take(14).forEach { day ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(McqSpacing.s12)) {
                     Text(day.date, style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
-                    Text(if (day.topics.isEmpty()) "Free" else day.topics.joinToString(", "), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(2f))
+                    Text(
+                        if (day.topics.isEmpty()) stringResource(R.string.study_free)
+                        else day.topics.joinToString(", "),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(2f)
+                    )
                 }
             }
             if (summary.allocation.days.size > 14) {
-                Text("+${summary.allocation.days.size - 14} more days", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                Text(
+                    stringResource(R.string.study_more_days, summary.allocation.days.size - 14),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
             }
         }
     }
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(McqSpacing.s12), verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-            Text("Switch plan", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.study_switch_plan), style = MaterialTheme.typography.titleSmall)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
                 plans.forEach { entry ->
                     FilterChip(
                         selected = entry.id == plan.id,
                         onClick = { vm.openPlan(entry.id) },
-                        label = { Text(if (entry.id == plan.id) "${entry.course} (open)" else entry.course) }
+                        label = {
+                            Text(
+                                if (entry.id == plan.id) stringResource(R.string.study_plan_open, entry.course)
+                                else entry.course
+                            )
+                        }
                     )
                 }
             }
-            TextButton(onClick = { vm.deletePlan(plan.id) }) { Text("Delete plan") }
+            TextButton(onClick = { vm.deletePlan(plan.id) }) {
+                Text(stringResource(R.string.study_delete_plan))
+            }
         }
     }
 }
@@ -539,7 +647,7 @@ private fun CoursesSection(state: StudyUi, vm: StudyViewModel) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.outline
         )
-        OutlinedTextField(gradeCourse, { vm.setDraft("courses.gradeCourse", it) }, label = { Text("Course") }, placeholder = { Text("Biology") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(gradeCourse, { vm.setDraft("courses.gradeCourse", it) }, label = { Text(stringResource(R.string.study_course)) }, placeholder = { Text(stringResource(R.string.study_course_hint)) }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(gradeTitle, { vm.setDraft("courses.gradeTitle", it) }, label = { Text("Grade item") }, placeholder = { Text("Midterm") }, modifier = Modifier.fillMaxWidth())
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
             OutlinedTextField(gradeScore, { vm.setDraft("courses.gradeScore", it) }, label = { Text("Score") }, placeholder = { Text("85") }, modifier = Modifier.weight(1f))
@@ -559,7 +667,7 @@ private fun CoursesSection(state: StudyUi, vm: StudyViewModel) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.outline
         )
-        OutlinedTextField(lectureCourse, { vm.setDraft("courses.lectureCourse", it) }, label = { Text("Course") }, placeholder = { Text("Biology") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(lectureCourse, { vm.setDraft("courses.lectureCourse", it) }, label = { Text(stringResource(R.string.study_course)) }, placeholder = { Text(stringResource(R.string.study_course_hint)) }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(lectureDate, { vm.setDraft("courses.lectureDate", it) }, label = { Text("Date") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(lectureTitle, { vm.setDraft("courses.lectureTitle", it) }, label = { Text("Lecture title") }, placeholder = { Text("Cell respiration") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(lectureTopics, { vm.setDraft("courses.lectureTopics", it) }, label = { Text("Topics (optional)") }, minLines = 2, modifier = Modifier.fillMaxWidth())
@@ -663,7 +771,7 @@ private fun TasksSection(state: StudyUi, vm: StudyViewModel) {
             color = MaterialTheme.colorScheme.outline
         )
         OutlinedTextField(title, { vm.setDraft("tasks.title", it) }, label = { Text("Task") }, placeholder = { Text("Review cell respiration") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(course, { vm.setDraft("tasks.course", it) }, label = { Text("Course") }, placeholder = { Text("Biology") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(course, { vm.setDraft("tasks.course", it) }, label = { Text(stringResource(R.string.study_course)) }, placeholder = { Text(stringResource(R.string.study_course_hint)) }, modifier = Modifier.fillMaxWidth())
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
             OutlinedTextField(due, { vm.setDraft("tasks.due", it) }, label = { Text("Due") }, modifier = Modifier.weight(1f))
             OutlinedTextField(time, { vm.setDraft("tasks.time", it) }, label = { Text("Time (HH:MM)") }, modifier = Modifier.weight(1f))
@@ -1082,7 +1190,7 @@ private fun DeepNotesSection(state: StudyUi, vm: StudyViewModel) {
             color = MaterialTheme.colorScheme.outline
         )
         OutlinedTextField(topic, { vm.setDraft("deep.topic", it) }, label = { Text("Topic") }, placeholder = { Text("Natural selection") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(course, { vm.setDraft("deep.course", it) }, label = { Text("Course") }, placeholder = { Text("Biology") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(course, { vm.setDraft("deep.course", it) }, label = { Text(stringResource(R.string.study_course)) }, placeholder = { Text(stringResource(R.string.study_course_hint)) }, modifier = Modifier.fillMaxWidth())
         Button(onClick = { vm.startDeepNotes(topic, course) }) { Text("Start session") }
     }
 

@@ -13,18 +13,19 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.LocalDate
 
+/** The label is a string key; the screen turns it into words. */
 enum class StudyTab(val label: String) {
-    FEYNMAN("Feynman"),
-    PLANNER("Topic planner"),
-    FLOW("Study Flow"),
-    SUBJECTS("Subjects"),
-    COURSES("Courses"),
-    TASKS("Tasks"),
-    TIME_BLOCKS("Time blocks"),
-    ANNOTATIONS("Annotations"),
-    DEEP_NOTES("Deep Notes"),
-    VOCABULARY("Vocabulary"),
-    HEALTH("Course health")
+    FEYNMAN("study_tab_feynman"),
+    PLANNER("study_tab_planner"),
+    FLOW("study_tab_flow"),
+    SUBJECTS("study_tab_subjects"),
+    COURSES("study_tab_courses"),
+    TASKS("study_tab_tasks"),
+    TIME_BLOCKS("study_tab_time_blocks"),
+    ANNOTATIONS("study_tab_annotations"),
+    DEEP_NOTES("study_tab_deep_notes"),
+    VOCABULARY("study_tab_vocabulary"),
+    HEALTH("study_tab_health")
 }
 
 /**
