@@ -69,6 +69,35 @@ object CardFormats {
         }
     }
 
+    /** Maps one of the plugin's card errors to a stable code for the UI. */
+    fun codeFor(message: String): String = when {
+        message.startsWith("Unsupported card format") -> "format"
+        message.startsWith("Only the first") -> "archive_limit"
+        message.startsWith("That is not JSON") -> "json"
+        message.startsWith("The archive needs a cards array") -> "cards_array"
+        message.startsWith("Unsupported archive schema") -> "schema"
+        message.startsWith("Skipped an archive entry without a safe") -> "path"
+        message.contains("no note text") -> "no_text"
+        message.contains("separator") || message.contains("cloze~~ marker") -> "separator"
+        message.contains("plain card needs both") -> "plain"
+        message.contains("needs a prompt and an answer") -> "prompt_answer"
+        message.contains("Add a Type") -> "type"
+        message.contains("Add a Front") -> "front"
+        message.contains("Add a Back") -> "back"
+        message.contains("Cloze cards need a Text") -> "cloze_text"
+        message.contains("Cloze cards need at least one") -> "cloze_blank"
+        message.contains("Essay cards need a Prompt") -> "essay_prompt"
+        message.contains("Essay cards need at least one") -> "essay_criterion"
+        message.contains("Worked solutions need a Problem") -> "worked_problem"
+        message.contains("Worked solutions need at least one") -> "worked_step"
+        message.contains("Sprint cards need a Question") -> "sprint_question"
+        message.contains("Sprint cards need at least two") -> "sprint_choices"
+        message.contains("Sprint answers need the letter") -> "sprint_answer"
+        message.contains("Source cards need a Prompt") -> "source_prompt"
+        message.contains("Source cards need an Answer") -> "source_answer"
+        else -> ""
+    }
+
     fun parse(format: String, text: String, source: String = "Pasted cards", deck: String = "Imported", today: String = LocalDate.now().toString()): Parsed {
         val kind = format.trim().lowercase()
         return when (kind) {

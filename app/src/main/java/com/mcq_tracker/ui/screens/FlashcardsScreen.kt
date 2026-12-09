@@ -55,6 +55,38 @@ import com.mcq_tracker.ui.components.StatTile
 import com.mcq_tracker.ui.tokens.McqSpacing
 
 /** `cards-view.js`: the local deck library, review loop, summary and settings. */
+/** Shows the translated sentence for a card error code; the exact English text stays on the value. */
+private fun cardFormatText(context: android.content.Context, message: String): String {
+    val res = when (CardFormats.codeFor(message)) {
+        "format" -> R.string.flashcards_err_format
+        "archive_limit" -> R.string.flashcards_err_archive_limit
+        "json" -> R.string.flashcards_err_json
+        "cards_array" -> R.string.flashcards_err_cards_array
+        "schema" -> R.string.flashcards_err_schema
+        "path" -> R.string.flashcards_err_path
+        "no_text" -> R.string.flashcards_err_no_text
+        "separator" -> R.string.flashcards_err_separator
+        "plain" -> R.string.flashcards_err_plain
+        "prompt_answer" -> R.string.flashcards_err_prompt_answer
+        "type" -> R.string.flashcards_err_type
+        "front" -> R.string.flashcards_err_front
+        "back" -> R.string.flashcards_err_back
+        "cloze_text" -> R.string.flashcards_err_cloze_text
+        "cloze_blank" -> R.string.flashcards_err_cloze_blank
+        "essay_prompt" -> R.string.flashcards_err_essay_prompt
+        "essay_criterion" -> R.string.flashcards_err_essay_criterion
+        "worked_problem" -> R.string.flashcards_err_worked_problem
+        "worked_step" -> R.string.flashcards_err_worked_step
+        "sprint_question" -> R.string.flashcards_err_sprint_question
+        "sprint_choices" -> R.string.flashcards_err_sprint_choices
+        "sprint_answer" -> R.string.flashcards_err_sprint_answer
+        "source_prompt" -> R.string.flashcards_err_source_prompt
+        "source_answer" -> R.string.flashcards_err_source_answer
+        else -> 0
+    }
+    return if (res == 0) message else context.getString(res)
+}
+
 @Composable
 fun FlashcardsScreen(vm: FlashcardsViewModel, onBack: () -> Unit) {
     val ui by vm.state.collectAsState()
@@ -428,7 +460,9 @@ private fun CardTransferScreen(ui: FlashcardsUi, vm: FlashcardsViewModel, onBack
                                         )
                                     }
                                     append(context.getString(R.string.flashcards_dot))
-                                    if (archive.issues.isNotEmpty()) append(" " + archive.issues.first())
+                                    if (archive.issues.isNotEmpty()) {
+                                        append(" " + cardFormatText(context, archive.issues.first()))
+                                    }
                                 }
                             } else {
                                 val success = context.getString(
@@ -451,7 +485,7 @@ private fun CardTransferScreen(ui: FlashcardsUi, vm: FlashcardsViewModel, onBack
                     } else {
                         val parsed = CardFormats.parse(format, text, "Imported $format", deck, ui.today)
                         if (parsed.cards.isEmpty()) {
-                            notice = parsed.errors.firstOrNull()
+                            notice = parsed.errors.firstOrNull()?.let { cardFormatText(context, it) }
                                 ?: context.getString(R.string.flashcards_no_cards_found)
                         } else {
                             val suffix = when {
@@ -459,7 +493,8 @@ private fun CardTransferScreen(ui: FlashcardsUi, vm: FlashcardsViewModel, onBack
                                     R.string.flashcards_skipped_suffix,
                                     parsed.skipped
                                 )
-                                parsed.errors.isNotEmpty() -> " ${parsed.errors.first()}"
+                                parsed.errors.isNotEmpty() ->
+                                    " " + cardFormatText(context, parsed.errors.first())
                                 else -> context.getString(R.string.flashcards_dot)
                             }
                             vm.importCards(

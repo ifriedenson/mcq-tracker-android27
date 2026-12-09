@@ -1,5 +1,9 @@
 package com.mcq_tracker.ui.screens
 
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.mcq_tracker.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -25,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.mcq_tracker.domain.Analytics
 import com.mcq_tracker.domain.HeatWeek
 import com.mcq_tracker.ui.TrackerState
 import com.mcq_tracker.ui.components.SectionCard
@@ -55,14 +60,17 @@ fun DashboardScreen(
         verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
     ) {
         item {
-            SectionCard("At a glance") {
+            SectionCard(stringResource(R.string.dashboard_at_glance)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s24)) {
-                    StatTile("Accuracy", overall.accuracy?.let { "${(it * 100).roundToInt()}%" } ?: "—")
-                    StatTile("Attempts", overall.attempts.toString())
-                    StatTile("Due", overall.due.toString())
+                    StatTile(
+                        stringResource(R.string.dashboard_accuracy),
+                        overall.accuracy?.let { "${(it * 100).roundToInt()}%" } ?: "—"
+                    )
+                    StatTile(stringResource(R.string.dashboard_attempts), overall.attempts.toString())
+                    StatTile(stringResource(R.string.dashboard_due), overall.due.toString())
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Readiness", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.dashboard_readiness), style = MaterialTheme.typography.bodyMedium)
                     Spacer(Modifier.weight(1f))
                     Text("${overall.readiness}%", style = MaterialTheme.typography.titleMedium)
                 }
@@ -71,33 +79,33 @@ fun DashboardScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text(
-                    "${overall.attempted} of ${overall.total} questions attempted",
+                    stringResource(R.string.dashboard_attempted, overall.attempted, overall.total),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.outline
                 )
                 OutlinedButton(
                     onClick = onInsights,
                     modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-                ) { Text("Insights: progress and errors") }
+                ) { Text(stringResource(R.string.dashboard_insights)) }
                 OutlinedButton(
                     onClick = onAssignments,
                     modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-                ) { Text("Assignments & grades") }
+                ) { Text(stringResource(R.string.dashboard_assignments)) }
                 OutlinedButton(
                     onClick = onFlashcards,
                     modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-                ) { Text("Flashcards & decks") }
+                ) { Text(stringResource(R.string.dashboard_flashcards)) }
                 OutlinedButton(
                     onClick = onAgent,
                     modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-                ) { Text("Study agent") }
+                ) { Text(stringResource(R.string.dashboard_agent)) }
             }
         }
         item {
-            SectionCard("Weak spots") {
+            SectionCard(stringResource(R.string.dashboard_weak)) {
                 if (state.skills.isEmpty()) {
                     Text(
-                        "Attempt a few questions and your weakest skills appear here.",
+                        stringResource(R.string.dashboard_weak_empty),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.outline
                     )
@@ -121,16 +129,16 @@ fun DashboardScreen(
                     Button(
                         onClick = { onPracticeWeak(weakest.skill) },
                         modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-                    ) { Text("Practice weakest skill") }
+                    ) { Text(stringResource(R.string.dashboard_practice_weakest)) }
                 }
             }
         }
         item {
-            SectionCard("Confidence calibration") {
+            SectionCard(stringResource(R.string.dashboard_calibration)) {
                 val calibration = state.calibration
                 if (calibration.total == 0 && calibration.unrated.attempts == 0) {
                     Text(
-                        "No confidence ratings yet. Rate how sure you are when you answer.",
+                        stringResource(R.string.dashboard_calibration_empty),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.outline
                     )
@@ -138,7 +146,12 @@ fun DashboardScreen(
                     if (calibration.total > 0) {
                         calibration.buckets.forEach { bucket ->
                             Text(
-                                "${bucket.label} · ${bucket.attempts} attempt${if (bucket.attempts == 1) "" else "s"}",
+                                pluralStringResource(
+                                    R.plurals.dashboard_bucket,
+                                    bucket.attempts,
+                                    bucketText(bucket),
+                                    bucket.attempts
+                                ),
                                 style = MaterialTheme.typography.bodyMedium
                             )
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -153,15 +166,20 @@ fun DashboardScreen(
                             }
                         }
                         Text(
-                            "Bars show how often you were right when you chose each confidence level.",
+                            stringResource(R.string.dashboard_bars_note),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.outline
                         )
                     }
                     val unrated = calibration.unrated
                     if (unrated.attempts > 0) {
-                        Text(
-                            "${unrated.attempts} attempt${if (unrated.attempts == 1) "" else "s"} had no confidence rating (${unrated.accuracy?.let { "${(it * 100).roundToInt()}%" } ?: "—"} correct); unrated attempts are not a confidence level.",
+                                                Text(
+                            pluralStringResource(
+                                R.plurals.dashboard_unrated,
+                                unrated.attempts,
+                                unrated.attempts,
+                                unrated.accuracy?.let { "${(it * 100).roundToInt()}%" } ?: "—"
+                            ),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.outline
                         )
@@ -170,18 +188,22 @@ fun DashboardScreen(
             }
         }
         item {
-            SectionCard("Retention trend") {
+            SectionCard(stringResource(R.string.dashboard_retention)) {
                 val retention = state.retention
                 if (retention.attempts == 0) {
                     Text(
-                        "No repeat attempts yet. Retention shows up after you revisit a question.",
+                        stringResource(R.string.dashboard_retention_empty),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.outline
                     )
                 } else {
                     retention.weeks.forEach { week ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Week of ${week.start.take(10)}", style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
+                            Text(
+                                stringResource(R.string.dashboard_week_of, week.start.take(10)),
+                                style = MaterialTheme.typography.labelSmall,
+                                modifier = Modifier.weight(1f)
+                            )
                             Text(
                                 if (week.attempts > 0) "${week.accuracy?.let { "${(it * 100).roundToInt()}%" } ?: "—"} · ${week.attempts}" else "—",
                                 style = MaterialTheme.typography.labelSmall,
@@ -194,7 +216,12 @@ fun DashboardScreen(
                         )
                     }
                     Text(
-                        "${retention.accuracy?.let { "${(it * 100).roundToInt()}%" } ?: "—"} over ${retention.attempts} review attempt${if (retention.attempts == 1) "" else "s"}. The first try on each question is excluded.",
+                        pluralStringResource(
+                            R.plurals.dashboard_retention_line,
+                            retention.attempts,
+                            retention.accuracy?.let { "${(it * 100).roundToInt()}%" } ?: "—",
+                            retention.attempts
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.outline
                     )
@@ -202,43 +229,52 @@ fun DashboardScreen(
             }
         }
         item {
-            SectionCard("Data and backups") {
+            SectionCard(stringResource(R.string.dashboard_data_title)) {
                 Text(
-                    "Browse local questions, cards and imported notes, export or restore a study bundle, " +
-                        "and write a note copy back through the file picker.",
+                    stringResource(R.string.dashboard_data_body),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.outline
                 )
                 OutlinedButton(
                     onClick = onData,
                     modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-                ) { Text("Open data and backups") }
+                ) { Text(stringResource(R.string.dashboard_open_data)) }
             }
         }
         item {
-            SectionCard("Export") {
+            SectionCard(stringResource(R.string.dashboard_export_title)) {
                 Text(
-                    "Results and attempt history as CSV, or answer-free practice and review sheets as Markdown.",
+                    stringResource(R.string.dashboard_export_body),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.outline
                 )
                 Button(
                     onClick = onExport,
                     modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-                ) { Text("Export results") }
+                ) { Text(stringResource(R.string.dashboard_export_button)) }
             }
         }
         item {
-            SectionCard("Activity") {
+            SectionCard(stringResource(R.string.dashboard_activity)) {
                 Heatmap(state.heatmap)
                 Text(
-                    "Attempts over the last 12 weeks. Darker means more practice.",
+                    stringResource(R.string.dashboard_activity_note),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline
                 )
             }
         }
     }
+}
+
+/** Shows the calibration bucket by key; the stored label stays for exports. */
+@Composable
+private fun bucketText(bucket: Analytics.CalibrationBucket): String = when (bucket.id) {
+    "guessing" -> stringResource(R.string.insights_bucket_guessing)
+    "unsure" -> stringResource(R.string.insights_bucket_unsure)
+    "confident" -> stringResource(R.string.insights_bucket_confident)
+    "unrated" -> stringResource(R.string.insights_bucket_unrated)
+    else -> bucket.label
 }
 
 @Composable

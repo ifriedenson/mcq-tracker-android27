@@ -27,6 +27,9 @@ object ImageOcclusion {
         val label: String = ""
     ) {
         fun describe(): String = "Mask ${number(x)}%, ${number(y)}%, ${number(w)}% × ${number(h)}%"
+
+        /** The four mask percentages, for the translated description. */
+        fun describeData(): List<String> = listOf(number(x), number(y), number(w), number(h))
     }
 
     /** A mask in pixels on a drawn image. */

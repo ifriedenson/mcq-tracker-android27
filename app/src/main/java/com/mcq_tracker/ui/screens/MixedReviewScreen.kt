@@ -159,7 +159,18 @@ fun MixedReviewScreen(vm: MixedReviewViewModel, onClose: () -> Unit) {
                             stringResource(R.string.mixed_review_card_diagram),
                             style = MaterialTheme.typography.bodySmall
                         )
-                        Text(ImageOcclusion.maskOf(card).describe(), style = MaterialTheme.typography.labelSmall)
+                        val mask = ImageOcclusion.maskOf(card)
+                        val maskParts = mask.describeData()
+                        Text(
+                            stringResource(
+                                R.string.flashcards_mask_desc,
+                                maskParts[0],
+                                maskParts[1],
+                                maskParts[2],
+                                maskParts[3]
+                            ),
+                            style = MaterialTheme.typography.labelSmall
+                        )
                     }
                 }
             }
