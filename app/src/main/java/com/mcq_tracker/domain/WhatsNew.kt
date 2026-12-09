@@ -12,6 +12,18 @@ object WhatsNew {
 
     val RELEASES = listOf(
         Release(
+            version = "0.43.0",
+            date = "December 9, 2026",
+            title = "Spanish: the whole app in two languages",
+            bullets = listOf(
+                "Every screen now reads its text from a string table in English and in Spanish. Android picks the language from the phone: a Spanish phone shows Spanish and an English phone shows English, with no restart.",
+                "English is unchanged: the same words, in the same places, on every screen.",
+                "Counts use the right plural form in both languages, and dates and week names follow the phone's language.",
+                "Question text, prompt and rubric content, the bundled release notes and official College Board course, section and exam names stay in English on purpose.",
+                "The two languages hold the same 2273 keys, and a test fails the build when a key or a format argument is missing from one of them."
+            )
+        ),
+        Release(
             version = "0.41.0",
             date = "December 6, 2026",
             title = "Flashcards: archive and local import/export",
