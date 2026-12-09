@@ -1,7 +1,9 @@
 package com.mcq_tracker.ui
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.mcq_tracker.R
 import com.mcq_tracker.data.FlashcardsStore
 import com.mcq_tracker.data.ImportedNoteStore
 import com.mcq_tracker.data.McqRepository
@@ -47,8 +49,12 @@ class DataViewModel(
     private val flashcards: FlashcardsStore,
     private val imported: ImportedNoteStore,
     private val version: String = "",
-    private val noteWriter: NoteWriter? = null
+    private val noteWriter: NoteWriter? = null,
+    private val context: Context? = null
 ) : ViewModel() {
+    /** User-visible text comes from the string table; a missing context keeps the key name. */
+    private fun text(id: Int, vararg args: Any): String =
+        context?.getString(id, *args) ?: id.toString()
     private val query = MutableStateFlow("")
     private val pinnedOnly = MutableStateFlow(false)
     private val pinned = MutableStateFlow<Set<String>>(emptySet())
@@ -119,23 +125,23 @@ class DataViewModel(
         val row = state.value.questions.firstOrNull { it.id == id } ?: return
         val writer = noteWriter
         if (row.sourceUri.isBlank()) {
-            message.value = "This question was not imported from a file, so there is no note to update. Write a copy instead."
+            message.value = text(R.string.data_write_back_no_source)
             return
         }
         if (writer == null) {
-            message.value = "The note writer is not available on this screen."
+            message.value = text(R.string.data_write_back_no_writer)
             return
         }
         viewModelScope.launch {
             val original = withContext(Dispatchers.IO) { writer.read(row.sourceUri) }
             if (original == null) {
-                message.value = "The app cannot read ${row.path.ifBlank { row.id }} any more. Import it again to renew access."
+                message.value = text(R.string.data_write_back_unreadable, row.path.ifBlank { row.id })
                 return@launch
             }
             val updated = NoteMarkdown.writeBack(original, row)
             val outcome = withContext(Dispatchers.IO) { writer.write(row.sourceUri, updated) }
             message.value = if (outcome.ok) {
-                "Updated ${row.path.ifBlank { row.id }} with the latest tracking (${outcome.bytes} bytes)."
+                text(R.string.data_write_back_done, row.path.ifBlank { row.id }, outcome.bytes)
             } else {
                 outcome.message
             }
@@ -145,7 +151,7 @@ class DataViewModel(
     fun buildBundle(): StudyBundle.Built? {
         val current = state.value
         if (current.questions.isEmpty() && current.cards.isEmpty()) {
-            message.value = "There are no question or card notes to bundle yet."
+            message.value = text(R.string.data_bundle_empty)
             return null
         }
         return runCatching {
@@ -156,22 +162,26 @@ class DataViewModel(
                 version = version
             )
         }.onFailure {
-            message.value = "Could not build the study bundle: ${it.message.orEmpty()}"
+            message.value = text(R.string.data_bundle_build_failed, it.message.orEmpty())
         }.getOrNull()
     }
 
     fun prepareImport(bytes: ByteArray): StudyBundle.RestorePlan? {
         val parsed = runCatching { StudyBundle.parse(bytes) }.getOrElse {
-            message.value = it.message ?: "That file is not a valid study bundle."
+            message.value = it.message ?: text(R.string.data_bundle_invalid)
             return null
         }
         val current = state.value
         val restore = StudyBundle.planRestore(parsed, current.questions, current.cards)
         plan.value = restore
         manifest.value = parsed.manifest
-        message.value = "Bundle read: " +
-            "${restore.creates.size} to add, ${restore.identical.size} already there, " +
-            "${restore.conflicts.size} conflict(s), ${restore.invalid.size} invalid note(s)."
+        message.value = text(
+            R.string.data_bundle_read,
+            restore.creates.size,
+            restore.identical.size,
+            restore.conflicts.size,
+            restore.invalid.size
+        )
         return restore
     }
 
@@ -201,9 +211,13 @@ class DataViewModel(
             running.value = false
             plan.value = null
             val invalid = restore.invalid.size + failed
-            message.value = "Study bundle restored: $created created, " +
-                "${restore.identical.size} already there, ${restore.conflicts.size} conflict(s)" +
-                (if (invalid > 0) ", $invalid invalid note(s)" else "") + "."
+            message.value = text(
+                R.string.data_restore_done,
+                created,
+                restore.identical.size,
+                restore.conflicts.size,
+                if (invalid > 0) text(R.string.data_restore_done_invalid, invalid) else ""
+            )
         }
     }
 

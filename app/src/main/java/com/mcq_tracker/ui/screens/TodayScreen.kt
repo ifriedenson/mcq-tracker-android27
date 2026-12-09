@@ -1,5 +1,8 @@
 package com.mcq_tracker.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.mcq_tracker.R
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -153,7 +156,7 @@ fun TodayScreen(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Today", style = MaterialTheme.typography.displayLarge)
+                Text(stringResource(R.string.today_title), style = MaterialTheme.typography.displayLarge)
                 Text(
                     runCatching {
                         LocalDate.parse(today).format(DateTimeFormatter.ofPattern("EEEE, MMMM d"))

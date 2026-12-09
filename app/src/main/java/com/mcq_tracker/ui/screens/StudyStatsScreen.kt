@@ -1,5 +1,8 @@
 package com.mcq_tracker.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.mcq_tracker.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -65,7 +68,7 @@ fun StudyStatsScreen(vm: StudyStatsViewModel, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(McqSpacing.s16)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Study statistics", style = MaterialTheme.typography.displayLarge)
+                Text(stringResource(R.string.study_statistics_title), style = MaterialTheme.typography.displayLarge)
                 Text(
                     "Read-only: true retention by maturity, memory-now, distributions, weekday rhythm, button mix, per-deck summaries, durable recall, a permanent heatmap and leeches.",
                     style = MaterialTheme.typography.labelSmall,

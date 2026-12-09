@@ -1,5 +1,8 @@
 package com.mcq_tracker.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.mcq_tracker.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -66,7 +69,7 @@ fun InsightsScreen(
     Column(Modifier.fillMaxSize().padding(McqSpacing.s16)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Insights", style = MaterialTheme.typography.displayLarge)
+                Text(stringResource(R.string.insights_title), style = MaterialTheme.typography.displayLarge)
                 Text(
                     "Practice, courses, memory and the next step, calculated locally.",
                     style = MaterialTheme.typography.labelSmall,

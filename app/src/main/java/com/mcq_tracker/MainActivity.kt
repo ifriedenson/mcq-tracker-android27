@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -180,7 +181,8 @@ class MainActivity : ComponentActivity() {
                             AppContainer.flashcards(applicationContext),
                             serviceImportStore,
                             appVersion,
-                            NoteWriter(applicationContext.contentResolver)
+                            NoteWriter(applicationContext.contentResolver),
+                            applicationContext
                         )
                     }
                 }
@@ -315,11 +317,11 @@ class MainActivity : ComponentActivity() {
                         if (route != "welcome" && !practiceFullscreen) {
                             NavigationBar {
                                 val items = listOf(
-                                    Triple("today", "Today", Icons.Outlined.Today),
-                                    Triple("study", "Study", Icons.Outlined.Lightbulb),
-                                    Triple("practice", "Practice", Icons.Outlined.School),
-                                    Triple("dashboard", "Stats", Icons.Outlined.BarChart),
-                                    Triple("reference", "Reference", Icons.Outlined.MenuBook)
+                                    Triple("today", stringResource(R.string.nav_today), Icons.Outlined.Today),
+                                    Triple("study", stringResource(R.string.nav_study), Icons.Outlined.Lightbulb),
+                                    Triple("practice", stringResource(R.string.nav_practice), Icons.Outlined.School),
+                                    Triple("dashboard", stringResource(R.string.nav_stats), Icons.Outlined.BarChart),
+                                    Triple("reference", stringResource(R.string.nav_reference), Icons.Outlined.MenuBook)
                                 )
                                 items.forEach { (target, label, icon) ->
                                     NavigationBarItem(

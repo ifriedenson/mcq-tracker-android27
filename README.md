@@ -29,6 +29,8 @@ export GRADLE_USER_HOME=$HOME/.gradle
 - [`docs/device-pass.md`](docs/device-pass.md) — the first emulator pass: what was walked, what
   passed, what broke and what was fixed.
 
-Spanish is not translated yet: the plugin's UI is fully localised but its notes, schedules and
-settings stay canonical English, and Android keeps the same English strings for now. That is a
-later slice, noted in the parity document.
+Spanish is partly translated. Navigation, every screen title and the Data screen read their text
+from `app/src/main/res/values/strings.xml`, and `values-es/strings.xml` holds a complete Spanish
+version of those keys. The other screens still hold English text in Kotlin. `StringResourceParityTest`
+fails the build when a key or a format argument is missing from the Spanish file. Notes, schedules
+and settings stay canonical English.

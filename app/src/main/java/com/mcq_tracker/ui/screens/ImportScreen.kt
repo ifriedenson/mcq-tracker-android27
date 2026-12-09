@@ -1,5 +1,8 @@
 package com.mcq_tracker.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.mcq_tracker.R
+
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -67,7 +70,7 @@ fun ImportScreen(
             .padding(McqSpacing.s16),
         verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
     ) {
-        Text("Import", style = MaterialTheme.typography.displayLarge)
+        Text(stringResource(R.string.import_title), style = MaterialTheme.typography.displayLarge)
         Text(
             "One Markdown note per question, using the properties and sections MCQ Tracker writes in Obsidian. Nothing leaves this phone.",
             style = MaterialTheme.typography.bodyMedium,

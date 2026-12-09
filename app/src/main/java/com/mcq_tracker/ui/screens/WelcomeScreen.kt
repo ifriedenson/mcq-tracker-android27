@@ -1,5 +1,8 @@
 package com.mcq_tracker.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.mcq_tracker.R
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -50,7 +53,7 @@ fun WelcomeScreen(
             verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
         ) {
             Text("START HERE", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-            Text("Welcome to MCQ Tracker", style = MaterialTheme.typography.displayLarge)
+            Text(stringResource(R.string.welcome_title), style = MaterialTheme.typography.displayLarge)
 
             when (state.step) {
                 0 -> QuickStart(state, onTryExample)

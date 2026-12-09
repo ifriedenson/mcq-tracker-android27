@@ -1,5 +1,8 @@
 package com.mcq_tracker.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.mcq_tracker.R
+
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -144,7 +147,7 @@ private fun SetupPanel(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(McqSpacing.s16),
         verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
     ) {
-        Text("Timed test", style = MaterialTheme.typography.displayLarge)
+        Text(stringResource(R.string.exam_title), style = MaterialTheme.typography.displayLarge)
         Text(
             "${pool.size} question${if (pool.size == 1) "" else "s"} in this range" +
                 if (pool.size != eligible.size) " (of ${eligible.size})" else "" +

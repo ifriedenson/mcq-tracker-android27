@@ -1,5 +1,8 @@
 package com.mcq_tracker.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.mcq_tracker.R
+
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -75,7 +78,7 @@ fun ExportScreen(questions: List<QuestionEntity>, onBack: () -> Unit) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(McqSpacing.s16),
         verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
     ) {
-        Text("Export", style = MaterialTheme.typography.displayLarge)
+        Text(stringResource(R.string.export_title), style = MaterialTheme.typography.displayLarge)
         Text(
             "Files are written where you choose, and can be shared from here. Nothing leaves the device unless you send it.",
             style = MaterialTheme.typography.bodyMedium,

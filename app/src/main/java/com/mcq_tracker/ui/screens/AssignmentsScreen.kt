@@ -1,5 +1,8 @@
 package com.mcq_tracker.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.mcq_tracker.R
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -94,7 +97,7 @@ private fun Gradebook(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Gradebook", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
-                Text("Assignments & grades", style = MaterialTheme.typography.displayLarge)
+                Text(stringResource(R.string.assignments_title), style = MaterialTheme.typography.displayLarge)
                 if (empty) {
                     Text(
                         "Add a deadline, a score and a course target; the gradebook does the rest.",

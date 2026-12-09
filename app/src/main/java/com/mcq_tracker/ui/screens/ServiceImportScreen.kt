@@ -1,5 +1,8 @@
 package com.mcq_tracker.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.mcq_tracker.R
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -51,7 +54,7 @@ fun ServiceImportScreen(vm: ServiceImportViewModel, onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Import app export", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.service_import_title), style = MaterialTheme.typography.titleLarge)
             TextButton(onClick = onBack) { Text("Back") }
         }
         Text(

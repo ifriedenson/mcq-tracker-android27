@@ -1,5 +1,8 @@
 package com.mcq_tracker.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.mcq_tracker.R
+
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -70,7 +73,7 @@ fun FilterScreen(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(McqSpacing.s16),
         verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
     ) {
-        Text("Filters", style = MaterialTheme.typography.displayLarge)
+        Text(stringResource(R.string.filters_title), style = MaterialTheme.typography.displayLarge)
         Text(
             "Tap several values to allow any of them. Different fields must all match. A question folder is where the note is saved, so picking a folder includes its subfolders.",
             style = MaterialTheme.typography.bodyMedium,

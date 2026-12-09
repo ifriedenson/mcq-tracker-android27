@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Versión en español de values/strings.xml. Cada clave tiene que existir aquí con
+  el mismo nombre y los mismos argumentos de formato.
+-->
+<resources>
+    <!-- Navegación -->
+    <string name="nav_today">Hoy</string>
+    <string name="nav_study">Estudio</string>
+    <string name="nav_practice">Práctica</string>
+    <string name="nav_stats">Estadísticas</string>
+    <string name="nav_reference">Referencia</string>
+
+    <!-- Títulos de pantalla -->
+    <string name="today_title">Hoy</string>
+    <string name="study_workspace_title">Espacio de estudio</string>
+    <string name="practice_title">Práctica</string>
+    <string name="practice_nothing_due_title">Nada pendiente</string>
+    <string name="practice_session_complete_title">Sesión terminada</string>
+    <string name="reference_title">Referencia</string>
+    <string name="insights_title">Análisis</string>
+    <string name="settings_title">Ajustes</string>
+    <string name="data_title">Datos</string>
+    <string name="import_title">Importar</string>
+    <string name="export_title">Exportar</string>
+    <string name="filters_title">Filtros</string>
+    <string name="hidden_items_title">Elementos ocultos</string>
+    <string name="review_schedule_title">Calendario de repaso</string>
+    <string name="review_calendar_title">Calendario de repasos</string>
+    <string name="assignments_title">Tareas y notas</string>
+    <string name="study_statistics_title">Estadísticas de estudio</string>
+    <string name="study_tools_title">Herramientas de estudio</string>
+    <string name="exam_title">Examen cronometrado</string>
+    <string name="pomodoro_title">Pomodoro</string>
+    <string name="whats_new_title">Novedades</string>
+    <string name="welcome_title">Te damos la bienvenida a MCQ Tracker</string>
+    <string name="service_import_title">Importar desde otra app</string>
+
+    <!-- Pantalla de datos -->
+    <string name="data_intro">Un paquete de estudio es un único ZIP con el manifiesto del plugin, un README y una nota Markdown por pregunta y por tarjeta. Las notas se reconstruyen a partir de la fila local, porque esta app no tiene un baúl que copiar byte por byte. Una restauración solo añade notas nuevas y nunca sobrescribe una distinta. Una pregunta importada desde un archivo puede actualizar ese archivo en el mismo sitio: conserva todas las líneas que escribiste y solo reescribe las propiedades de seguimiento.</string>
+    <string name="data_local_notes_title">Notas locales</string>
+    <string name="data_notes_summary">%1$s · %2$s · %3$s</string>
+    <string name="data_search_label">Buscar por título y ruta</string>
+    <string name="data_show_all_notes">Ver todas las notas</string>
+    <string name="data_pinned_only">Solo fijadas</string>
+    <string name="data_empty_no_notes">Todavía no hay notas locales. Importa preguntas o crea una tarjeta.</string>
+    <string name="data_empty_no_match">Ninguna nota coincide con esa búsqueda.</string>
+    <string name="data_showing_first">Se muestran las primeras %1$d de %2$d notas.</string>
+    <string name="data_open">Abrir</string>
+    <string name="data_pin">Fijar</string>
+    <string name="data_unpin">Soltar</string>
+    <string name="data_bundle_title">Paquete de estudio</string>
+    <string name="data_bundle_text">Escribe %1$s con el selector de archivos del sistema. La exportación incluye %2$s y %3$s.</string>
+    <string name="data_export_bundle">Exportar paquete de estudio</string>
+    <string name="data_import_bundle">Importar un paquete de estudio</string>
+    <string name="data_restoring">Restaurando notas…</string>
+    <string name="data_restore_preview_title">Vista previa de la restauración</string>
+    <string name="data_restore_counts">%1$d por añadir · %2$d ya presentes · %3$d en conflicto · %4$d no válidas</string>
+    <string name="data_restore_nothing_new">No hay nada nuevo que añadir. Las notas existentes se quedan tal como están.</string>
+    <string name="data_restore_more">…y %1$d más.</string>
+    <string name="data_restore_conflicts">Los conflictos no se sobrescriben: %1$s</string>
+    <string name="data_cancel">Cancelar</string>
+    <string name="data_share_saved">Compartir el archivo guardado</string>
+    <string name="data_bundle_manifest">Paquete: esquema %1$d · exportado el %2$s · %3$s y %4$s.</string>
+    <string name="data_couch_title">Sincronización con CouchDB</string>
+    <string name="data_couch_text">Sin conexión. La app no tiene transporte de CouchDB, credenciales ni permiso de red, así que la fusión remota y el informe de conflictos no están disponibles en este teléfono.</string>
+    <string name="data_pending_title">Intentos pendientes</string>
+    <string name="data_pending_text">Las escrituras locales en Room son atómicas, así que no hay ninguna escritura de nota fallida en cola. La cola de reintentos del plugin solo haría falta cuando los intentos se escriban en un baúl remoto.</string>
+    <string name="data_back">Volver</string>
+    <string name="data_dialog_no_preview">Sin texto de vista previa.</string>
+    <string name="data_write_copy">Escribir una copia</string>
+    <string name="data_update_note">Actualizar la nota</string>
+    <string name="data_close">Cerrar</string>
+    <string name="data_write_bundle_failed">No se pudo escribir ese paquete. Elige otra ubicación e inténtalo de nuevo.</string>
+    <string name="data_write_note_failed">No se pudo escribir esa copia de la nota. Elige otra ubicación e inténtalo de nuevo.</string>
+    <string name="data_read_file_failed">No se pudo leer ese archivo. Elige un ZIP de paquete de estudio e inténtalo de nuevo.</string>
+    <string name="data_bundle_invalid">Ese archivo no es un paquete de estudio válido.</string>
+    <string name="data_bundle_empty">Todavía no hay notas de preguntas ni de tarjetas para empaquetar.</string>
+    <string name="data_bundle_build_failed">No se pudo crear el paquete de estudio: %1$s</string>
+    <string name="data_bundle_read">Paquete leído: %1$d por añadir, %2$d ya presentes, %3$d en conflicto, %4$d notas no válidas.</string>
+    <string name="data_restore_done">Paquete de estudio restaurado: %1$d creadas, %2$d ya presentes, %3$d en conflicto%4$s.</string>
+    <string name="data_restore_done_invalid">, %1$d notas no válidas</string>
+    <string name="data_write_back_no_source">Esta pregunta no se importó desde un archivo, así que no hay ninguna nota que actualizar. Escribe una copia en su lugar.</string>
+    <string name="data_write_back_no_writer">El escritor de notas no está disponible en esta pantalla.</string>
+    <string name="data_write_back_unreadable">La app ya no puede leer %1$s. Impórtala de nuevo para renovar el acceso.</string>
+    <string name="data_write_back_done">Se actualizó %1$s con el seguimiento más reciente (%2$d bytes).</string>
+
+    <!-- Recuentos -->
+    <plurals name="data_question_count">
+        <item quantity="one">%d pregunta</item>
+        <item quantity="other">%d preguntas</item>
+    </plurals>
+    <plurals name="data_card_count">
+        <item quantity="one">%d tarjeta</item>
+        <item quantity="other">%d tarjetas</item>
+    </plurals>
+    <plurals name="data_imported_note_count">
+        <item quantity="one">%d nota importada</item>
+        <item quantity="other">%d notas importadas</item>
+    </plurals>
+    <plurals name="data_pinned_count">
+        <item quantity="one">%d fijada</item>
+        <item quantity="other">%d fijadas</item>
+    </plurals>
+    <plurals name="data_restore_add">
+        <item quantity="one">Añadir %d nota</item>
+        <item quantity="other">Añadir %d notas</item>
+    </plurals>
+</resources>

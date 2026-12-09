@@ -1,5 +1,8 @@
 package com.mcq_tracker.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.mcq_tracker.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -152,7 +155,7 @@ private fun StartPanel(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(McqSpacing.s16),
         verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
     ) {
-        Text("Practice", style = MaterialTheme.typography.displayLarge)
+        Text(stringResource(R.string.practice_title), style = MaterialTheme.typography.displayLarge)
         Text(
             "Due questions come first, then new ones. Every attempt updates the schedule.",
             style = MaterialTheme.typography.bodyMedium,
@@ -237,7 +240,7 @@ private fun EmptyPanel(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(McqSpacing.s16),
         verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
     ) {
-        Text("Nothing due", style = MaterialTheme.typography.displayLarge)
+        Text(stringResource(R.string.practice_nothing_due_title), style = MaterialTheme.typography.displayLarge)
         Text(
             "There are no questions for this session right now. Practise new questions, or import more notes.",
             style = MaterialTheme.typography.bodyMedium,
@@ -266,7 +269,7 @@ private fun SummaryPanel(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(McqSpacing.s16),
         verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
     ) {
-        Text("Session complete", style = MaterialTheme.typography.displayLarge)
+        Text(stringResource(R.string.practice_session_complete_title), style = MaterialTheme.typography.displayLarge)
         state.notice?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
         }

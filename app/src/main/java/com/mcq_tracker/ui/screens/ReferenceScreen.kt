@@ -1,5 +1,8 @@
 package com.mcq_tracker.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.mcq_tracker.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -75,7 +78,7 @@ fun ReferenceScreen(onBack: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f)) {
-                Text("Reference", style = MaterialTheme.typography.displayLarge)
+                Text(stringResource(R.string.reference_title), style = MaterialTheme.typography.displayLarge)
                 Text(
                     "Bundled formulas, constants, units, structures, graphs, matrices, sheets, AP score estimates and official AP links. Everything is local and works offline.",
                     style = MaterialTheme.typography.bodySmall,

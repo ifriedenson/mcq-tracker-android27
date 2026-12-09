@@ -27,14 +27,26 @@ closed and deleted in earlier batches), which is why the list jumps from 20 to 3
 Tests: `SettingsBackupTest` (7), `NoteWriteBackTest` (6), `QuestionSourceUriTest` (3). The release
 workflow now releases only when `versionName` is above the highest existing tag.
 
+## Batch 2 (strings, in progress)
+
+| Area | State |
+| --- | --- |
+| Navigation labels | Done: `nav_today`, `nav_study`, `nav_practice`, `nav_stats`, `nav_reference` |
+| Screen titles | Done for 23 screens, including the Practice empty and summary titles |
+| Data screen | Done: every label, button, dialog, status and error message, with plurals for the counts |
+| Data view-model messages | Done: `DataViewModel` reads its messages from the table |
+| All other screens | Still English in Kotlin: buttons, dialogs, status and error text |
+
 ## Rules that hold for every batch
 
 - **APK budget:** the published 0.42.0 asset is 19,252,535 bytes (18.4 MB), under the 19 MB limit.
   The debug APK built on this VM is larger, so only the release asset is measured against the budget.
 - **Version bump:** none until a batch of rows is finished and its tests pass.
-- **Strings:** there is still no `res/values/strings.xml` and no `res/values-es`. Every label is a
-  Kotlin string literal, so English is complete and Spanish is zero. Moving the labels into a string
-  table is a prerequisite slice, not a parity row, and it is not scheduled below.
+- **Strings:** the table now exists. `res/values/strings.xml` holds 75 strings and 5 plurals, and
+  `res/values-es/strings.xml` holds the same 80 keys in Spanish. Navigation, every screen title and
+  the Data screen read from it. The other screens still hold English text in Kotlin, so Spanish is
+  partial. `StringResourceParityTest` runs in the normal test task and fails on a missing key, a
+  missing plural quantity or a different format argument.
 - **Test command:** `./gradlew --offline :app:testDebugUnitTest`, no emulator run. A UI change stays
   unverified until a device pass covers it, and is listed in `docs/known-unverified.md`.
 

@@ -1,5 +1,8 @@
 package com.mcq_tracker.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.mcq_tracker.R
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -113,7 +116,7 @@ fun SettingsScreen(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(McqSpacing.s16),
         verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
     ) {
-        Text("Settings", style = MaterialTheme.typography.displayLarge)
+        Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.displayLarge)
         Text(
             "These values are read by every session: the ladder schedules reviews, the labels name the three confidence buttons, and the cap holds due overflow for another day.",
             style = MaterialTheme.typography.bodyMedium,

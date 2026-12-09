@@ -1,5 +1,8 @@
 package com.mcq_tracker.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.mcq_tracker.R
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -77,7 +80,7 @@ fun ReviewScreen(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Review schedule", style = MaterialTheme.typography.displayLarge)
+                Text(stringResource(R.string.review_schedule_title), style = MaterialTheme.typography.displayLarge)
                 Text(
                     "Whole notes due from your review sets. Times are estimates and never change a schedule.",
                     style = MaterialTheme.typography.labelLarge,

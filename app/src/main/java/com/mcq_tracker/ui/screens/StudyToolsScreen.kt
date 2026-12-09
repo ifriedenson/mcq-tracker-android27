@@ -1,5 +1,8 @@
 package com.mcq_tracker.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.mcq_tracker.R
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -46,7 +49,7 @@ fun StudyToolsScreen(vm: StudyToolsViewModel, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(McqSpacing.s16)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Study Tools", style = MaterialTheme.typography.displayLarge)
+                Text(stringResource(R.string.study_tools_title), style = MaterialTheme.typography.displayLarge)
                 Text(
                     "Small, local tools that turn notes and lectures into something you can review.",
                     style = MaterialTheme.typography.bodyMedium,

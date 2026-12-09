@@ -1,5 +1,8 @@
 package com.mcq_tracker.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.mcq_tracker.R
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -58,7 +61,7 @@ fun HiddenItemsScreen(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(McqSpacing.s16),
         verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
     ) {
-        Text("Hidden study items", style = MaterialTheme.typography.displayLarge)
+        Text(stringResource(R.string.hidden_items_title), style = MaterialTheme.typography.displayLarge)
         Text(
             "Known items return when their snooze ends. Buried items return tomorrow. Suspended and excluded items stay in the app but are skipped by every practice queue until you restore them.",
             style = MaterialTheme.typography.bodyMedium,

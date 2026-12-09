@@ -1,5 +1,8 @@
 package com.mcq_tracker.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.mcq_tracker.R
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -71,7 +74,7 @@ fun PomodoroScreen(
         verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Pomodoro", style = MaterialTheme.typography.displayLarge, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.pomodoro_title), style = MaterialTheme.typography.displayLarge, modifier = Modifier.weight(1f))
             TextButton(onClick = onBack) { Text("Back") }
         }
 

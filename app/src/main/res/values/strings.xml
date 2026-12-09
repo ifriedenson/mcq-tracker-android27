@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Every user-visible label lives here. Keys are lowercase with a screen prefix.
+  Counts use plurals. Internal log text, test text and debug strings stay in Kotlin.
+-->
+<resources>
+    <!-- Navigation -->
+    <string name="nav_today">Today</string>
+    <string name="nav_study">Study</string>
+    <string name="nav_practice">Practice</string>
+    <string name="nav_stats">Stats</string>
+    <string name="nav_reference">Reference</string>
+
+    <!-- Screen titles -->
+    <string name="today_title">Today</string>
+    <string name="study_workspace_title">Study workspace</string>
+    <string name="practice_title">Practice</string>
+    <string name="practice_nothing_due_title">Nothing due</string>
+    <string name="practice_session_complete_title">Session complete</string>
+    <string name="reference_title">Reference</string>
+    <string name="insights_title">Insights</string>
+    <string name="settings_title">Settings</string>
+    <string name="data_title">Data</string>
+    <string name="import_title">Import</string>
+    <string name="export_title">Export</string>
+    <string name="filters_title">Filters</string>
+    <string name="hidden_items_title">Hidden study items</string>
+    <string name="review_schedule_title">Review schedule</string>
+    <string name="review_calendar_title">Review calendar</string>
+    <string name="assignments_title">Assignments &amp; grades</string>
+    <string name="study_statistics_title">Study statistics</string>
+    <string name="study_tools_title">Study Tools</string>
+    <string name="exam_title">Timed test</string>
+    <string name="pomodoro_title">Pomodoro</string>
+    <string name="whats_new_title">What\'s new</string>
+    <string name="welcome_title">Welcome to MCQ Tracker</string>
+    <string name="service_import_title">Import app export</string>
+
+    <!-- Data screen -->
+    <string name="data_intro">A study bundle is one ZIP with the plugin\'s manifest, README and one Markdown note per question and card. Notes are rebuilt from the local row, because this app has no vault to copy byte for byte. A restore only adds new notes and never overwrites a different one. A question imported from a file can update that file in place; it keeps every line you typed and rewrites only the tracked properties.</string>
+    <string name="data_local_notes_title">Local notes</string>
+    <string name="data_notes_summary">%1$s · %2$s · %3$s</string>
+    <string name="data_search_label">Search titles and paths</string>
+    <string name="data_show_all_notes">Show all notes</string>
+    <string name="data_pinned_only">Pinned only</string>
+    <string name="data_empty_no_notes">No local notes yet. Import questions or add a card first.</string>
+    <string name="data_empty_no_match">No notes match that search.</string>
+    <string name="data_showing_first">Showing the first %1$d of %2$d notes.</string>
+    <string name="data_open">Open</string>
+    <string name="data_pin">Pin</string>
+    <string name="data_unpin">Unpin</string>
+    <string name="data_bundle_title">Study bundle</string>
+    <string name="data_bundle_text">Writes %1$s through the system file picker. Export includes all %2$s and %3$s.</string>
+    <string name="data_export_bundle">Export study bundle</string>
+    <string name="data_import_bundle">Import a study bundle</string>
+    <string name="data_restoring">Restoring notes…</string>
+    <string name="data_restore_preview_title">Restore preview</string>
+    <string name="data_restore_counts">%1$d to add · %2$d already there · %3$d conflict(s) · %4$d invalid</string>
+    <string name="data_restore_nothing_new">Nothing new to add. Existing notes are left exactly as they are.</string>
+    <string name="data_restore_more">…and %1$d more.</string>
+    <string name="data_restore_conflicts">Conflicts are not overwritten: %1$s</string>
+    <string name="data_cancel">Cancel</string>
+    <string name="data_share_saved">Share the saved file</string>
+    <string name="data_bundle_manifest">Bundle: schema %1$d · exported %2$s · %3$s, %4$s.</string>
+    <string name="data_couch_title">CouchDB sync</string>
+    <string name="data_couch_text">Not connected. The app has no CouchDB transport, credentials or network permission, so remote merge and conflict reporting are not available on this phone.</string>
+    <string name="data_pending_title">Pending attempts</string>
+    <string name="data_pending_text">Local Room writes are atomic, so there is no failed-note write to queue. The plugin\'s retry queue would only be needed once attempts are written to a remote vault.</string>
+    <string name="data_back">Back</string>
+    <string name="data_dialog_no_preview">No preview text.</string>
+    <string name="data_write_copy">Write back a copy</string>
+    <string name="data_update_note">Update the note</string>
+    <string name="data_close">Close</string>
+    <string name="data_write_bundle_failed">Could not write that bundle. Pick another location and try again.</string>
+    <string name="data_write_note_failed">Could not write that note copy. Pick another location and try again.</string>
+    <string name="data_read_file_failed">Could not read that file. Choose a study bundle ZIP and try again.</string>
+    <string name="data_bundle_invalid">That file is not a valid study bundle.</string>
+    <string name="data_bundle_empty">There are no question or card notes to bundle yet.</string>
+    <string name="data_bundle_build_failed">Could not build the study bundle: %1$s</string>
+    <string name="data_bundle_read">Bundle read: %1$d to add, %2$d already there, %3$d conflict(s), %4$d invalid note(s).</string>
+    <string name="data_restore_done">Study bundle restored: %1$d created, %2$d already there, %3$d conflict(s)%4$s.</string>
+    <string name="data_restore_done_invalid">, %1$d invalid note(s)</string>
+    <string name="data_write_back_no_source">This question was not imported from a file, so there is no note to update. Write a copy instead.</string>
+    <string name="data_write_back_no_writer">The note writer is not available on this screen.</string>
+    <string name="data_write_back_unreadable">The app cannot read %1$s any more. Import it again to renew access.</string>
+    <string name="data_write_back_done">Updated %1$s with the latest tracking (%2$d bytes).</string>
+
+    <!-- Counts -->
+    <plurals name="data_question_count">
+        <item quantity="one">%d question</item>
+        <item quantity="other">%d questions</item>
+    </plurals>
+    <plurals name="data_card_count">
+        <item quantity="one">%d card</item>
+        <item quantity="other">%d cards</item>
+    </plurals>
+    <plurals name="data_imported_note_count">
+        <item quantity="one">%d imported note</item>
+        <item quantity="other">%d imported notes</item>
+    </plurals>
+    <plurals name="data_pinned_count">
+        <item quantity="one">%d pinned</item>
+        <item quantity="other">%d pinned</item>
+    </plurals>
+    <plurals name="data_restore_add">
+        <item quantity="one">Add %d note</item>
+        <item quantity="other">Add %d notes</item>
+    </plurals>
+</resources>

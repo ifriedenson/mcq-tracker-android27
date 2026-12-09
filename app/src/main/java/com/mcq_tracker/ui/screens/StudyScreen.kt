@@ -1,5 +1,8 @@
 package com.mcq_tracker.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.mcq_tracker.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -61,7 +64,7 @@ fun StudyScreen(state: StudyUi, vm: StudyViewModel, onOpenTools: () -> Unit, onO
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(McqSpacing.s16),
         verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
     ) {
-        Text("Study workspace", style = MaterialTheme.typography.displayLarge)
+        Text(stringResource(R.string.study_workspace_title), style = MaterialTheme.typography.displayLarge)
         Text(
             "Eleven local sections work without a vault: explain a concept, plan topic passes, capture excerpts and annotations, track subjects and keep the next study task visible.",
             style = MaterialTheme.typography.bodyMedium,

@@ -1,5 +1,8 @@
 package com.mcq_tracker.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.mcq_tracker.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -71,7 +74,7 @@ fun ReviewCalendarScreen(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Review calendar", style = MaterialTheme.typography.displayLarge)
+                Text(stringResource(R.string.review_calendar_title), style = MaterialTheme.typography.displayLarge)
                 Text(
                     "Due whole notes from their own next_review properties. Separate from classes and exams.",
                     style = MaterialTheme.typography.labelLarge,
