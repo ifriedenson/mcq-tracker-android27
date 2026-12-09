@@ -1,5 +1,8 @@
 package com.mcq_tracker.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.mcq_tracker.R
+
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -164,7 +167,7 @@ internal fun GraphSection() {
         }
         background = bitmap?.asImageBitmap()
         backgroundError = if (bitmap == null) {
-            "Could not load ${imageState.path}. Choose the image again."
+            context.getString(R.string.reference_graph_load_failed, imageState.path)
         } else {
             ""
         }
@@ -205,7 +208,7 @@ internal fun GraphSection() {
         val job = pending
         pending = null
         if (uri == null || job == null) {
-            status = "Export cancelled."
+            status = context.getString(R.string.reference_graph_export_cancelled)
             return
         }
         val written = runCatching {
@@ -213,10 +216,10 @@ internal fun GraphSection() {
                 ?: error("No output stream")
         }
         status = if (written.isSuccess) {
-            "Saved ${job.name} (${job.bytes.size} bytes)." +
-                if (job.mime == "text/html") " Open it and print from the browser." else ""
+            context.getString(R.string.reference_graph_saved, job.name, job.bytes.size) +
+                if (job.mime == "text/html") context.getString(R.string.reference_graph_saved_print) else ""
         } else {
-            "Could not write that file. Pick another location and try again."
+            context.getString(R.string.reference_graph_write_failed)
         }
     }
 
@@ -235,7 +238,7 @@ internal fun GraphSection() {
             context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         imageState = ReferenceGraphImage.normalize(imageState.copy(path = uri.toString()))
-        status = "Inserted background image ${uri}."
+        status = context.getString(R.string.reference_graph_image_inserted, uri.toString())
     }
 
     val tableState = remember(columns, tableRows) { ReferenceGraphTable.resolveTable(columns, tableRows) }
@@ -275,8 +278,8 @@ internal fun GraphSection() {
                 OutlinedTextField(
                     value = entry.folder ?: "",
                     onValueChange = { next -> entries = ReferenceGraphFolders.renameFolder(entries, index, next) },
-                    label = { Text("Folder name") },
-                    placeholder = { Text("Folder") },
+                    label = { Text(stringResource(R.string.reference_graph_folder_name)) },
+                    placeholder = { Text(stringResource(R.string.reference_graph_folder_hint)) },
                     singleLine = true,
                     modifier = Modifier.weight(1f),
                 )
@@ -290,7 +293,7 @@ internal fun GraphSection() {
                     recordChange()
                     entries = ReferenceGraphFolders.removeFolder(entries, index)
                     status = ReferenceGraphHistory.message("folder", entries)
-                }) { Text("Remove") }
+                }) { Text(stringResource(R.string.reference_graph_remove)) }
             }
             return@forEachIndexed
         }
@@ -309,7 +312,7 @@ internal fun GraphSection() {
                     beginEdit()
                     entries = entries.toMutableList().also { it[index] = it[index].copy(text = next) }
                 },
-                label = { Text("Expression ${index + 1}") },
+                label = { Text(stringResource(R.string.reference_graph_expression, index + 1)) },
                 placeholder = {
                     Text(
                         when (index) {
@@ -329,7 +332,7 @@ internal fun GraphSection() {
                 val copy = ReferenceGraphHistory.duplicate(entries, index)
                 if (copy.ok) entries = copy.entries
                 status = copy.message.ifEmpty { ReferenceGraphHistory.message("duplicate", entries, index) }
-            }) { Text("Copy") }
+            }) { Text(stringResource(R.string.reference_graph_copy)) }
             TextButton(
                 onClick = {
                     commitEdit()
@@ -338,7 +341,7 @@ internal fun GraphSection() {
                     status = ReferenceGraphHistory.message("remove", entries, index)
                 },
                 enabled = entries.size > 1,
-            ) { Text("Remove") }
+            ) { Text(stringResource(R.string.reference_graph_remove)) }
         }
     }
     Row(
@@ -351,15 +354,15 @@ internal fun GraphSection() {
             recordChange()
             entries = entries + Entry()
             status = ReferenceGraphHistory.message("add", entries)
-        }) { Text("Add expression") }
+        }) { Text(stringResource(R.string.reference_graph_add_expression)) }
         TextButton(onClick = {
             commitEdit()
             recordChange()
             entries = ReferenceGraphFolders.addFolder(entries)
             status = ReferenceGraphHistory.message("folder", entries)
-        }) { Text("Add folder") }
-        TextButton(onClick = { undo() }, enabled = ReferenceGraphHistory.canUndo(history)) { Text("Undo") }
-        TextButton(onClick = { redo() }, enabled = ReferenceGraphHistory.canRedo(history)) { Text("Redo") }
+        }) { Text(stringResource(R.string.reference_graph_add_folder)) }
+        TextButton(onClick = { undo() }, enabled = ReferenceGraphHistory.canUndo(history)) { Text(stringResource(R.string.reference_graph_undo)) }
+        TextButton(onClick = { redo() }, enabled = ReferenceGraphHistory.canRedo(history)) { Text(stringResource(R.string.reference_graph_redo)) }
     }
     if (status.isNotEmpty()) {
         Text(status, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
@@ -376,12 +379,12 @@ internal fun GraphSection() {
         Modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8),
     ) {
-        FilterChip(selected = !complexMode, onClick = { complexMode = false }, label = { Text("Graph") })
-        FilterChip(selected = complexMode, onClick = { complexMode = true }, label = { Text("Complex plane") })
-        FilterChip(selected = showMinorGrid, onClick = { showMinorGrid = !showMinorGrid }, label = { Text("Minor grid") })
-        FilterChip(selected = showLabels, onClick = { showLabels = !showLabels }, label = { Text("Tick labels") })
-        FilterChip(selected = piTicks, onClick = { piTicks = !piTicks }, label = { Text("π ticks") })
-        FilterChip(selected = degrees, onClick = { degrees = !degrees }, label = { Text("Degrees") })
+        FilterChip(selected = !complexMode, onClick = { complexMode = false }, label = { Text(stringResource(R.string.reference_graph_mode_graph)) })
+        FilterChip(selected = complexMode, onClick = { complexMode = true }, label = { Text(stringResource(R.string.reference_graph_mode_complex)) })
+        FilterChip(selected = showMinorGrid, onClick = { showMinorGrid = !showMinorGrid }, label = { Text(stringResource(R.string.reference_graph_minor_grid)) })
+        FilterChip(selected = showLabels, onClick = { showLabels = !showLabels }, label = { Text(stringResource(R.string.reference_graph_tick_labels)) })
+        FilterChip(selected = piTicks, onClick = { piTicks = !piTicks }, label = { Text(stringResource(R.string.reference_graph_pi_ticks)) })
+        FilterChip(selected = degrees, onClick = { degrees = !degrees }, label = { Text(stringResource(R.string.reference_graph_degrees)) })
     }
 
     BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -454,8 +457,8 @@ internal fun GraphSection() {
                         val center = ((view.xMin + view.xMax) / 2) to ((view.yMin + view.yMax) / 2)
                         view = ReferenceGraph.clampView(ReferenceGraph.zoomView(view, 1.25, center))
                     }) { Text("−") }
-                    Button(onClick = { view = ReferenceGraph.fitView(built) }) { Text("Fit") }
-                    Button(onClick = { view = ReferenceGraph.DEFAULT_VIEW }) { Text("Reset") }
+                    Button(onClick = { view = ReferenceGraph.fitView(built) }) { Text(stringResource(R.string.reference_graph_fit)) }
+                    Button(onClick = { view = ReferenceGraph.DEFAULT_VIEW }) { Text(stringResource(R.string.reference_graph_reset)) }
                 }
 
                 Row(
@@ -464,7 +467,7 @@ internal fun GraphSection() {
                 ) {
                     Button(onClick = {
                         if (!ReferenceGraphExport.hasDrawableContent(built)) {
-                            status = "Add an expression that draws something before exporting an image."
+                            status = context.getString(R.string.reference_graph_export_need_curve)
                             return@Button
                         }
                         val plan = ReferenceGraphExport.plan(
@@ -480,34 +483,38 @@ internal fun GraphSection() {
                             built, view, showMinorGrid, showLabels, piTicks, degrees,
                             background, imageState, surfaceColor, false,
                         )
-                        exporting = "Rendering PNG ${plan.width} × ${plan.height}…"
+                        exporting = context.getString(
+                            R.string.reference_graph_rendering_png,
+                            plan.width,
+                            plan.height
+                        )
                         scope.launch {
                             val bytes = withContext(Dispatchers.Default) {
                                 runCatching { renderGraphPng(scene, plan) }.getOrNull()
                             }
                             exporting = null
                             if (bytes == null) {
-                                status = "The image could not be encoded on this device."
+                                status = context.getString(R.string.reference_graph_encode_failed)
                                 return@launch
                             }
                             val name = ReferenceGraphExport.fileName("graph", Date(), "png")
                             pending = PendingGraphExport(name, bytes, "image/png")
                             pngLauncher.launch(name)
                         }
-                    }) { Text("Export PNG") }
+                    }) { Text(stringResource(R.string.reference_graph_export_png)) }
                     OutlinedButton(onClick = {
                         val csv = ReferenceGraphExport.tableCsv(tableExport.rows, tableExport.headers)
                         if (csv.isEmpty()) {
-                            status = "Add a data point before exporting a CSV."
+                            status = context.getString(R.string.reference_graph_csv_empty)
                             return@OutlinedButton
                         }
                         val name = ReferenceGraphExport.fileName("graph-data", Date(), "csv")
                         pending = PendingGraphExport(name, "$csv\n".toByteArray(Charsets.UTF_8), "text/csv")
                         csvLauncher.launch(name)
-                    }) { Text("Export CSV") }
+                    }) { Text(stringResource(R.string.reference_graph_export_csv)) }
                     OutlinedButton(onClick = {
                         if (!ReferenceGraphExport.hasDrawableContent(built)) {
-                            status = "Add an expression that draws something before printing."
+                            status = context.getString(R.string.reference_graph_print_empty)
                             return@OutlinedButton
                         }
                         val plan = ReferenceGraphExport.plan(
@@ -523,20 +530,20 @@ internal fun GraphSection() {
                             built, view, showMinorGrid, showLabels, piTicks, degrees,
                             background, imageState, surfaceColor, false,
                         )
-                        exporting = "Preparing the print sheet…"
+                        exporting = context.getString(R.string.reference_graph_preparing_print)
                         scope.launch {
                             val bytes = withContext(Dispatchers.Default) {
                                 runCatching { renderGraphPng(scene, plan) }.getOrNull()
                             }
                             if (bytes == null) {
                                 exporting = null
-                                status = "The image could not be encoded on this device."
+                                status = context.getString(R.string.reference_graph_encode_failed)
                                 return@launch
                             }
                             val dataUrl = "data:image/png;base64," +
                                 Base64.encodeToString(bytes, Base64.NO_WRAP)
                             val printed = ReferenceGraphExport.printDocument(
-                                title = "Graph",
+                                title = context.getString(R.string.reference_graph_print_title),
                                 imageDataUrl = dataUrl,
                                 expressions = entries.map { if (it.isFolder) "" else it.text },
                                 view = view,
@@ -556,7 +563,7 @@ internal fun GraphSection() {
                             )
                             htmlLauncher.launch(name)
                         }
-                    }) { Text("Print sheet") }
+                    }) { Text(stringResource(R.string.reference_graph_print_sheet)) }
                 }
                 exporting?.let { Text(it, style = MaterialTheme.typography.labelSmall) }
 
@@ -588,10 +595,16 @@ internal fun GraphSection() {
                                     modifier = Modifier.weight(1f),
                                 )
                             } else {
-                                Text("Set min below max to use the slider.", style = MaterialTheme.typography.labelSmall)
+                                Text(
+                                    stringResource(R.string.reference_graph_slider_hint),
+                                    style = MaterialTheme.typography.labelSmall
+                                )
                             }
                             TextButton(onClick = { playing = if (playing == name) null else name }) {
-                                Text(if (playing == name) "Pause" else "Play")
+                                Text(
+                                    if (playing == name) stringResource(R.string.reference_graph_pause)
+                                    else stringResource(R.string.reference_graph_play)
+                                )
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
@@ -617,7 +630,11 @@ internal fun GraphSection() {
                 }
                 built.rows.filter { it.kind == "regression" && it.parameters.isNotEmpty() }.forEach { row ->
                     val parts = row.parameters.map { "${it.name} = ${ReferenceGraph.formatGraphFit(it.value)}" }.toMutableList()
-                    parts += if (row.r2 == null) "R² —" else "R² = ${ReferenceGraph.formatGraphFit(row.r2)}"
+                    parts += if (row.r2 == null) {
+                        stringResource(R.string.reference_graph_r2_none)
+                    } else {
+                        stringResource(R.string.reference_graph_r2, ReferenceGraph.formatGraphFit(row.r2))
+                    }
                     Text(parts.joinToString(" · "), style = MaterialTheme.typography.labelSmall)
                 }
                 val drawn = built.rows.count { row ->
@@ -625,11 +642,15 @@ internal fun GraphSection() {
                         row.markers.isNotEmpty() || row.region != null || row.polygon.isNotEmpty())
                 }
                 Text(
-                    if (drawn == 0) "No curve is visible in this window." else
-                        "$drawn row${if (drawn == 1) "" else "s"} in view. " +
-                            "Window x ${ReferenceGraph.formatTickValue(view.xMin)} to " +
-                            "${ReferenceGraph.formatTickValue(view.xMax)}, y ${ReferenceGraph.formatTickValue(view.yMin)} to " +
-                            "${ReferenceGraph.formatTickValue(view.yMax)}.",
+                    if (drawn == 0) stringResource(R.string.reference_graph_no_curve)
+                    else stringResource(
+                        R.string.reference_graph_rows_in_view,
+                        drawn,
+                        ReferenceGraph.formatTickValue(view.xMin),
+                        ReferenceGraph.formatTickValue(view.xMax),
+                        ReferenceGraph.formatTickValue(view.yMin),
+                        ReferenceGraph.formatTickValue(view.yMax)
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline,
                 )
@@ -639,26 +660,25 @@ internal fun GraphSection() {
 
     if (!complexMode) {
         Text(
-            "Background image",
+            stringResource(R.string.reference_graph_background),
             style = MaterialTheme.typography.titleSmall,
             modifier = Modifier.padding(top = McqSpacing.s12),
         )
         Text(
-            "Choose a local image, then calibrate two image points. Image points run from 0 to 1 across and down. " +
-                "The image is painted beneath the grid, axes and curves, so the PNG and print sheet carry the same scene.",
+            stringResource(R.string.reference_graph_background_body),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.outline,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-            Button(onClick = { imagePicker.launch(arrayOf("image/*")) }) { Text("Choose image") }
+            Button(onClick = { imagePicker.launch(arrayOf("image/*")) }) { Text(stringResource(R.string.reference_graph_choose_image)) }
             OutlinedButton(onClick = {
                 imageState = ReferenceGraphImage.State()
-                status = "Background image removed."
-            }) { Text("Remove image") }
+                status = context.getString(R.string.reference_graph_image_removed)
+            }) { Text(stringResource(R.string.reference_graph_remove_image)) }
         }
         if (imageState.path.isNotBlank()) {
             Text(
-                "Image: ${imageState.path}",
+                stringResource(R.string.reference_graph_image_line, imageState.path),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline,
             )
@@ -666,12 +686,12 @@ internal fun GraphSection() {
         if (backgroundError.isNotEmpty()) {
             Text(backgroundError, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         }
-        GraphImagePointRow("Image point 1", imageState.pointA) { point ->
+        GraphImagePointRow(stringResource(R.string.reference_graph_image_point, 1), imageState.pointA) { point ->
             imageState = ReferenceGraphImage.normalize(imageState.copy(pointA = point))
             val placed = ReferenceGraphImage.placement(imageState)
             status = if (placed.ok) ReferenceGraphImage.summary(imageState) else placed.message
         }
-        GraphImagePointRow("Image point 2", imageState.pointB) { point ->
+        GraphImagePointRow(stringResource(R.string.reference_graph_image_point, 2), imageState.pointB) { point ->
             imageState = ReferenceGraphImage.normalize(imageState.copy(pointB = point))
             val placed = ReferenceGraphImage.placement(imageState)
             status = if (placed.ok) ReferenceGraphImage.summary(imageState) else placed.message
@@ -681,7 +701,7 @@ internal fun GraphSection() {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8),
         ) {
-            Text("opacity", style = MaterialTheme.typography.labelSmall)
+            Text(stringResource(R.string.reference_graph_opacity), style = MaterialTheme.typography.labelSmall)
             Slider(
                 value = imageState.opacity.toFloat(),
                 onValueChange = { next ->
@@ -701,13 +721,13 @@ internal fun GraphSection() {
         }
 
         Text(
-            "Data table for regression rows",
+            stringResource(R.string.reference_graph_table_title),
             style = MaterialTheme.typography.titleSmall,
             modifier = Modifier.padding(top = McqSpacing.s12),
         )
         Text(
             "A column with an expression is computed from the other columns by name. " +
-                "The regression reads the chosen x and y columns; blank or non-numeric pairs are skipped.",
+                stringResource(R.string.reference_graph_table_body),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.outline,
         )
@@ -741,7 +761,7 @@ internal fun GraphSection() {
                             }
                             columns = nextColumns
                         },
-                        label = { Text("Column ${index + 1}") },
+                        label = { Text(stringResource(R.string.reference_graph_column, index + 1)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -750,7 +770,7 @@ internal fun GraphSection() {
                         onValueChange = { next ->
                             columns = columns.toMutableList().also { it[index] = it[index].copy(expression = next) }
                         },
-                        label = { Text("Expression (optional)") },
+                        label = { Text(stringResource(R.string.reference_graph_expression_optional)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -769,7 +789,7 @@ internal fun GraphSection() {
                             regressionY = chosen.y
                         },
                         enabled = columns.size > ReferenceGraphTable.MIN_COLUMNS,
-                    ) { Text("Remove column") }
+                    ) { Text(stringResource(R.string.reference_graph_remove_column)) }
                 }
             }
         }
@@ -781,14 +801,14 @@ internal fun GraphSection() {
                 )
                 tableRows = ReferenceGraphTable.normalizeRows(tableRows, next)
                 columns = next
-            }, enabled = columns.size < ReferenceGraphTable.MAX_COLUMNS) { Text("Add column") }
+            }, enabled = columns.size < ReferenceGraphTable.MAX_COLUMNS) { Text(stringResource(R.string.reference_graph_add_column)) }
             TextButton(onClick = {
                 if (tableRows.size >= ReferenceGraphTable.MAX_ROWS) return@TextButton
                 tableRows = ReferenceGraphTable.normalizeRows(
                     tableRows + ReferenceGraphTable.Row(emptyMap()),
                     columns,
                 )
-            }, enabled = tableRows.size < ReferenceGraphTable.MAX_ROWS) { Text("Add data point") }
+            }, enabled = tableRows.size < ReferenceGraphTable.MAX_ROWS) { Text(stringResource(R.string.reference_graph_add_point)) }
         }
 
         Row(
@@ -796,7 +816,7 @@ internal fun GraphSection() {
             horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("regression x", style = MaterialTheme.typography.labelSmall)
+            Text(stringResource(R.string.reference_graph_regression_x), style = MaterialTheme.typography.labelSmall)
             normalizedColumns.forEach { column ->
                 FilterChip(
                     selected = chosenPair.x == column.name,
@@ -804,7 +824,7 @@ internal fun GraphSection() {
                     label = { Text(column.name) },
                 )
             }
-            Text("regression y", style = MaterialTheme.typography.labelSmall)
+            Text(stringResource(R.string.reference_graph_regression_y), style = MaterialTheme.typography.labelSmall)
             normalizedColumns.forEach { column ->
                 FilterChip(
                     selected = chosenPair.y == column.name,
@@ -815,7 +835,11 @@ internal fun GraphSection() {
         }
 
         if (tableState.rows.isEmpty()) {
-            Text("No data points yet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+            Text(
+                stringResource(R.string.reference_graph_no_points),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.outline
+            )
         }
         tableState.rows.forEachIndexed { index, row ->
             Row(
@@ -849,7 +873,7 @@ internal fun GraphSection() {
                 }
                 TextButton(onClick = {
                     tableRows = tableRows.filterIndexed { i, _ -> i != index }
-                }) { Text("Remove point") }
+                }) { Text(stringResource(R.string.reference_graph_remove_point)) }
             }
         }
         if (tableState.errors.isNotEmpty()) {
@@ -871,11 +895,7 @@ internal fun GraphSection() {
     }
 
     Text(
-        "Supported rows: explicit y = f(x), implicit equations, inequalities, polar r(theta), parametric " +
-            "pairs with optional t ranges and fill, points and point lists with open/closed labels, slider " +
-            "parameters, function definitions, restrictions, complex domain coloring, and y ~ model " +
-            "regressions over the data table. Folders, a calibrated background image, bounded undo/redo and " +
-            "PNG, CSV and print-sheet export are available here; every image and export stays on this device.",
+        stringResource(R.string.reference_graph_supported),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.outline,
         modifier = Modifier.padding(top = McqSpacing.s8),
@@ -917,7 +937,10 @@ private fun ComplexSection(expression: String, view: GraphView, widthDp: Float) 
         }
     }
     rendered.exceptionOrNull()?.let { error ->
-        Text(error.message ?: "That complex expression is not valid.", color = MaterialTheme.colorScheme.error)
+        Text(
+            error.message ?: stringResource(R.string.reference_graph_complex_invalid),
+            color = MaterialTheme.colorScheme.error
+        )
         return
     }
     val image = rendered.getOrNull() ?: return
@@ -946,8 +969,13 @@ private fun ComplexSection(expression: String, view: GraphView, widthDp: Float) 
         )
     }
     Text(
-        "Domain coloring of ${image.expression}: ${image.width} × ${image.height} samples, " +
-            "${image.finite} finite pixels. Hue is argument and lightness is magnitude.",
+        stringResource(
+            R.string.reference_graph_domain_coloring,
+            image.expression,
+            image.width,
+            image.height,
+            image.finite
+        ),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.outline,
     )
