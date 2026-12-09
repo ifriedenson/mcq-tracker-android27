@@ -36,6 +36,8 @@ import com.mcq_tracker.domain.ReferenceGeometry
 import com.mcq_tracker.domain.ReferenceGeometry.GeometryException
 import com.mcq_tracker.ui.components.SectionCard
 import com.mcq_tracker.ui.tokens.McqSpacing
+import androidx.compose.ui.res.stringResource
+import com.mcq_tracker.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -97,14 +99,14 @@ internal fun GeometrySection() {
     }
 
     fun fail(error: Throwable) {
-        status = error.message ?: "That geometry object could not be created."
+        status = error.message ?: context.getString(R.string.reference_geometry_create_failed)
     }
 
     fun addPoint() {
         runCatching {
             val result = ReferenceGeometry.addPoint(model, pointX.toDoubleOrNull() ?: Double.NaN, pointY.toDoubleOrNull() ?: Double.NaN, pointLabel)
             model = result.model
-            status = "Point ${result.obj.id} added."
+            status = context.getString(R.string.reference_geometry_point_added, result.obj.id)
             first = first.ifBlank { result.obj.id }
             second = second.ifBlank { result.obj.id }
             third = third.ifBlank { second }
@@ -129,7 +131,7 @@ internal fun GeometrySection() {
                 else -> ReferenceGeometry.addSegment(model, first, second)
             }
             model = result.model
-            status = "${result.obj.type} added."
+            status = context.getString(R.string.reference_geometry_object_added, result.obj.type)
             transformSource = transformSource.ifBlank { result.obj.id }
         }.onFailure { fail(it) }
     }
@@ -144,7 +146,7 @@ internal fun GeometrySection() {
             }
             val result = ReferenceGeometry.addTransform(model, transformSource, transformKind, params)
             model = result.model
-            status = "${result.obj.kind} transform added."
+            status = context.getString(R.string.reference_geometry_transform_added, result.obj.kind)
         }.onFailure { fail(it) }
     }
 
@@ -152,54 +154,121 @@ internal fun GeometrySection() {
         val result = ReferenceGeometry.remove(model, id)
         if (result.ok) {
             model = result.model
-            status = "Removed ${result.removed} geometry object${if (result.removed == 1) "" else "s"}."
+            status = context.resources.getQuantityString(
+                R.plurals.reference_geometry_removed,
+                result.removed,
+                result.removed
+            )
         } else {
-            status = "That geometry object no longer exists."
+            status = context.getString(R.string.reference_geometry_missing)
         }
     }
 
-    SectionCard("Geometry") {
+    SectionCard(stringResource(R.string.reference_section_geometry)) {
         Text(
-            "A local Euclidean drawing. Add points by coordinate, then make segments, lines, rays, circles or polygons from those points. " +
-                "Every object is listed with its measurements and can be removed without touching a vault.",
+            stringResource(R.string.reference_geometry_body),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.outline,
         )
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
             NumberEntry("x", pointX, { pointX = it }, Modifier.width(88.dp))
             NumberEntry("y", pointY, { pointY = it }, Modifier.width(88.dp))
-            TextField(pointLabel, { pointLabel = it }, label = { Text("label") }, singleLine = true, modifier = Modifier.width(110.dp))
-            Button(onClick = { addPoint() }, modifier = Modifier.padding(top = McqSpacing.s8)) { Text("Add point") }
+            TextField(
+                pointLabel,
+                { pointLabel = it },
+                label = { Text(stringResource(R.string.reference_geometry_label)) },
+                singleLine = true,
+                modifier = Modifier.width(110.dp)
+            )
+            Button(onClick = { addPoint() }, modifier = Modifier.padding(top = McqSpacing.s8)) {
+                Text(stringResource(R.string.reference_geometry_add_point))
+            }
         }
-        Text("Object type", style = MaterialTheme.typography.labelMedium)
+        Text(stringResource(R.string.reference_geometry_object_type), style = MaterialTheme.typography.labelMedium)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
             GEOMETRY_TYPES.forEach { (value, label) ->
-                FilterChip(selected = type == value, onClick = { type = value }, label = { Text(label) })
+                FilterChip(
+                    selected = type == value,
+                    onClick = { type = value },
+                    label = { Text(stringResource(label)) }
+                )
             }
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-            TextField(first, { first = it }, label = { Text("first point id") }, singleLine = true, modifier = Modifier.width(145.dp))
-            TextField(second, { second = it }, label = { Text("second point id") }, singleLine = true, modifier = Modifier.width(145.dp))
-            TextField(third, { third = it }, label = { Text("third point id") }, singleLine = true, modifier = Modifier.width(145.dp))
+            TextField(
+                first,
+                { first = it },
+                label = { Text(stringResource(R.string.reference_geometry_first_id)) },
+                singleLine = true,
+                modifier = Modifier.width(145.dp)
+            )
+            TextField(
+                second,
+                { second = it },
+                label = { Text(stringResource(R.string.reference_geometry_second_id)) },
+                singleLine = true,
+                modifier = Modifier.width(145.dp)
+            )
+            TextField(
+                third,
+                { third = it },
+                label = { Text(stringResource(R.string.reference_geometry_third_id)) },
+                singleLine = true,
+                modifier = Modifier.width(145.dp)
+            )
         }
         if (type in setOf("intersection", "parallel", "perpendicular")) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-                TextField(sourceA, { sourceA = it }, label = { Text("source A") }, singleLine = true, modifier = Modifier.width(145.dp))
+                TextField(
+                    sourceA,
+                    { sourceA = it },
+                    label = { Text(stringResource(R.string.reference_geometry_source_a)) },
+                    singleLine = true,
+                    modifier = Modifier.width(145.dp)
+                )
                 if (type == "intersection") {
-                    TextField(sourceB, { sourceB = it }, label = { Text("source B") }, singleLine = true, modifier = Modifier.width(145.dp))
+                    TextField(
+                        sourceB,
+                        { sourceB = it },
+                        label = { Text(stringResource(R.string.reference_geometry_source_b)) },
+                        singleLine = true,
+                        modifier = Modifier.width(145.dp)
+                    )
                 }
             }
         }
         if (type == "polygon") {
-            TextField(polygonIds, { polygonIds = it }, label = { Text("polygon point ids") }, placeholder = { Text("p1, p2, p3") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            TextField(
+                polygonIds,
+                { polygonIds = it },
+                label = { Text(stringResource(R.string.reference_geometry_polygon_ids)) },
+                placeholder = { Text(stringResource(R.string.reference_geometry_polygon_hint)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
-        Button(onClick = { addObject() }) { Text("Add object") }
+        Button(onClick = { addObject() }) {
+            Text(stringResource(R.string.reference_geometry_add_object))
+        }
 
-        Text("Transform an object", style = MaterialTheme.typography.labelMedium)
+        Text(
+            stringResource(R.string.reference_geometry_transform_title),
+            style = MaterialTheme.typography.labelMedium
+        )
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-            TextField(transformSource, { transformSource = it }, label = { Text("source id") }, singleLine = true, modifier = Modifier.width(145.dp))
+            TextField(
+                transformSource,
+                { transformSource = it },
+                label = { Text(stringResource(R.string.reference_geometry_source_id)) },
+                singleLine = true,
+                modifier = Modifier.width(145.dp)
+            )
             TRANSFORM_TYPES.forEach { (value, label) ->
-                FilterChip(selected = transformKind == value, onClick = { transformKind = value }, label = { Text(label) })
+                FilterChip(
+                    selected = transformKind == value,
+                    onClick = { transformKind = value },
+                    label = { Text(stringResource(label)) }
+                )
             }
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
@@ -207,18 +276,38 @@ internal fun GeometrySection() {
                 NumberEntry("dx", transformDx, { transformDx = it }, Modifier.width(88.dp))
                 NumberEntry("dy", transformDy, { transformDy = it }, Modifier.width(88.dp))
             }
-            if (transformKind == "rotate") NumberEntry("degrees", transformDegrees, { transformDegrees = it }, Modifier.width(110.dp))
-            if (transformKind == "dilate") NumberEntry("factor", transformFactor, { transformFactor = it }, Modifier.width(88.dp))
-            Button(onClick = { addTransform() }, modifier = Modifier.padding(top = McqSpacing.s8)) { Text("Add transform") }
+            if (transformKind == "rotate") {
+                NumberEntry(
+                    stringResource(R.string.reference_geometry_degrees),
+                    transformDegrees,
+                    { transformDegrees = it },
+                    Modifier.width(110.dp)
+                )
+            }
+            if (transformKind == "dilate") {
+                NumberEntry(
+                    stringResource(R.string.reference_geometry_factor),
+                    transformFactor,
+                    { transformFactor = it },
+                    Modifier.width(88.dp)
+                )
+            }
+            Button(onClick = { addTransform() }, modifier = Modifier.padding(top = McqSpacing.s8)) {
+                Text(stringResource(R.string.reference_geometry_add_transform))
+            }
         }
 
         if (status.isNotEmpty()) {
             Text(status, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
         }
         GeometryCanvas(model, view)
-        Text("Objects", style = MaterialTheme.typography.labelMedium)
+        Text(stringResource(R.string.reference_geometry_objects), style = MaterialTheme.typography.labelMedium)
         if (model.objects.isEmpty()) {
-            Text("Start with a point.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+            Text(
+                stringResource(R.string.reference_geometry_start_with_point),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.outline
+            )
         }
         model.objects.forEach { objectValue ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -228,7 +317,13 @@ internal fun GeometrySection() {
                     modifier = Modifier.weight(1f),
                 )
                 TextButton(onClick = { remove(objectValue.id) }) {
-                    Text("Remove ${objectValue.type} ${objectValue.label.ifEmpty { objectValue.id }}")
+                    Text(
+                        stringResource(
+                            R.string.reference_geometry_remove,
+                            objectValue.type,
+                            objectValue.label.ifEmpty { objectValue.id }
+                        )
+                    )
                 }
             }
         }
@@ -328,24 +423,24 @@ private fun GeometryCanvas(model: ReferenceGeometry.Model, view: ReferenceGeomet
 }
 
 private val GEOMETRY_TYPES = listOf(
-    "segment" to "segment",
-    "line" to "line",
-    "ray" to "ray",
-    "circle" to "circle",
-    "midpoint" to "midpoint",
-    "intersection" to "intersection",
-    "parallel" to "parallel",
-    "perpendicular" to "perpendicular",
-    "perpendicularBisector" to "perp bisector",
-    "angleBisector" to "angle bisector",
-    "circumcircle" to "circumcircle",
-    "polygon" to "polygon",
+    "segment" to R.string.reference_geom_type_segment,
+    "line" to R.string.reference_geom_type_line,
+    "ray" to R.string.reference_geom_type_ray,
+    "circle" to R.string.reference_geom_type_circle,
+    "midpoint" to R.string.reference_geom_type_midpoint,
+    "intersection" to R.string.reference_geom_type_intersection,
+    "parallel" to R.string.reference_geom_type_parallel,
+    "perpendicular" to R.string.reference_geom_type_perpendicular,
+    "perpendicularBisector" to R.string.reference_geom_type_perp_bisector,
+    "angleBisector" to R.string.reference_geom_type_angle_bisector,
+    "circumcircle" to R.string.reference_geom_type_circumcircle,
+    "polygon" to R.string.reference_geom_type_polygon,
 )
 
 private val TRANSFORM_TYPES = listOf(
-    "translate" to "translate",
-    "rotate" to "rotate",
-    "reflectX" to "reflect x",
-    "reflectY" to "reflect y",
-    "dilate" to "dilate",
+    "translate" to R.string.reference_geom_transform_translate,
+    "rotate" to R.string.reference_geom_transform_rotate,
+    "reflectX" to R.string.reference_geom_transform_reflect_x,
+    "reflectY" to R.string.reference_geom_transform_reflect_y,
+    "dilate" to R.string.reference_geom_transform_dilate,
 )
