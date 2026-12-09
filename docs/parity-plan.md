@@ -62,6 +62,8 @@ workflow now releases only when `versionName` is above the highest existing tag.
 | Study tools | Done: the cards, goal and lecture fields and the Cornell steps read from the table |
 | Pomodoro | Done: the phases, clock, plan and settings read from the table |
 | Timed test | Done: setup, the test, the result card and the item detail read from the table |
+| What's new | Done: the screen text reads from the table; the 32 bundled release notes stay English |
+| Welcome | Done: the steps and buttons read from the table; the example question stays English |
 
 ## Rules that hold for every batch
 

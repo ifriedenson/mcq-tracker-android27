@@ -38,10 +38,13 @@ fun WhatsNewScreen(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.whats_new_title), style = MaterialTheme.typography.displayLarge, modifier = Modifier.weight(1f))
-            TextButton(onClick = onBack) { Text("Back") }
+            TextButton(onClick = onBack) { Text(stringResource(R.string.whats_new_back)) }
         }
         if (release == null) {
-            Text("No release notes are bundled.", style = MaterialTheme.typography.bodyMedium)
+            Text(
+                stringResource(R.string.whats_new_empty),
+                style = MaterialTheme.typography.bodyMedium
+            )
         } else {
             SectionCard(release.version) {
                 Text(release.title, style = MaterialTheme.typography.headlineSmall)
@@ -54,6 +57,6 @@ fun WhatsNewScreen(
         Button(
             onClick = onBack,
             modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-        ) { Text("Got it") }
+        ) { Text(stringResource(R.string.whats_new_got_it)) }
     }
 }

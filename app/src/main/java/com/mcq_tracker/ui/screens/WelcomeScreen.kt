@@ -52,7 +52,11 @@ fun WelcomeScreen(
                 .padding(McqSpacing.s16),
             verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
         ) {
-            Text("START HERE", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            Text(
+                stringResource(R.string.welcome_start_here),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
             Text(stringResource(R.string.welcome_title), style = MaterialTheme.typography.displayLarge)
 
             when (state.step) {
@@ -65,27 +69,44 @@ fun WelcomeScreen(
             TextButton(
                 onClick = onFinish,
                 modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-            ) { Text("Skip for now") }
+            ) { Text(stringResource(R.string.welcome_skip)) }
         }
     }
 }
 
 @Composable
 private fun QuickStart(state: WelcomeUi, onTryExample: () -> Unit) {
-    Text(Welcome.LEAD, style = MaterialTheme.typography.bodyMedium)
+    Text(stringResource(R.string.welcome_lead), style = MaterialTheme.typography.bodyMedium)
     Column(verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
         Welcome.SETUP_STEPS.forEachIndexed { index, step ->
             Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s12)) {
                 Text("${index + 1}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                 Column {
-                    Text(step.title, style = MaterialTheme.typography.titleMedium)
-                    Text(step.body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline)
+                    Text(
+                        when (step.id) {
+                            "example" -> stringResource(R.string.welcome_step_example_title)
+                            "answer" -> stringResource(R.string.welcome_step_answer_title)
+                            "review" -> stringResource(R.string.welcome_step_review_title)
+                            else -> step.title
+                        },
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Text(
+                        when (step.id) {
+                            "example" -> stringResource(R.string.welcome_step_example_body)
+                            "answer" -> stringResource(R.string.welcome_step_answer_body)
+                            "review" -> stringResource(R.string.welcome_step_review_body)
+                            else -> step.body
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.outline
+                    )
                 }
             }
         }
     }
 
-    SectionCard("Example question") {
+    SectionCard(stringResource(R.string.welcome_example_card)) {
         Text(Welcome.EXAMPLE.question, style = MaterialTheme.typography.bodyMedium)
         Welcome.EXAMPLE.choices.forEachIndexed { index, choice ->
             Text(
@@ -98,9 +119,14 @@ private fun QuickStart(state: WelcomeUi, onTryExample: () -> Unit) {
             onClick = onTryExample,
             enabled = !state.busy,
             modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-        ) { Text(if (state.busy) "Adding…" else "Try the example question") }
+        ) {
+            Text(
+                if (state.busy) stringResource(R.string.welcome_adding)
+                else stringResource(R.string.welcome_try_example)
+            )
+        }
         Text(
-            "Adds one ordinary question and opens it in practice. You can edit or delete it like any other question.",
+            stringResource(R.string.welcome_example_note),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline
         )
@@ -109,9 +135,9 @@ private fun QuickStart(state: WelcomeUi, onTryExample: () -> Unit) {
 
 @Composable
 private fun AnswerStep(state: WelcomeUi, onOpenPractice: () -> Unit, onMarkAnswer: () -> Unit) {
-    Text("Answer and check", style = MaterialTheme.typography.headlineSmall)
+    Text(stringResource(R.string.welcome_answer_title), style = MaterialTheme.typography.headlineSmall)
     Text(
-        "Choose an answer, submit, and read the explanation. The result is saved to that question.",
+        stringResource(R.string.welcome_answer_body),
         style = MaterialTheme.typography.bodyMedium
     )
     if (state.exampleId != null) {
@@ -121,23 +147,23 @@ private fun AnswerStep(state: WelcomeUi, onOpenPractice: () -> Unit, onMarkAnswe
                 onOpenPractice()
             },
             modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-        ) { Text("Open practice") }
+        ) { Text(stringResource(R.string.welcome_open_practice)) }
     }
     OutlinedButton(
         onClick = onMarkAnswer,
         modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-    ) { Text("Next: the review") }
+    ) { Text(stringResource(R.string.welcome_next_review)) }
 }
 
 @Composable
 private fun ReviewStep(onOpenToday: () -> Unit, onMarkReview: () -> Unit) {
-    Text("Let the review come back", style = MaterialTheme.typography.headlineSmall)
+    Text(stringResource(R.string.welcome_review_title), style = MaterialTheme.typography.headlineSmall)
     Text(
-        "MCQ Tracker schedules the next review. Today shows what is due.",
+        stringResource(R.string.welcome_review_body),
         style = MaterialTheme.typography.bodyMedium
     )
-    SectionCard("Come back tomorrow") {
-        Text(Welcome.TOMORROW, style = MaterialTheme.typography.bodyMedium)
+    SectionCard(stringResource(R.string.welcome_tomorrow_card)) {
+        Text(stringResource(R.string.welcome_tomorrow), style = MaterialTheme.typography.bodyMedium)
     }
     Button(
         onClick = {
@@ -145,9 +171,9 @@ private fun ReviewStep(onOpenToday: () -> Unit, onMarkReview: () -> Unit) {
             onOpenToday()
         },
         modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-    ) { Text("Open Today") }
+    ) { Text(stringResource(R.string.welcome_open_today)) }
     OutlinedButton(
         onClick = onMarkReview,
         modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-    ) { Text("Done") }
+    ) { Text(stringResource(R.string.welcome_done)) }
 }
