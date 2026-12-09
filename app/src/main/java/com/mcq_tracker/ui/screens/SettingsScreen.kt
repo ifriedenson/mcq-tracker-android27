@@ -1,8 +1,5 @@
 package com.mcq_tracker.ui.screens
 
-import androidx.compose.ui.res.stringResource
-import com.mcq_tracker.R
-
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -28,15 +25,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import com.mcq_tracker.R
 import com.mcq_tracker.domain.AppSettings
 import com.mcq_tracker.domain.DailyQuiz
 import com.mcq_tracker.domain.Reminder
 import com.mcq_tracker.domain.SettingsBackup
 import com.mcq_tracker.domain.SettingsRules
-import java.time.LocalDate
 import com.mcq_tracker.ui.components.SectionCard
 import com.mcq_tracker.ui.tokens.McqSpacing
+import java.time.LocalDate
 
 /**
  * The practice settings the engine reads, laid out like the plugin's Review and
@@ -75,9 +74,15 @@ fun SettingsScreen(
     val context = LocalContext.current
     var backupText by remember { mutableStateOf("") }
     var backupStatus by remember { mutableStateOf("") }
+    val savedMessage = stringResource(R.string.settings_backup_saved)
+    val noFileMessage = stringResource(R.string.settings_backup_no_file)
+    val writeFailedMessage = stringResource(R.string.settings_backup_write_failed)
+    val readFailedMessage = stringResource(R.string.settings_backup_read_failed)
+    val restoredMessage = stringResource(R.string.settings_backup_restored)
+
     val backupSaver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri == null) {
-            backupStatus = "No file was written."
+            backupStatus = noFileMessage
             return@rememberLauncherForActivityResult
         }
         val text = backupText
@@ -85,7 +90,7 @@ fun SettingsScreen(
             context.contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray(Charsets.UTF_8)) }
                 ?: error("No output stream")
         }
-        backupStatus = if (written.isSuccess) "Settings saved to that file." else "Could not write the settings file."
+        backupStatus = if (written.isSuccess) savedMessage else writeFailedMessage
     }
     val backupOpener = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -93,7 +98,7 @@ fun SettingsScreen(
             context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
         }.getOrNull()
         if (text == null) {
-            backupStatus = "Could not read that file."
+            backupStatus = readFailedMessage
             return@rememberLauncherForActivityResult
         }
         val restored = SettingsBackup.parse(text)
@@ -101,7 +106,7 @@ fun SettingsScreen(
         if (restored.ok && next != null) {
             onSave(next)
             saved = false
-            backupStatus = "Settings restored from that file."
+            backupStatus = restoredMessage
         } else {
             backupStatus = restored.message
         }
@@ -118,20 +123,21 @@ fun SettingsScreen(
     ) {
         Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.displayLarge)
         Text(
-            "These values are read by every session: the ladder schedules reviews, the labels name the three confidence buttons, and the cap holds due overflow for another day.",
+            stringResource(R.string.settings_intro),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.outline
         )
 
-        SectionCard("Review") {
+        SectionCard(stringResource(R.string.settings_review_title)) {
             OutlinedTextField(
                 value = intervalsText,
                 onValueChange = { intervalsText = it; saved = false },
-                label = { Text("Review intervals (days)") },
+                label = { Text(stringResource(R.string.settings_intervals_label)) },
                 supportingText = {
                     Text(
-                        if (intervalsError) "Enter at least one positive whole number, separated by commas."
-                        else "Days until review after the 1st, 2nd, 3rd… correct answer in a row. A miss always returns in 1 day."
+                        stringResource(
+                            if (intervalsError) R.string.settings_intervals_error else R.string.settings_intervals_help
+                        )
                     )
                 },
                 isError = intervalsError,
@@ -141,11 +147,12 @@ fun SettingsScreen(
             OutlinedTextField(
                 value = labelsText,
                 onValueChange = { labelsText = it; saved = false },
-                label = { Text("Confidence labels") },
+                label = { Text(stringResource(R.string.settings_labels_label)) },
                 supportingText = {
                     Text(
-                        if (labelsError) "Enter exactly three labels, lowest to highest, separated by commas."
-                        else "Three comma-separated labels, lowest to highest."
+                        stringResource(
+                            if (labelsError) R.string.settings_labels_error else R.string.settings_labels_help
+                        )
                     )
                 },
                 isError = labelsError,
@@ -155,82 +162,80 @@ fun SettingsScreen(
             OutlinedTextField(
                 value = capText,
                 onValueChange = { capText = it; saved = false },
-                label = { Text("Due queue daily cap") },
-                supportingText = { Text("0 means no cap. Up to 500 due questions per day; overflow stays due and waits.") },
+                label = { Text(stringResource(R.string.settings_cap_label)) },
+                supportingText = { Text(stringResource(R.string.settings_cap_help)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
         }
 
-        SectionCard("Practice") {
+        SectionCard(stringResource(R.string.settings_practice_title)) {
             OutlinedTextField(
                 value = targetText,
                 onValueChange = { targetText = it; saved = false },
-                label = { Text("Default time target (seconds)") },
-                supportingText = {
-                    Text("Used when a note has no target_seconds property. 0 turns the target off; the clock still counts up.")
-                },
+                label = { Text(stringResource(R.string.settings_target_label)) },
+                supportingText = { Text(stringResource(R.string.settings_target_help)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
             Text(
-                "A note's own target_seconds always wins.",
+                stringResource(R.string.settings_target_note),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
         }
 
-        SectionCard("Study goal") {
+        SectionCard(stringResource(R.string.settings_goal_title)) {
             OutlinedTextField(
                 value = goalText,
                 onValueChange = { goalText = it; saved = false },
-                label = { Text("Daily study goal (minutes)") },
-                supportingText = { Text("Focus and manually logged study count toward it. 5 to 480 minutes.") },
+                label = { Text(stringResource(R.string.settings_goal_label)) },
+                supportingText = { Text(stringResource(R.string.settings_goal_help)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
         }
 
-        SectionCard("Daily quiz") {
+        SectionCard(stringResource(R.string.settings_daily_title)) {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Text("Daily quiz", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.settings_daily_enabled), style = MaterialTheme.typography.bodyMedium)
                 androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
                 Switch(checked = daily.enabled, onCheckedChange = onDailyEnabled)
             }
             OutlinedTextField(
                 value = dailyCountText,
                 onValueChange = { dailyCountText = it },
-                label = { Text("Questions a day") },
-                supportingText = { Text("1 to 50. The same day gives the same set.") },
+                label = { Text(stringResource(R.string.settings_daily_count_label)) },
+                supportingText = { Text(stringResource(R.string.settings_daily_count_help)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Text("Freeze missed days", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.settings_daily_freeze), style = MaterialTheme.typography.bodyMedium)
                 androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
                 Switch(checked = daily.freezeEnabled, onCheckedChange = onDailyFreeze)
             }
             Text(
-                "A freeze protects a missed day once earned; one is earned every ${daily.freezeEvery} completions, up to 3.",
+                stringResource(R.string.settings_daily_freeze_help, daily.freezeEvery),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
             OutlinedButton(
                 onClick = { dailyCountText.toIntOrNull()?.let { onDailyCount(it.coerceIn(1, 50)) } },
                 modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-            ) { Text("Save daily quiz") }
+            ) { Text(stringResource(R.string.settings_daily_save)) }
         }
 
-        SectionCard("Reminders") {
+        SectionCard(stringResource(R.string.settings_reminders_title)) {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Daily study reminder", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.settings_reminder_enabled), style = MaterialTheme.typography.bodyMedium)
                     Text(
-                        "A quiet in-app nudge on Today, at most once a day. It sends nothing and is off by default.",
+                        stringResource(R.string.settings_reminder_enabled_help),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.outline
                     )
@@ -243,30 +248,30 @@ fun SettingsScreen(
                     reminderHourText = it
                     it.trim().toIntOrNull()?.let { hour -> onReminderHour(hour) }
                 },
-                label = { Text("Reminder hour") },
-                supportingText = { Text("The local hour for the in-app nudge, from 0 to 23. Default 9.") },
+                label = { Text(stringResource(R.string.settings_reminder_hour_label)) },
+                supportingText = { Text(stringResource(R.string.settings_reminder_hour_help)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
             Text(
-                "Today's reminder",
+                stringResource(R.string.settings_today_reminder),
                 style = MaterialTheme.typography.bodyMedium
             )
             Text(
-                "Hide today's nudge without changing the schedule.",
+                stringResource(R.string.settings_dismiss_help),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
             OutlinedButton(
                 onClick = onReminderDismiss,
                 modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-            ) { Text("Dismiss today") }
+            ) { Text(stringResource(R.string.settings_dismiss_today)) }
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Operating-system notifications", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.settings_os_label), style = MaterialTheme.typography.bodyMedium)
                     Text(
-                        "Show the daily reminder as a system notification, at most once a day. Off by default; nothing is sent over the network, and the permission prompt appears only when you turn this on or press the button.",
+                        stringResource(R.string.settings_os_help),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.outline
                     )
@@ -281,11 +286,15 @@ fun SettingsScreen(
             OutlinedButton(
                 onClick = onRequestNotificationPermission,
                 modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-            ) { Text("Request permission") }
+            ) { Text(stringResource(R.string.settings_request_permission)) }
         }
 
         if (saved) {
-            Text("Saved.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+            Text(
+                stringResource(R.string.settings_saved),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
         }
 
         Button(
@@ -307,13 +316,11 @@ fun SettingsScreen(
                 }
             },
             modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-        ) { Text("Save settings") }
+        ) { Text(stringResource(R.string.settings_save)) }
 
-        SectionCard("Backup and restore") {
+        SectionCard(stringResource(R.string.settings_backup_title)) {
             Text(
-                "Saves the review ladder, the three confidence labels, the due cap, the time target, " +
-                    "the study goal and the reminder settings as one JSON file. The daily quiz ledger " +
-                    "lives in another store, so it is not part of this file.",
+                stringResource(R.string.settings_backup_help),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.outline
             )
@@ -323,11 +330,11 @@ fun SettingsScreen(
                     backupSaver.launch(SettingsBackup.fileName(LocalDate.now().toString()))
                 },
                 modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-            ) { Text("Export settings") }
+            ) { Text(stringResource(R.string.settings_backup_export)) }
             OutlinedButton(
                 onClick = { backupOpener.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
                 modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-            ) { Text("Restore settings") }
+            ) { Text(stringResource(R.string.settings_backup_restore)) }
             if (backupStatus.isNotBlank()) {
                 Text(backupStatus, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
             }
@@ -336,9 +343,9 @@ fun SettingsScreen(
         OutlinedButton(
             onClick = onData,
             modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-        ) { Text("Data and study bundles") }
+        ) { Text(stringResource(R.string.settings_data_button)) }
         Text(
-            "Browse every local note, export a study bundle for the plugin, or restore one.",
+            stringResource(R.string.settings_data_help),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline
         )
@@ -351,16 +358,19 @@ fun SettingsScreen(
                     saved = false
                 },
                 modifier = Modifier.weight(1f).heightIn(min = McqSpacing.touchMin)
-            ) { Text("Reset defaults") }
+            ) { Text(stringResource(R.string.settings_reset)) }
             OutlinedButton(
                 onClick = onBack,
                 modifier = Modifier.weight(1f).heightIn(min = McqSpacing.touchMin)
-            ) { Text("Back") }
+            ) { Text(stringResource(R.string.settings_back)) }
         }
 
         Text(
-            "Defaults: ${AppSettings.DEFAULT_INTERVALS.joinToString(", ")} days · " +
-                AppSettings.DEFAULT_LABELS.joinToString(", ") + " · no cap.",
+            stringResource(
+                R.string.settings_defaults,
+                AppSettings.DEFAULT_INTERVALS.joinToString(", "),
+                AppSettings.DEFAULT_LABELS.joinToString(", ")
+            ),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline
         )

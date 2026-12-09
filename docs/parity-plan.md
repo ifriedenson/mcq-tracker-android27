@@ -35,7 +35,10 @@ workflow now releases only when `versionName` is above the highest existing tag.
 | Screen titles | Done for 23 screens, including the Practice empty and summary titles |
 | Data screen | Done: every label, button, dialog, status and error message, with plurals for the counts |
 | Data view-model messages | Done: `DataViewModel` reads its messages from the table |
-| All other screens | Still English in Kotlin: buttons, dialogs, status and error text |
+| Settings screen | Done: every label, button, status and error message |
+| Relative times | Done: `DataBrowser.relative` returns a bucket, and the Data screen turns it into words |
+| Practice tools text | Still English in `domain/PracticeTools.kt`: tool labels, descriptions, shortcut labels and directions |
+| Today, Practice, Study workspace, Reference and its sections, Insights | Still English in Kotlin: buttons, dialogs, status and error text |
 
 ## Rules that hold for every batch
 

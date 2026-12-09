@@ -221,6 +221,11 @@ class StudyBundleTest {
         assertEquals(1, DataBrowser.filter(rows, "lecture").size)
         assertEquals(1, DataBrowser.filter(rows, "", pinnedOnly = true, pinned = listOf("Cards/cell-card.md")).size)
         assertFalse(DataBrowser.filter(rows, "missing").isNotEmpty())
-        assertEquals("just now", DataBrowser.relative(1000L, 1500L))
+        // The domain returns a bucket; the screen turns it into words.
+        assertEquals(DataBrowser.Relative.Now, DataBrowser.relative(1000L, 1500L))
+        assertEquals(DataBrowser.Relative.Minutes(5), DataBrowser.relative(1000L, 301_000L))
+        assertEquals(DataBrowser.Relative.Hours(2), DataBrowser.relative(1000L, 7_201_000L))
+        assertEquals(DataBrowser.Relative.Days(3), DataBrowser.relative(1000L, 259_201_000L))
+        assertEquals(null, DataBrowser.relative(0L, 1500L))
     }
 }

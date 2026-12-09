@@ -106,4 +106,66 @@
         <item quantity="one">Añadir %d nota</item>
         <item quantity="other">Añadir %d notas</item>
     </plurals>
+
+    <!-- Tiempos relativos -->
+    <string name="data_relative_now">ahora mismo</string>
+    <string name="data_relative_minutes">hace %1$d min</string>
+    <string name="data_relative_hours">hace %1$d h</string>
+    <plurals name="data_relative_days">
+        <item quantity="one">hace %d día</item>
+        <item quantity="other">hace %d días</item>
+    </plurals>
+
+    <!-- Pantalla de ajustes -->
+    <string name="settings_intro">Cada sesión lee estos valores: la escalera programa los repasos, las etiquetas nombran los tres botones de confianza y el límite deja el exceso de preguntas pendientes para otro día.</string>
+    <string name="settings_review_title">Repaso</string>
+    <string name="settings_intervals_label">Intervalos de repaso (días)</string>
+    <string name="settings_intervals_error">Escribe al menos un número entero positivo, separado por comas.</string>
+    <string name="settings_intervals_help">Días hasta el repaso tras la 1.ª, 2.ª, 3.ª… respuesta correcta seguida. Un fallo siempre vuelve en 1 día.</string>
+    <string name="settings_labels_label">Etiquetas de confianza</string>
+    <string name="settings_labels_error">Escribe exactamente tres etiquetas, de menor a mayor, separadas por comas.</string>
+    <string name="settings_labels_help">Tres etiquetas separadas por comas, de menor a mayor.</string>
+    <string name="settings_cap_label">Límite diario de la cola</string>
+    <string name="settings_cap_help">0 significa sin límite. Hasta 500 preguntas pendientes al día; el exceso sigue pendiente y espera.</string>
+    <string name="settings_practice_title">Práctica</string>
+    <string name="settings_target_label">Tiempo objetivo por defecto (segundos)</string>
+    <string name="settings_target_help">Se usa cuando una nota no tiene la propiedad target_seconds. 0 desactiva el objetivo; el reloj sigue contando.</string>
+    <string name="settings_target_note">El target_seconds de la propia nota siempre manda.</string>
+    <string name="settings_goal_title">Meta de estudio</string>
+    <string name="settings_goal_label">Meta diaria de estudio (minutos)</string>
+    <string name="settings_goal_help">El tiempo de concentración y el estudio registrado a mano cuentan para la meta. De 5 a 480 minutos.</string>
+    <string name="settings_daily_title">Cuestionario diario</string>
+    <string name="settings_daily_enabled">Cuestionario diario</string>
+    <string name="settings_daily_count_label">Preguntas al día</string>
+    <string name="settings_daily_count_help">De 1 a 50. El mismo día da el mismo conjunto.</string>
+    <string name="settings_daily_freeze">Congelar días perdidos</string>
+    <string name="settings_daily_freeze_help">Una congelación protege un día perdido cuando la ganas; ganas una cada %1$d finalizaciones, hasta 3.</string>
+    <string name="settings_daily_save">Guardar cuestionario diario</string>
+    <string name="settings_reminders_title">Recordatorios</string>
+    <string name="settings_reminder_enabled">Recordatorio diario de estudio</string>
+    <string name="settings_reminder_enabled_help">Un aviso discreto dentro de la app en Hoy, como máximo una vez al día. No envía nada y está desactivado por defecto.</string>
+    <string name="settings_reminder_hour_label">Hora del recordatorio</string>
+    <string name="settings_reminder_hour_help">La hora local del aviso, de 0 a 23. Por defecto, 9.</string>
+    <string name="settings_today_reminder">Recordatorio de hoy</string>
+    <string name="settings_dismiss_help">Oculta el aviso de hoy sin cambiar la programación.</string>
+    <string name="settings_dismiss_today">Descartar por hoy</string>
+    <string name="settings_os_label">Notificaciones del sistema</string>
+    <string name="settings_os_help">Muestra el recordatorio diario como notificación del sistema, como máximo una vez al día. Desactivado por defecto; no se envía nada por la red y el permiso solo se pide al activarlo o al pulsar el botón.</string>
+    <string name="settings_request_permission">Pedir permiso</string>
+    <string name="settings_backup_title">Copia de seguridad y restauración</string>
+    <string name="settings_backup_help">Guarda la escalera de repaso, las tres etiquetas de confianza, el límite diario, el tiempo objetivo, la meta de estudio y los recordatorios en un único archivo JSON. El registro del cuestionario diario vive en otro almacén, así que no forma parte de este archivo.</string>
+    <string name="settings_backup_export">Exportar ajustes</string>
+    <string name="settings_backup_restore">Restaurar ajustes</string>
+    <string name="settings_backup_saved">Ajustes guardados en ese archivo.</string>
+    <string name="settings_backup_no_file">No se escribió ningún archivo.</string>
+    <string name="settings_backup_write_failed">No se pudo escribir el archivo de ajustes.</string>
+    <string name="settings_backup_read_failed">No se pudo leer ese archivo.</string>
+    <string name="settings_backup_restored">Ajustes restaurados desde ese archivo.</string>
+    <string name="settings_saved">Guardado.</string>
+    <string name="settings_save">Guardar ajustes</string>
+    <string name="settings_data_button">Datos y paquetes de estudio</string>
+    <string name="settings_data_help">Explora todas las notas locales, exporta un paquete de estudio para el plugin o restaura uno.</string>
+    <string name="settings_reset">Restablecer valores</string>
+    <string name="settings_back">Volver</string>
+    <string name="settings_defaults">Valores por defecto: %1$s días · %2$s · sin límite.</string>
 </resources>

@@ -85,17 +85,31 @@ object DataBrowser {
         }
     }
 
-    /** The plugin's relative buckets, with a plain date once the gap reaches two weeks. */
-    fun relative(then: Long, now: Long): String {
-        if (then <= 0L || now < then) return ""
+    /**
+     * The plugin's relative buckets, with a plain date once the gap reaches two
+     * weeks. The words belong to the screen, so this returns the bucket and its
+     * value instead of a finished English sentence.
+     */
+    sealed class Relative {
+        object Now : Relative()
+        data class Minutes(val value: Long) : Relative()
+        data class Hours(val value: Long) : Relative()
+        data class Days(val value: Long) : Relative()
+        data class Date(val text: String) : Relative()
+    }
+
+    fun relative(then: Long, now: Long): Relative? {
+        if (then <= 0L || now < then) return null
         val seconds = (now - then) / 1000
         return when {
-            seconds < 60 -> "just now"
-            seconds < 3600 -> "${seconds / 60} min ago"
-            seconds < 86400 -> "${seconds / 3600} hr ago"
-            seconds < 14 * 86400 -> "${seconds / 86400} day${if (seconds / 86400 == 1L) "" else "s"} ago"
-            else -> DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.ROOT)
-                .format(Instant.ofEpochMilli(then).atZone(ZoneId.systemDefault()))
+            seconds < 60 -> Relative.Now
+            seconds < 3600 -> Relative.Minutes(seconds / 60)
+            seconds < 86400 -> Relative.Hours(seconds / 3600)
+            seconds < 14 * 86400 -> Relative.Days(seconds / 86400)
+            else -> Relative.Date(
+                DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.ROOT)
+                    .format(Instant.ofEpochMilli(then).atZone(ZoneId.systemDefault()))
+            )
         }
     }
 

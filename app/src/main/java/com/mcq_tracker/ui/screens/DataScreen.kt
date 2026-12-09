@@ -177,7 +177,7 @@ fun DataScreen(vm: DataViewModel, onBack: () -> Unit) {
                         Column(Modifier.weight(1f)) {
                             Text(row.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
-                                listOf(row.kind, row.meta, DataBrowser.relative(row.updatedAt, System.currentTimeMillis()))
+                                listOf(row.kind, row.meta, relativeText(row.updatedAt))
                                     .filter { it.isNotBlank() }.joinToString(" · "),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.outline,
@@ -378,5 +378,21 @@ fun DataScreen(vm: DataViewModel, onBack: () -> Unit) {
         )
     }
 }
+
+/** The relative time in the user's language; the domain returns a bucket, not a sentence. */
+@Composable
+private fun relativeText(then: Long): String =
+    when (val relative = DataBrowser.relative(then, System.currentTimeMillis())) {
+        null -> ""
+        DataBrowser.Relative.Now -> stringResource(R.string.data_relative_now)
+        is DataBrowser.Relative.Minutes -> stringResource(R.string.data_relative_minutes, relative.value)
+        is DataBrowser.Relative.Hours -> stringResource(R.string.data_relative_hours, relative.value)
+        is DataBrowser.Relative.Days -> pluralStringResource(
+            R.plurals.data_relative_days,
+            relative.value.toInt(),
+            relative.value.toInt()
+        )
+        is DataBrowser.Relative.Date -> relative.text
+    }
 
 private data class PendingFile(val name: String, val bytes: ByteArray, val text: String, val mime: String)

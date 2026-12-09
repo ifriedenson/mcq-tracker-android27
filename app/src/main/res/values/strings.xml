@@ -106,4 +106,66 @@
         <item quantity="one">Add %d note</item>
         <item quantity="other">Add %d notes</item>
     </plurals>
+
+    <!-- Relative times -->
+    <string name="data_relative_now">just now</string>
+    <string name="data_relative_minutes">%1$d min ago</string>
+    <string name="data_relative_hours">%1$d hr ago</string>
+    <plurals name="data_relative_days">
+        <item quantity="one">%d day ago</item>
+        <item quantity="other">%d days ago</item>
+    </plurals>
+
+    <!-- Settings screen -->
+    <string name="settings_intro">These values are read by every session: the ladder schedules reviews, the labels name the three confidence buttons, and the cap holds due overflow for another day.</string>
+    <string name="settings_review_title">Review</string>
+    <string name="settings_intervals_label">Review intervals (days)</string>
+    <string name="settings_intervals_error">Enter at least one positive whole number, separated by commas.</string>
+    <string name="settings_intervals_help">Days until review after the 1st, 2nd, 3rd… correct answer in a row. A miss always returns in 1 day.</string>
+    <string name="settings_labels_label">Confidence labels</string>
+    <string name="settings_labels_error">Enter exactly three labels, lowest to highest, separated by commas.</string>
+    <string name="settings_labels_help">Three comma-separated labels, lowest to highest.</string>
+    <string name="settings_cap_label">Due queue daily cap</string>
+    <string name="settings_cap_help">0 means no cap. Up to 500 due questions per day; overflow stays due and waits.</string>
+    <string name="settings_practice_title">Practice</string>
+    <string name="settings_target_label">Default time target (seconds)</string>
+    <string name="settings_target_help">Used when a note has no target_seconds property. 0 turns the target off; the clock still counts up.</string>
+    <string name="settings_target_note">A note\'s own target_seconds always wins.</string>
+    <string name="settings_goal_title">Study goal</string>
+    <string name="settings_goal_label">Daily study goal (minutes)</string>
+    <string name="settings_goal_help">Focus and manually logged study count toward it. 5 to 480 minutes.</string>
+    <string name="settings_daily_title">Daily quiz</string>
+    <string name="settings_daily_enabled">Daily quiz</string>
+    <string name="settings_daily_count_label">Questions a day</string>
+    <string name="settings_daily_count_help">1 to 50. The same day gives the same set.</string>
+    <string name="settings_daily_freeze">Freeze missed days</string>
+    <string name="settings_daily_freeze_help">A freeze protects a missed day once earned; one is earned every %1$d completions, up to 3.</string>
+    <string name="settings_daily_save">Save daily quiz</string>
+    <string name="settings_reminders_title">Reminders</string>
+    <string name="settings_reminder_enabled">Daily study reminder</string>
+    <string name="settings_reminder_enabled_help">A quiet in-app nudge on Today, at most once a day. It sends nothing and is off by default.</string>
+    <string name="settings_reminder_hour_label">Reminder hour</string>
+    <string name="settings_reminder_hour_help">The local hour for the in-app nudge, from 0 to 23. Default 9.</string>
+    <string name="settings_today_reminder">Today\'s reminder</string>
+    <string name="settings_dismiss_help">Hide today\'s nudge without changing the schedule.</string>
+    <string name="settings_dismiss_today">Dismiss today</string>
+    <string name="settings_os_label">Operating-system notifications</string>
+    <string name="settings_os_help">Show the daily reminder as a system notification, at most once a day. Off by default; nothing is sent over the network, and the permission prompt appears only when you turn this on or press the button.</string>
+    <string name="settings_request_permission">Request permission</string>
+    <string name="settings_backup_title">Backup and restore</string>
+    <string name="settings_backup_help">Saves the review ladder, the three confidence labels, the due cap, the time target, the study goal and the reminder settings as one JSON file. The daily quiz ledger lives in another store, so it is not part of this file.</string>
+    <string name="settings_backup_export">Export settings</string>
+    <string name="settings_backup_restore">Restore settings</string>
+    <string name="settings_backup_saved">Settings saved to that file.</string>
+    <string name="settings_backup_no_file">No file was written.</string>
+    <string name="settings_backup_write_failed">Could not write the settings file.</string>
+    <string name="settings_backup_read_failed">Could not read that file.</string>
+    <string name="settings_backup_restored">Settings restored from that file.</string>
+    <string name="settings_saved">Saved.</string>
+    <string name="settings_save">Save settings</string>
+    <string name="settings_data_button">Data and study bundles</string>
+    <string name="settings_data_help">Browse every local note, export a study bundle for the plugin, or restore one.</string>
+    <string name="settings_reset">Reset defaults</string>
+    <string name="settings_back">Back</string>
+    <string name="settings_defaults">Defaults: %1$s days · %2$s · no cap.</string>
 </resources>
