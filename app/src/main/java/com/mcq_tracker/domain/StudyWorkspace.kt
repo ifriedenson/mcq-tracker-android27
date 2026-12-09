@@ -150,7 +150,7 @@ object StudyWorkspace {
         val graded: Boolean get() = grades.isNotEmpty()
     }
 
-    data class HealthCheck(val id: String, val level: String, val text: String)
+    data class HealthCheck(val id: String, val level: String, val text: String, val values: List<String> = emptyList())
 
     data class CourseHealthRow(
         val name: String,
@@ -789,7 +789,13 @@ object StudyWorkspace {
                 checks += HealthCheck(
                     "attendance",
                     "warn",
-                    "Attendance is ${course.attendance}% (${course.lectures} of ${course.lectures + course.absences}), under the $attendanceThreshold% target."
+                    "Attendance is ${course.attendance}% (${course.lectures} of ${course.lectures + course.absences}), under the $attendanceThreshold% target.",
+                    listOf(
+                        course.attendance.toString(),
+                        course.lectures.toString(),
+                        (course.lectures + course.absences).toString(),
+                        attendanceThreshold.toString()
+                    )
                 )
             }
             val overdue = state.tasks.filter { task ->
@@ -799,7 +805,8 @@ object StudyWorkspace {
                 checks += HealthCheck(
                     "tasks",
                     "warn",
-                    "${overdue.size} open ${if (overdue.size == 1) "task is" else "tasks are"} overdue for this course."
+                    "${overdue.size} open ${if (overdue.size == 1) "task is" else "tasks are"} overdue for this course.",
+                    listOf(overdue.size.toString())
                 )
             }
             val plans = state.plans.filter { sameCourse(it.course, course.name) }.filter { it.examDate.isNotEmpty() && it.examDate >= day }
@@ -815,7 +822,8 @@ object StudyWorkspace {
                     checks += HealthCheck(
                         "exam",
                         "warn",
-                        "Exam in $daysLeft ${if (daysLeft == 1) "day" else "days"} with $remaining topic ${if (remaining == 1) "pass" else "passes"} left."
+                        "Exam in $daysLeft ${if (daysLeft == 1) "day" else "days"} with $remaining topic ${if (remaining == 1) "pass" else "passes"} left.",
+                        listOf(daysLeft.toString(), remaining.toString())
                     )
                 }
             }

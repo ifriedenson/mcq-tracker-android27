@@ -1972,7 +1972,7 @@ private fun CourseHealthSection(state: StudyUi, vm: StudyViewModel) {
                 )
                 row.checks.forEach { check ->
                     Text(
-                        "${if (check.level == "warn") "⚠" else "·"} ${check.text}",
+                        "${if (check.level == "warn") "⚠" else "·"} ${healthCheckText(check)}",
                         style = MaterialTheme.typography.labelSmall,
                         color = if (check.level == "warn") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline
                     )
@@ -2015,6 +2015,27 @@ private fun blockTypeLabel(value: String): String = when (value) {
     "practice" -> stringResource(R.string.study_block_type_practice)
     "other" -> stringResource(R.string.study_block_type_other)
     else -> value
+}
+
+@Composable
+private fun healthCheckText(check: StudyWorkspace.HealthCheck): String {
+    val values = check.values
+    return when (check.id) {
+        "grades" -> stringResource(R.string.study_check_grades)
+        "lectures" -> stringResource(R.string.study_check_lectures)
+        "attendance" -> if (values.size >= 4) {
+            stringResource(R.string.study_check_attendance, values[0], values[1], values[2], values[3])
+        } else check.text
+        "tasks" -> if (values.isNotEmpty()) {
+            stringResource(R.string.study_check_tasks, values[0].toIntOrNull() ?: 0)
+        } else check.text
+        "exam" -> if (values.size >= 2) {
+            stringResource(R.string.study_check_exam, values[0].toIntOrNull() ?: 0, values[1].toIntOrNull() ?: 0)
+        } else check.text
+        "folder" -> stringResource(R.string.study_check_folder)
+        "clear" -> stringResource(R.string.study_check_clear)
+        else -> check.text
+    }
 }
 
 @Composable

@@ -32,6 +32,6 @@ export GRADLE_USER_HOME=$HOME/.gradle
 Spanish is partly translated. Navigation, every screen title, the Data screen, the Settings screen,
 the Practice tools sheet, the Today screen and the Practice screen read their text from
 `app/src/main/res/values/strings.xml`, and `values-es/strings.xml` holds a complete Spanish version
-of those 870 keys. The other screens still hold English text in Kotlin.
+of those 932 keys. The other screens still hold English text in Kotlin.
 `StringResourceParityTest` fails the build when a key or a format argument is missing from the
 Spanish file. Notes, schedules and settings stay canonical English.

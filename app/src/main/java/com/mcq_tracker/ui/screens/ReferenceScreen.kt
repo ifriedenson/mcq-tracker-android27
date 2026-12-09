@@ -51,20 +51,20 @@ import com.mcq_tracker.ui.components.SectionCard
 import com.mcq_tracker.ui.tokens.McqSpacing
 
 private val SECTIONS = listOf(
-    "formulas" to "Formulas",
-    "structures" to "Structures",
-    "units" to "Unit converter",
-    "calculator" to "Calculator",
-    "graph" to "Graph",
-    "geometry" to "Geometry",
-    "threeD" to "3D",
-    "fields" to "Vector field",
-    "matrix" to "Matrix",
-    "constants" to "Constants",
-    "elements" to "Periodic table",
-    "sheets" to "Sheets",
-    "ap" to "AP score",
-    "apResources" to "AP resources"
+    "formulas" to R.string.reference_section_formulas,
+    "structures" to R.string.reference_section_structures,
+    "units" to R.string.reference_section_units,
+    "calculator" to R.string.reference_section_calculator,
+    "graph" to R.string.reference_section_graph,
+    "geometry" to R.string.reference_section_geometry,
+    "threeD" to R.string.reference_section_three_d,
+    "fields" to R.string.reference_section_fields,
+    "matrix" to R.string.reference_section_matrix,
+    "constants" to R.string.reference_section_constants,
+    "elements" to R.string.reference_section_elements,
+    "sheets" to R.string.reference_section_sheets,
+    "ap" to R.string.reference_section_ap,
+    "apResources" to R.string.reference_section_ap_resources
 )
 
 /** The local Reference view: browse, search and entry detail for its static sections. */
@@ -80,12 +80,12 @@ fun ReferenceScreen(onBack: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.reference_title), style = MaterialTheme.typography.displayLarge)
                 Text(
-                    "Bundled formulas, constants, units, structures, graphs, matrices, sheets, AP score estimates and official AP links. Everything is local and works offline.",
+                    stringResource(R.string.reference_body),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline
                 )
             }
-            TextButton(onClick = onBack) { Text("Back") }
+            TextButton(onClick = onBack) { Text(stringResource(R.string.reference_back)) }
         }
         ScrollableTabRow(selectedTabIndex = selected, edgePadding = McqSpacing.s12) {
             SECTIONS.forEach { (id, label) ->
@@ -93,7 +93,7 @@ fun ReferenceScreen(onBack: () -> Unit) {
                     selected = section == id,
                     onClick = { section = id },
                     modifier = Modifier.heightIn(min = McqSpacing.touchMin),
-                    text = { Text(label) }
+                    text = { Text(stringResource(label)) }
                 )
             }
         }
@@ -129,8 +129,8 @@ private fun FormulasSection() {
     TextField(
         value = query,
         onValueChange = { query = it },
-        label = { Text("Search formulas") },
-        placeholder = { Text("e.g. quadratic") },
+        label = { Text(stringResource(R.string.reference_search_formulas)) },
+        placeholder = { Text(stringResource(R.string.reference_search_formulas_hint)) },
         singleLine = true,
         modifier = Modifier.fillMaxWidth()
     )
@@ -148,15 +148,15 @@ private fun FormulasSection() {
     }
     if (subject == "chemistry") {
         Text(
-            "Chemistry equations and constants follow the AP Chemistry Equations and Constants (2025).",
+            stringResource(R.string.reference_chemistry_note),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline
         )
     }
     val formulas = ReferenceCatalog.searchFormulas(query, subject)
     Text(
-        if (formulas.isEmpty()) "No formulas match that search." else
-            "${formulas.size} formula${if (formulas.size == 1) "" else "s"} match",
+        if (formulas.isEmpty()) stringResource(R.string.reference_no_formula_match)
+        else stringResource(R.string.reference_formula_count, formulas.size),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.outline
     )
@@ -193,14 +193,14 @@ private fun ConstantsSection() {
     TextField(
         value = query,
         onValueChange = { query = it },
-        label = { Text("Search constants") },
+        label = { Text(stringResource(R.string.reference_search_constants)) },
         singleLine = true,
         modifier = Modifier.fillMaxWidth()
     )
     val constants = ReferenceCatalog.searchConstants(query)
     Text(
-        if (constants.isEmpty()) "No constants match that search." else
-            "${constants.size} constant${if (constants.size == 1) "" else "s"} match",
+        if (constants.isEmpty()) stringResource(R.string.reference_no_constant_match)
+        else stringResource(R.string.reference_constant_count, constants.size),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.outline
     )
@@ -240,19 +240,19 @@ private fun ElementsSection() {
     TextField(
         value = query,
         onValueChange = { query = it },
-        label = { Text("Search by name, symbol or atomic number") },
+        label = { Text(stringResource(R.string.reference_search_elements)) },
         singleLine = true,
         modifier = Modifier.fillMaxWidth()
     )
     val matches = ReferenceCatalog.searchElements(query)
     Text(
-        if (matches.isEmpty()) "No elements match that search." else
-            "${matches.size} element${if (matches.size == 1) "" else "s"} match",
+        if (matches.isEmpty()) stringResource(R.string.reference_no_element_match)
+        else stringResource(R.string.reference_element_count, matches.size),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.outline
     )
     Text(
-        "Atomic masses and blanks follow the AP Chemistry Periodic Table of the Elements (2020).",
+        stringResource(R.string.reference_ap_table_note),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.outline
     )
@@ -320,22 +320,32 @@ private fun PeriodicGrid(matches: List<Element>, selectedZ: Int?, onSelect: (Ele
 private fun ElementDetail(element: Element?) {
     if (element == null) {
         Text(
-            "Select an element to see its name, atomic mass and category.",
+            stringResource(R.string.reference_select_element),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.outline
         )
         return
     }
-    SectionCard("${element.symbol} - ${element.name}") {
-        val mass = if (element.mass.isNotBlank()) "mass ${element.mass}" else "mass not listed on the AP table"
+    SectionCard(stringResource(R.string.reference_element_card, element.symbol, element.name)) {
+        val mass = if (element.mass.isNotBlank()) stringResource(R.string.reference_mass, element.mass)
+        else stringResource(R.string.reference_mass_missing)
         Text(
-            "Atomic number ${element.z} - $mass - ${ReferenceCatalog.categoryLabel(element.category)}",
+            stringResource(
+                R.string.reference_atomic_line,
+                element.z,
+                mass,
+                ReferenceCatalog.categoryLabel(element.category)
+            ),
             style = MaterialTheme.typography.bodyMedium
         )
         val placement = if (element.block == "f") {
-            "Period ${element.period}, ${ReferenceCatalog.categoryLabel(element.category)}, f-block."
+            stringResource(
+                R.string.reference_placement_f,
+                element.period,
+                ReferenceCatalog.categoryLabel(element.category)
+            )
         } else {
-            "Period ${element.period}, group ${element.group}, ${element.block}-block."
+            stringResource(R.string.reference_placement, element.period, element.group, element.block)
         }
         Text(placement, style = MaterialTheme.typography.bodyMedium)
     }
@@ -349,10 +359,10 @@ private fun SheetsSection() {
         horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)
     ) {
         listOf(
-            "unit-circle" to "Unit circle",
-            "identities" to "Trig identities",
-            "codons" to "Codon table",
-            "punnett" to "Punnett square"
+            "unit-circle" to stringResource(R.string.reference_sheet_unit_circle),
+            "identities" to stringResource(R.string.reference_sheet_identities),
+            "codons" to stringResource(R.string.reference_sheet_codons),
+            "punnett" to stringResource(R.string.reference_sheet_punnett)
         ).forEach { (id, label) ->
             FilterChip(selected = sheet == id, onClick = { sheet = id }, label = { Text(label) })
         }
@@ -368,12 +378,18 @@ private fun SheetsSection() {
 @Composable
 private fun UnitCircle() {
     Text(
-        "sin is the y-coordinate, cos is the x-coordinate and tan is sin / cos. At 90 and 270 degrees the tangent is undefined.",
+        stringResource(R.string.reference_unit_circle_note),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.outline
     )
     ReferenceTable(
-        headers = listOf("Degrees", "Radians", "sin θ", "cos θ", "tan θ"),
+        headers = listOf(
+            stringResource(R.string.reference_col_degrees),
+            stringResource(R.string.reference_col_radians),
+            "sin θ",
+            "cos θ",
+            "tan θ"
+        ),
         widths = listOf(64, 64, 72, 72, 72),
         rows = ReferenceCatalog.UNIT_CIRCLE.map {
             listOf(it.degrees.toString(), it.radians, it.sin, it.cos, it.tan)
@@ -404,27 +420,37 @@ private fun TrigIdentities() {
 private fun CodonTable() {
     var query by rememberSaveable { mutableStateOf("") }
     Text(
-        "The standard RNA genetic code. DNA codons use T; the lookup accepts either spelling.",
+        stringResource(R.string.reference_codon_note),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.outline
     )
     TextField(
         value = query,
         onValueChange = { query = it },
-        label = { Text("Search a codon or amino acid") },
-        placeholder = { Text("e.g. AUG, methionine") },
+        label = { Text(stringResource(R.string.reference_search_codon)) },
+        placeholder = { Text(stringResource(R.string.reference_search_codon_hint)) },
         singleLine = true,
         modifier = Modifier.fillMaxWidth()
     )
     val rows = ReferenceCatalog.searchCodons(query)
     if (rows.isEmpty()) {
-        Text("No codons match that search.", style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.reference_no_codon_match), style = MaterialTheme.typography.bodyMedium)
         return
     }
     ReferenceTable(
-        headers = listOf("Codon", "Code", "Amino acid"),
+        headers = listOf(
+            stringResource(R.string.reference_col_codon),
+            stringResource(R.string.reference_col_code),
+            stringResource(R.string.reference_col_amino)
+        ),
         widths = listOf(72, 72, 180),
-        rows = rows.map { it.row() }
+        rows = rows.map {
+            listOf(
+                it.codon,
+                if (it.stop) stringResource(R.string.reference_stop) else it.code,
+                it.aminoAcid
+            )
+        }
     )
 }
 
@@ -433,13 +459,13 @@ private fun PunnettSheet() {
     var parentA by rememberSaveable { mutableStateOf("Aa") }
     var parentB by rememberSaveable { mutableStateOf("Aa") }
     Text(
-        "A one-gene cross. Each parent contributes one allele; the grid shows every equally likely offspring genotype.",
+        stringResource(R.string.reference_punnett_note),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.outline
     )
     Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s16)) {
         Column {
-            Text("Parent 1", style = MaterialTheme.typography.labelMedium)
+            Text(stringResource(R.string.reference_parent_1), style = MaterialTheme.typography.labelMedium)
             ReferenceCatalog.PUNNETT_GENOTYPES.forEach { genotype ->
                 FilterChip(
                     selected = parentA == genotype,
@@ -449,7 +475,7 @@ private fun PunnettSheet() {
             }
         }
         Column {
-            Text("Parent 2", style = MaterialTheme.typography.labelMedium)
+            Text(stringResource(R.string.reference_parent_2), style = MaterialTheme.typography.labelMedium)
             ReferenceCatalog.PUNNETT_GENOTYPES.forEach { genotype ->
                 FilterChip(
                     selected = parentB == genotype,
@@ -486,11 +512,22 @@ private fun PunnettSheet() {
         }
     }
     Text(
-        "Genotypes ${result.counts["AA"]} AA : ${result.counts["Aa"]} Aa : ${result.counts["aa"]} aa (ratio ${result.ratio}).",
+        stringResource(
+            R.string.reference_punnett_counts,
+            result.counts["AA"] ?: 0,
+            result.counts["Aa"] ?: 0,
+            result.counts["aa"] ?: 0,
+            result.ratio
+        ),
         style = MaterialTheme.typography.bodyMedium
     )
     Text(
-        "${result.dominant} of ${result.total} offspring show the dominant trait and ${result.recessive} show the recessive trait.",
+        stringResource(
+            R.string.reference_punnett_traits,
+            result.dominant,
+            result.total,
+            result.recessive
+        ),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.outline
     )
@@ -521,6 +558,3 @@ private fun ReferenceTable(headers: List<String>, widths: List<Int>, rows: List<
         }
     }
 }
-
-private fun Codon.row(): List<String> =
-    listOf(codon, if (stop) "Stop" else code, aminoAcid)
