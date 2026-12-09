@@ -24,6 +24,10 @@ interface FlashcardDao {
     @Query("DELETE FROM flashcards WHERE id = :id")
     suspend fun delete(id: String)
 
+    /** One-shot read for the sync rows; the screens keep using the flow. */
+    @Query("SELECT * FROM flashcards ORDER BY nextReview ASC, title ASC")
+    suspend fun all(): List<FlashcardEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun saveSettings(row: FlashcardSettingsEntity)
 }
@@ -41,6 +45,9 @@ class FlashcardsStore(private val dao: FlashcardDao) {
     }
 
     suspend fun deleteCard(id: String) = dao.delete(id)
+
+    /** The cards as they are now, for a sync run that needs them once. */
+    suspend fun cards(): List<Flashcards.Card> = dao.all().mapNotNull { it.toDomain() }
 
     suspend fun saveSettings(settings: Flashcards.Settings) {
         dao.saveSettings(

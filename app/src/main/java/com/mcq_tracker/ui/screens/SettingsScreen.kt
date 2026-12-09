@@ -60,6 +60,7 @@ fun SettingsScreen(
     onRequestNotificationPermission: () -> Unit,
     onReset: () -> Unit,
     onData: () -> Unit,
+    onSync: () -> Unit,
     onBack: () -> Unit
 ) {
     var intervalsText by remember(settings) { mutableStateOf(settings.intervals.joinToString(", ")) }
@@ -414,6 +415,18 @@ fun SettingsScreen(
             if (backupStatus.isNotBlank()) {
                 Text(backupStatus, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
             }
+        }
+
+        SectionCard(stringResource(R.string.settings_sync_title)) {
+            Text(
+                stringResource(R.string.settings_sync_help),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.outline
+            )
+            OutlinedButton(
+                onClick = onSync,
+                modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+            ) { Text(stringResource(R.string.settings_sync_button)) }
         }
 
         OutlinedButton(

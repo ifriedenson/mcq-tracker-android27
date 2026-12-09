@@ -263,6 +263,7 @@ private class GeneratorFakeFlashcardDao : FlashcardDao {
     private val settings = MutableStateFlow<FlashcardSettingsEntity?>(null)
 
     override fun observeAll(): Flow<List<FlashcardEntity>> = rows
+    override suspend fun all(): List<FlashcardEntity> = rows.value
     override fun observeSettings(): Flow<FlashcardSettingsEntity?> = settings
     override suspend fun upsert(card: FlashcardEntity) {
         rows.value = rows.value.filterNot { it.id == card.id } + card

@@ -1,21 +1,23 @@
-# Parity plan — the remaining open rows, in the order I would build them
+# Parity plan — closed
 
 **Source of truth:** [`docs/parity-gaps.md`](parity-gaps.md), which compares this app with the
-mcq-tracker Obsidian plugin at **1.310.0**. That document holds the evidence; this one only puts the
-open rows in one build order and names the Android file each row would change.
+mcq-tracker Obsidian plugin at **1.310.0**. That document holds the evidence; this one held the
+open rows in one build order.
 
-**Counted 2026-12-09, after batch 1.** The worst-first table in `parity-gaps.md` holds 52 numbered
-rows. 47 are done, closed or removed at source, and **5 are open**:
+**Closed 2026-12-09.** The worst-first table in `parity-gaps.md` holds 52 numbered rows. **51 are
+done or closed**, 1 is judged out of scope with its reason, and **0 are open**. The ordered list
+below is kept as the historical record of the last batch.
 
-```
-41 62 43 59 12
-```
+## Batch 12 (done)
 
-**Size split:** 1 S, 0 M, 4 L.
+| Row | Size | What shipped |
+| --- | --- | --- |
+| #41 | L | GIFT, Moodle XML, a JSON question array and a ZIP of text card files are read, and GIFT and Moodle XML are written. The GIFT reader takes `::title::`, `=` and `~` choices, `{T}`/`{F}` and the `\=`/`\~` escapes; the Moodle reader takes multichoice, truefalse and shortanswer. A ZIP entry is read through the matching text importer and a non-text entry is counted and skipped. APKG stays a stated boundary with one sentence, because the archive holds a SQLite database and the app has no SQLite reader. Every new format has a picker name and a help line in both languages. |
+| #62 | L | `domain/QtiArchive.kt` (new) reads a QTI 1.2 package (`item`, `mattext`, `response_label`, `varequal`), a QTI 2.1 package (`assessmentItem`, `prompt`, `simpleChoice`, `correctResponse`) and a plain `question` list, from one XML file or a ZIP of XML files, and returns the choices and the correct answer. It refuses with `no_items`, `not_xml`, `bad_zip`, `empty` or `too_large`. The Import screen gains a **QTI package** card that shows the count read or the boundary sentence. The Anki, Quizlet, CSV, Markdown-table, plain and SFC readers already existed and were not duplicated. |
+| #43 | L | AnkiConnect is real and manual. `domain/CardSync.kt` holds the request bodies (`deckNames`, `findCards`, `cardsInfo`), the reply readers, the HTML stripping and a merge by normalised front where the newer `mod` wins and a difference on both sides is counted as a conflict. `data/SyncStore.kt` keeps the add-on address in preferences with cleaning. A new `ui/SyncViewModel.kt` and `ui/screens/SyncScreen.kt`, reached from Settings, give **Test connection** and **Sync now**, one tap each, nothing in the background, and an add-on refusal shown in its own words. |
+| #59 | L | CouchDB review sync. `domain/CouchSync.kt` holds one document per card (`card:<id>`), the pull (`_all_docs`) and push (`_bulk_docs`) bodies, the merge by review time, and `retryAfterConflict`: a `409` gets one refetch, one re-merge and one retry, a second one stops with `conflict`. The Sync screen gains **Sync reviews** and reports pushed, pulled and conflicted counts. Card text is never touched by this path. The study bundle from an earlier batch is unchanged. |
 
-The tracker's summary paragraph once said "35 open gaps" while its table listed 34; batch 1 closed
-two of those, and the summary now says 32. The gap numbering also skips 21–31 (those rows were
-closed and deleted in earlier batches), which is why the list jumps from 20 to 32.
+Tests: `CardFormatSourcesTest` (15), `CardSyncTest` (11), `CouchSyncTest` (9).
 
 ## Batch 11 (done)
 
@@ -117,7 +119,7 @@ Tests: `DataBrowserOpenTest` (5), `ImportHealthTest` (+3), `PendingAttemptsTest`
 Tests: `SettingsBackupTest` (7), `NoteWriteBackTest` (6), `QuestionSourceUriTest` (3). The release
 workflow now releases only when `versionName` is above the highest existing tag.
 
-## Batch 2 (strings, in progress)
+## Batch 2 (done, strings)
 
 | Area | State |
 | --- | --- |
@@ -177,16 +179,13 @@ workflow now releases only when `versionName` is above the highest existing tag.
 
 ## The ordered list
 
+Empty. Every row is either done or out of scope; see **Plan closed** at the end.
+
 Order is dependency-first: local work that completes an existing screen comes before work that
 waits on a vault, a network transport or an AI provider.
 
 | Order | Row | Size | What the plugin does | What Android does now | File that needs the change |
 | --- | --- | --- | --- | --- | --- |
-| 1 | #41 | L | `cards-import.js` reads 18 formats and `apkg-export.js` writes APKG plus the other export shapes. | Seven text importers, six exporters and the schema-1 archive round-trip. APKG/ZIP, PDF printouts, GIFT/Moodle XML and external-app formats are absent. | `domain/CardFormats.kt`, `ui/screens/FlashcardsScreen.kt` |
-| 2 | #62 | L | `qti-archive.js` and the remaining `cards-import.js` readers take Anki, Quizlet, CSV, JSON and QTI question sources. | Nothing beyond the #41 formats. | `domain/CardFormats.kt`, new `domain/QtiArchive.kt`, `ui/screens/ImportScreen.kt` |
-| 3 | #43 | L | `anki-connect.js` talks to a local Anki add-on and `couchdb-sync.js` syncs card state, with conflict handling. | No network sync at all. | new `domain/CardSync.kt`, `data/FlashcardsStore.kt`, `ui/screens/SettingsScreen.kt` |
-| 4 | #59 | L | `couchdb-sync.js` syncs review state and `study-bundle.js` moves a study bundle. | The study bundle is real: stored ZIP, plugin manifest, restore preview, identical/conflict handling. CouchDB has no transport. | new `domain/CouchSync.kt`, `data/McqRepository.kt`, `ui/screens/DataScreen.kt` |
-| 5 | #12 | S | `analytics-embed.js` renders a dashboard block inside a note. | Nothing: there is no note renderer to host an embed. | none until a note renderer exists — keep this row as a stated boundary |
 
 ## Gates that move several rows at once
 
@@ -202,14 +201,42 @@ body is not.
 4. **A note renderer/viewer** (`domain/DataBrowser.kt` preview). Unblocks #44's in-place blocks and
    is the only path to #12.
 
-## First five rows, next
 
-1. **#58 Note browser and open note (M).** The URI from batch 1 is already stored; this row makes it
-   useful and completes the Data screen.
-2. **#55 Import-health source audit (S).** Reads the same kept URI, so it is nearly free after #58.
-3. **#60 Offline pending queue (M).** After #57 there is a real note write, so the plugin's queue
-   stops being dead code.
-4. **#36 Assignment settings and course registry (S).** Local only, and it completes Assignments.
-5. **#35 Assignments vault side (M).** Uses the write-back path from #57.
+## Plan closed
 
-Batch 2 should be #58 and #55 together: both read the kept source, and neither needs a migration.
+Every numbered row of the 52 is now either finished or judged out of scope. This is the record of
+which row closed in which batch, and why the rest were left.
+
+### Finished rows, by batch
+
+The twelve batches in this plan closed **33 rows**. The other 18 of the 51 were closed in the
+earlier work that produced `docs/parity-gaps.md`, before this plan existed.
+
+- **Batch 1 (done):** #61, #57
+- **Batch 3 (done):** #58, #55, #60
+- **Batch 4 (done):** #36, #35, #4
+- **Batch 5 (done):** #44, #10, #34
+- **Batch 6 (done):** #33, #13, #17
+- **Batch 7 (done):** #63, #9, #32
+- **Batch 8 (done):** #19, #14, #3
+- **Batch 9 (done):** #7, #49, #46
+- **Batch 10 (done):** #45, #48, #47
+- **Batch 11 (done):** #52, #50, #53
+- **Batch 12 (done):** #41, #62, #43, #59
+
+### Out of scope, with the reason
+
+- **#12, S, `analytics-embed.js`** — the plugin renders a dashboard block *inside a note*.
+  This app has no note renderer: a note is a file this app reads and writes, never renders. There
+  is nothing to host the block, so the row cannot be built without inventing a note renderer first.
+  The dashboards themselves already exist in the app's own screens, so the value the row asks for
+  is reachable, just not inside a note.
+- **#7** was closed as a duplicate of #17, not built twice; see the batch table for that reason.
+
+### Boundaries that remain inside finished rows
+
+A closed row can still name a part the platform cannot do. These are stated on screen and are not
+silent gaps: APKG archives (a SQLite database, no reader), CouchDB and AnkiConnect (no server was
+available to test against), OCR (no on-device engine, so a provider key is needed), OpenCode (a
+phone cannot run that server), a vault (Android has no Obsidian vault, so a kept document URI stands in), and the
+AI grade outbox (no grader is configured, so no card can wait for an AI grade).

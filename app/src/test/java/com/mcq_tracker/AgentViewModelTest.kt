@@ -360,6 +360,7 @@ internal class AgentFakeFlashcardDao : FlashcardDao {
     private val settings = MutableStateFlow<FlashcardSettingsEntity?>(null)
 
     override fun observeAll(): Flow<List<FlashcardEntity>> = cards
+    override suspend fun all(): List<FlashcardEntity> = cards.value
     override fun observeSettings(): Flow<FlashcardSettingsEntity?> = settings
     override suspend fun upsert(card: FlashcardEntity) {
         cards.value = cards.value.filterNot { it.id == card.id } + card

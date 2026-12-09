@@ -417,6 +417,10 @@ private fun CardTransferScreen(ui: FlashcardsUi, vm: FlashcardsViewModel, onBack
             "sfc" -> Text(stringResource(R.string.flashcards_help_sfc), style = MaterialTheme.typography.bodySmall)
             "archive" -> Text(stringResource(R.string.flashcards_help_archive), style = MaterialTheme.typography.bodySmall)
             "mochi" -> Text(stringResource(R.string.flashcards_help_mochi), style = MaterialTheme.typography.bodySmall)
+            "gift" -> Text(stringResource(R.string.flashcards_help_gift), style = MaterialTheme.typography.bodySmall)
+            "moodle" -> Text(stringResource(R.string.flashcards_help_moodle), style = MaterialTheme.typography.bodySmall)
+            "json" -> Text(stringResource(R.string.flashcards_help_json), style = MaterialTheme.typography.bodySmall)
+            "zip" -> Text(stringResource(R.string.flashcards_help_zip), style = MaterialTheme.typography.bodySmall)
         }
         if (format == "archive") {
             if (mode == "import") {
@@ -584,6 +588,10 @@ private fun formatLabel(format: String): String = when (format) {
     "sfc" -> "SFC block"
     "archive" -> "Archive JSON"
     "mochi" -> "Mochi"
+    "gift" -> "GIFT"
+    "moodle" -> "Moodle XML"
+    "json" -> "JSON questions"
+    "zip" -> "ZIP of card files"
     else -> format
 }
 
@@ -596,8 +604,13 @@ private fun formatName(context: Context, format: String): String = when (format)
     "plain" -> context.getString(R.string.flashcards_format_plain)
     "archive" -> context.getString(R.string.flashcards_format_archive)
     "mochi" -> context.getString(R.string.flashcards_format_mochi)
+    "gift" -> context.getString(R.string.flashcards_format_gift)
+    "moodle" -> context.getString(R.string.flashcards_format_moodle)
+    "json" -> context.getString(R.string.flashcards_format_json)
+    "zip" -> context.getString(R.string.flashcards_format_zip)
     else -> formatLabel(format)
 }
+
 
 @Composable
 private fun FlashcardReview(ui: FlashcardsUi, vm: FlashcardsViewModel, onBack: () -> Unit) {

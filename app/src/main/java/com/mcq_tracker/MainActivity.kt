@@ -57,6 +57,7 @@ import com.mcq_tracker.ui.AssignmentsViewModel
 import com.mcq_tracker.ui.ExamViewModel
 import com.mcq_tracker.data.HttpProviderTransport
 import com.mcq_tracker.data.ProviderKeyStore
+import com.mcq_tracker.data.SyncStore
 import com.mcq_tracker.ui.AgentViewModel
 import com.mcq_tracker.ui.FlashcardsViewModel
 import com.mcq_tracker.ui.FrqViewModel
@@ -74,6 +75,8 @@ import com.mcq_tracker.ui.ServiceImportViewModel
 import com.mcq_tracker.ui.SessionViewModel
 import com.mcq_tracker.ui.StudyStatsViewModel
 import com.mcq_tracker.ui.StudyToolsViewModel
+import com.mcq_tracker.ui.SyncViewModel
+import com.mcq_tracker.ui.screens.SyncScreen
 import com.mcq_tracker.ui.StudyViewModel
 import com.mcq_tracker.ui.TrackerViewModel
 import com.mcq_tracker.ui.screens.AssignmentsScreen
@@ -148,6 +151,16 @@ class MainActivity : ComponentActivity() {
                 val filterFactory = viewModelFactory {
                     initializer { FilterViewModel(repo, filterStore) }
                 }
+                val syncViewModel: SyncViewModel = viewModel(
+                    factory = viewModelFactory {
+                        initializer {
+                            SyncViewModel(
+                                SyncStore(applicationContext),
+                                AppContainer.flashcards(applicationContext)
+                            )
+                        }
+                    }
+                )
                 val examFactory = viewModelFactory {
                     initializer { ExamViewModel(repo, settingsStore, filterStore, examStore) }
                 }
@@ -779,6 +792,13 @@ class MainActivity : ComponentActivity() {
                                 onRequestNotificationPermission = requestNotificationPermission,
                                 onReset = { settingsStore.reset() },
                                 onData = { nav.navigate("data") { launchSingleTop = true } },
+                                onSync = { nav.navigate("sync") { launchSingleTop = true } },
+                                onBack = { nav.popBackStack() }
+                            )
+                        }
+                        composable("sync") {
+                            SyncScreen(
+                                vm = syncViewModel,
                                 onBack = { nav.popBackStack() }
                             )
                         }

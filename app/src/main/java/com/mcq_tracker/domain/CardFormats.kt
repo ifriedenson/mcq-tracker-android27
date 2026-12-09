@@ -15,8 +15,18 @@ object CardFormats {
     const val MAX_ARCHIVE_TEXT = 400000
     const val ARCHIVE_SCHEMA = 1
 
-    val IMPORT_FORMATS = listOf("spaced", "anki", "quizlet", "csv", "mdtable", "plain", "sfc", "archive")
-    val EXPORT_FORMATS = listOf("quizlet", "anki", "csv", "mdtable", "mochi", "archive")
+    val IMPORT_FORMATS = listOf(
+        "spaced", "anki", "quizlet", "csv", "mdtable", "plain", "sfc",
+        "gift", "moodle", "json", "zip", "archive"
+    )
+    val EXPORT_FORMATS = listOf("quizlet", "anki", "csv", "mdtable", "gift", "moodle", "mochi", "archive")
+
+    /** The one sentence the APKG route always answers with; there is no reader for it. */
+    const val APKG_BOUNDARY =
+        "An APKG file is a SQLite database inside a ZIP, and this app has no SQLite reader for imports. Export an Anki text file instead."
+
+    const val MAX_ZIP_ENTRIES = 400
+    const val MAX_ZIP_ENTRY_CHARS = 400000
 
     data class Parsed(
         val cards: List<Flashcards.Card>,
@@ -118,6 +128,10 @@ object CardFormats {
             "mdtable" -> parseCsv(text, source, deck, today, "mdtable")
             "plain" -> parsePlain(text, source, deck, today)
             "sfc" -> parseSfc(text, source, deck, today)
+            "gift" -> parseGift(text, source, deck, today)
+            "moodle" -> parseMoodle(text, source, deck, today)
+            "json" -> parseJsonCards(text, source, deck, today)
+            "zip" -> parseZip(text, source, deck, today)
             else -> Parsed(emptyList(), 0, listOf("Unsupported card format: ${format.ifBlank { "none" }}."), source, kind)
         }
     }
@@ -132,6 +146,8 @@ object CardFormats {
             "anki" -> cardsToAnki(cards)
             "csv" -> cardsToCsv(cards)
             "mdtable" -> cardsToTable(cards)
+            "gift" -> cardsToGift(cards)
+            "moodle" -> cardsToMoodle(cards)
             "mochi" -> cardsToMochi(cards)
             "archive" -> archiveJson(buildArchive(cards, today))
             else -> ""
@@ -806,6 +822,255 @@ object CardFormats {
     }
 
     /* ---- helpers ---- */
+
+    /* ---- GIFT (cards-import.js `parseGift`) ---- */
+
+    /** `::title::` prefix, then `question { =right ~wrong }` or a bare answer. */
+    fun parseGift(text: String, source: String, deck: String, today: String): Parsed {
+        val body = text.replace("\r\n", "\n").replace("\r", "\n")
+        val cards = ArrayList<Flashcards.Card>()
+        val errors = ArrayList<String>()
+        var skipped = 0
+        for (block in body.split(Regex("\\n\\s*\\n"))) {
+            val raw = block.trim()
+            if (raw.isEmpty() || raw.startsWith("//")) continue
+            val titleMatch = Regex("^::([^:]*?)::\\s*([\\s\\S]*)$").find(raw)
+            val title = titleMatch?.groupValues?.get(1)?.trim().orEmpty()
+            val rest = (titleMatch?.groupValues?.get(2) ?: raw).trim()
+            val brace = Regex("\\{\\s*([\\s\\S]*?)\\s*}").find(rest)
+            val front = rest.substring(0, brace?.range?.first ?: rest.length).trim()
+            if (front.isEmpty()) {
+                skipped++
+                continue
+            }
+            val inside = brace?.groupValues?.get(1)?.trim().orEmpty()
+            val shown = if (title.isNotEmpty()) "$title · $front" else front
+            val card: Flashcards.Card? = when {
+                inside.isEmpty() -> null
+                inside.equals("T", true) || inside.equals("TRUE", true) ->
+                    makeCard(shown, "True", deck, "", emptyList(), "basic", "", source, "", "", 0.0, 0.0, 100.0, 100.0, "", today)
+                inside.equals("F", true) || inside.equals("FALSE", true) ->
+                    makeCard(shown, "False", deck, "", emptyList(), "basic", "", source, "", "", 0.0, 0.0, 100.0, 100.0, "", today)
+                else -> {
+                    val answers = giftAnswers(inside)
+                    val right = answers.filter { it.first }
+                    val back = right.joinToString(" · ") { it.second }
+                    if (back.isBlank()) {
+                        errors.add("GIFT question \"${shown.take(40)}\" has no correct answer.")
+                        skipped++
+                        null
+                    } else {
+                        makeCard(shown, back, deck, "", emptyList(), "basic", "", source, "", "", 0.0, 0.0, 100.0, 100.0, "", today)
+                    }
+                }
+            }
+            if (card != null) cards.add(card)
+            else if (inside.isEmpty()) {
+                errors.add("GIFT question \"${shown.take(40)}\" has no { } answer block.")
+                skipped++
+            }
+        }
+        if (cards.isEmpty() && errors.isEmpty()) {
+            errors.add("No GIFT question with a { } answer block was found.")
+        }
+        return Parsed(cards, skipped, errors, source, "gift")
+    }
+
+    /** `=right` and `~wrong` entries, with `\\=` and `\\~` read as literal characters. */
+    private fun giftAnswers(inside: String): List<Pair<Boolean, String>> {
+        val out = ArrayList<Pair<Boolean, String>>()
+        val current = StringBuilder()
+        var correct = false
+        var escaping = false
+        fun flush() {
+            val value = current.toString().trim()
+            if (value.isNotEmpty()) out.add(correct to value)
+            current.setLength(0)
+        }
+        for (char in inside) {
+            when {
+                escaping -> { current.append(char); escaping = false }
+                char == '\\' -> escaping = true
+                char == '=' || char == '~' -> { flush(); correct = char == '=' }
+                else -> current.append(char)
+            }
+        }
+        flush()
+        return out
+    }
+
+    fun cardsToGift(cards: List<Flashcards.Card>): String = cards.mapNotNull { card ->
+        val front = oneLine(card.displayFront)
+        val back = oneLine(card.displayBack)
+        if (front.isBlank() || back.isBlank()) null
+        else "${giftEscape(front)} {=${giftEscape(back)}}"
+    }.joinToString("\n\n").let { if (it.isBlank()) "" else it + "\n" }
+
+    private fun giftEscape(value: String): String =
+        value.replace("\\", "\\\\").replace("{", "\\{").replace("}", "\\}")
+            .replace("=", "\\=").replace("~", "\\~")
+
+    /* ---- Moodle XML (cards-import.js `parseMoodleXml`) ---- */
+
+    fun parseMoodle(text: String, source: String, deck: String, today: String): Parsed {
+        val document = runCatching { xmlDocument(text) }.getOrElse {
+            return Parsed(emptyList(), 0, listOf("That is not Moodle XML: ${it.message.orEmpty()}"), source, "moodle")
+        }
+        val questions = document.getElementsByTagName("question")
+        val cards = ArrayList<Flashcards.Card>()
+        val errors = ArrayList<String>()
+        var skipped = 0
+        for (index in 0 until questions.length) {
+            val node = questions.item(index) as? org.w3c.dom.Element ?: continue
+            val type = node.getAttribute("type").ifBlank { "shortanswer" }
+            val prompt = firstText(node, "questiontext") ?: continue
+            if (prompt.isBlank()) continue
+            val answers = childElements(node, "answer")
+            val right = answers.filter { it.getAttribute("fraction").trim().toDoubleOrNull()?.let { value -> value > 0 } == true }
+            val card = when {
+                type.equals("multichoice", true) || type.equals("truefalse", true) -> {
+                    val back = right.mapNotNull { firstText(it, "text") }.joinToString(" · ")
+                    if (back.isBlank()) null
+                    else makeCard(prompt, back, deck, "", emptyList(), "basic", "", source, "", "", 0.0, 0.0, 100.0, 100.0, "", today)
+                }
+                else -> {
+                    val back = right.mapNotNull { firstText(it, "text") }.firstOrNull().orEmpty()
+                    if (back.isBlank()) null
+                    else makeCard(prompt, back, deck, "", emptyList(), "basic", "", source, "", "", 0.0, 0.0, 100.0, 100.0, "", today)
+                }
+            }
+            if (card != null) cards.add(card)
+            else {
+                skipped++
+                errors.add("Moodle question \"${prompt.take(40)}\" has no answer marked correct.")
+            }
+        }
+        if (cards.isEmpty() && errors.isEmpty()) errors.add("No Moodle question with an answer was found.")
+        return Parsed(cards, skipped, errors, source, "moodle")
+    }
+
+    fun cardsToMoodle(cards: List<Flashcards.Card>): String {
+        val out = StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<quiz>\n")
+        for (card in cards) {
+            val front = oneLine(card.displayFront)
+            val back = oneLine(card.displayBack)
+            if (front.isBlank() || back.isBlank()) continue
+            out.append("  <question type=\"shortanswer\">\n")
+            out.append("    <name><text>").append(xmlEscape(front.take(60))).append("</text></name>\n")
+            out.append("    <questiontext format=\"plain_text\"><text>")
+                .append(xmlEscape(front)).append("</text></questiontext>\n")
+            out.append("    <answer fraction=\"100\" format=\"plain_text\"><text>")
+                .append(xmlEscape(back)).append("</text></answer>\n")
+            out.append("  </question>\n")
+        }
+        out.append("</quiz>\n")
+        return out.toString()
+    }
+
+    /* ---- JSON question array and ZIP of text card files ---- */
+
+    fun parseJsonCards(text: String, source: String, deck: String, today: String): Parsed {
+        val root = runCatching { JSONArray(text.trim()) }.getOrElse {
+            return Parsed(emptyList(), 0, listOf("That is not a JSON card array: ${it.message.orEmpty()}"), source, "json")
+        }
+        val cards = ArrayList<Flashcards.Card>()
+        var skipped = 0
+        for (index in 0 until root.length()) {
+            val row = root.optJSONObject(index) ?: run { skipped++; null } ?: continue
+            val front = row.optString("front").ifBlank { row.optString("question") }.trim()
+            val back = row.optString("back").ifBlank { row.optString("answer") }.trim()
+            val card = makeCard(front, back, deck, "", emptyList(), "basic", "", source, "", "", 0.0, 0.0, 100.0, 100.0, "", today)
+            if (card != null) cards.add(card) else skipped++
+        }
+        val errors = if (cards.isEmpty()) listOf("No JSON entry had both a front and a back.") else emptyList()
+        return Parsed(cards, skipped, errors, source, "json")
+    }
+
+    /**
+     * A ZIP picked through the picker, passed as base64 text. Each text entry is
+     * read with the format its extension names; a binary entry is counted, not
+     * guessed, and an APKG is answered with [APKG_BOUNDARY].
+     */
+    fun parseZip(text: String, source: String, deck: String, today: String): Parsed {
+        // java.util.Base64, not android.util: the same code runs in a unit test.
+        val bytes = runCatching { java.util.Base64.getDecoder().decode(text.trim()) }.getOrNull()
+            ?: return Parsed(emptyList(), 0, listOf("That is not a base64 ZIP file."), source, "zip")
+        return parseZipBytes(bytes, source, deck, today)
+    }
+
+    fun parseZipBytes(bytes: ByteArray, source: String, deck: String, today: String): Parsed {
+        val cards = ArrayList<Flashcards.Card>()
+        val errors = ArrayList<String>()
+        var skipped = 0
+        var entries = 0
+        runCatching {
+            java.util.zip.ZipInputStream(bytes.inputStream()).use { zip ->
+                while (true) {
+                    val entry = zip.nextEntry ?: break
+                    if (entry.isDirectory) continue
+                    val name = entry.name
+                    if (name.endsWith("collection.anki2") || name.endsWith("collection.anki21")) {
+                        return Parsed(emptyList(), 0, listOf(APKG_BOUNDARY), source, "zip")
+                    }
+                    entries++
+                    if (entries > MAX_ZIP_ENTRIES) {
+                        errors.add("The ZIP has more than $MAX_ZIP_ENTRIES files; the rest were skipped.")
+                        break
+                    }
+                    val body = zip.readBytes().toString(Charsets.UTF_8)
+                    if (body.length > MAX_ZIP_ENTRY_CHARS) {
+                        skipped++
+                        continue
+                    }
+                    val kind = name.substringAfterLast('.', "").lowercase()
+                    val format = when (kind) {
+                        "gift" -> "gift"
+                        "xml" -> "moodle"
+                        "csv" -> "csv"
+                        "json" -> "json"
+                        "tsv" -> "quizlet"
+                        "md", "markdown", "txt" -> "plain"
+                        else -> {
+                            skipped++
+                            continue
+                        }
+                    }
+                    val parsed = parse(format, body, "$source/$name", deck, today)
+                    cards.addAll(parsed.cards)
+                    skipped += parsed.skipped
+                }
+            }
+        }.onFailure { errors.add("That ZIP could not be opened: ${it.message.orEmpty()}") }
+        if (cards.isEmpty() && errors.isEmpty()) errors.add("No card file was found in the ZIP.")
+        return Parsed(cards, skipped, errors, source, "zip")
+    }
+
+    private fun xmlDocument(text: String): org.w3c.dom.Document {
+        val factory = javax.xml.parsers.DocumentBuilderFactory.newInstance()
+        factory.isNamespaceAware = false
+        factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+        factory.isExpandEntityReferences = false
+        return factory.newDocumentBuilder().parse(text.byteInputStream())
+    }
+
+    private fun childElements(node: org.w3c.dom.Element, tag: String): List<org.w3c.dom.Element> {
+        val children = node.getElementsByTagName(tag)
+        return (0 until children.length).mapNotNull { children.item(it) as? org.w3c.dom.Element }
+    }
+
+    /** The first `<tag>` text under [node], or null. */
+    private fun firstText(node: org.w3c.dom.Element, tag: String): String? {
+        val found = node.getElementsByTagName(tag)
+        for (index in 0 until found.length) {
+            val element = found.item(index) as? org.w3c.dom.Element ?: continue
+            if (element.textContent.orEmpty().isNotBlank()) return element.textContent.trim()
+        }
+        return null
+    }
+
+    private fun xmlEscape(value: String): String = value
+        .replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        .replace("\"", "&quot;").replace("'", "&apos;")
 
     private fun makeCard(
         front: String,

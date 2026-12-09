@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mcq_tracker.domain.ImportHealth
+import com.mcq_tracker.domain.QtiArchive
 import com.mcq_tracker.importer.ImportPreflight
 import com.mcq_tracker.ui.ImportUi
 import com.mcq_tracker.ui.components.SectionCard
@@ -60,6 +61,39 @@ fun ImportScreen(
     var showQuickAdd by remember { mutableStateOf(false) }
     var pasted by remember { mutableStateOf("") }
     var quickPaste by remember { mutableStateOf("") }
+    var qtiMessage by remember { mutableStateOf("") }
+    val context = androidx.compose.ui.platform.LocalContext.current
+
+    // A QTI package becomes one Quick add batch, so it takes the existing path.
+    fun readQti(uri: Uri) {
+        val bytes = runCatching {
+            context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+        }.getOrNull()
+        if (bytes == null) {
+            qtiMessage = context.getString(R.string.import_qti_unreadable)
+            return
+        }
+        val zipped = (bytes.size > 2 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte())
+        val result = QtiArchive.parse(bytes, zipped)
+        if (result.ok) {
+            qtiMessage = context.getString(R.string.import_qti_read, result.items.size)
+            onQuickAdd(result.quickAdd())
+        } else {
+            qtiMessage = context.getString(
+                when (result.code) {
+                    "no_items" -> R.string.import_qti_no_items
+                    "not_xml" -> R.string.import_qti_not_xml
+                    "bad_zip" -> R.string.import_qti_bad_zip
+                    "empty" -> R.string.import_qti_empty
+                    "too_large" -> R.string.import_qti_too_large
+                    else -> R.string.import_qti_not_base64
+                }
+            )
+        }
+    }
+    val qtiPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) readQti(uri)
+    }
 
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) onTree(uri)
@@ -192,6 +226,22 @@ fun ImportScreen(
                 modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
             ) { Text(stringResource(R.string.ocr_entry_action)) }
         }
+        SectionCard(stringResource(R.string.import_qti_title)) {
+            Text(
+                stringResource(R.string.import_qti_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.outline
+            )
+            if (qtiMessage.isNotEmpty()) {
+                Text(qtiMessage, style = MaterialTheme.typography.labelMedium)
+            }
+            OutlinedButton(
+                onClick = { qtiPicker.launch(arrayOf("*/*")) },
+                enabled = !imports.running,
+                modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+            ) { Text(stringResource(R.string.import_qti_action)) }
+        }
+
         SectionCard(stringResource(R.string.import_other_app_title)) {
             Text(
                 stringResource(R.string.import_other_app_body),
