@@ -43,6 +43,7 @@ import androidx.navigation.compose.rememberNavController
 import android.net.Uri
 import com.mcq_tracker.data.AppContainer
 import com.mcq_tracker.data.AssignmentNoteStore
+import com.mcq_tracker.data.ExamResourceStore
 import com.mcq_tracker.data.NoteWriter
 import com.mcq_tracker.domain.PracticeTools
 import com.mcq_tracker.domain.Reminder
@@ -127,7 +128,8 @@ class MainActivity : ComponentActivity() {
                             readingPlanStore,
                             AppContainer.importedNotes(applicationContext),
                             AppContainer.frq(applicationContext),
-                            AppContainer.classCalendar(applicationContext)
+                            AppContainer.classCalendar(applicationContext),
+                            ExamResourceStore(applicationContext)
                         )
                     }
                 }
@@ -235,6 +237,7 @@ class MainActivity : ComponentActivity() {
                 val frq: FrqViewModel = viewModel(factory = frqFactory)
                 val trackerState by tracker.state.collectAsState()
                 val classCalendar by tracker.classCalendar.collectAsState()
+                val examResources by tracker.examResources.collectAsState()
                 val readingNotice by tracker.readingNotice.collectAsState()
                 val imports by tracker.imports.collectAsState()
                 val sessionState by session.state.collectAsState()
@@ -448,7 +451,14 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onOpenFrq = { nav.navigate("frq") { launchSingleTop = true } },
                                 calendar = classCalendar,
-                                onSaveCalendar = tracker::saveClassCalendar
+                                onSaveCalendar = tracker::saveClassCalendar,
+                                examResources = examResources,
+                                onAttachExamResource = { course, examDay, title, url ->
+                                    tracker.attachExamResource(course, examDay, title, url)
+                                },
+                                onRemoveExamResource = { course, examDay, url ->
+                                    tracker.removeExamResource(course, examDay, url)
+                                }
                             )
                         }
                         composable("mixedreview") {

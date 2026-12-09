@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mcq_tracker.data.AssignmentsStore
 import com.mcq_tracker.data.ClassCalendarStore
+import com.mcq_tracker.data.ExamResourceStore
 import com.mcq_tracker.data.FlashcardsStore
 import com.mcq_tracker.data.FrqStore
 import com.mcq_tracker.data.ImportSummary
@@ -33,6 +34,7 @@ import com.mcq_tracker.domain.Stats
 import com.mcq_tracker.domain.StudyLog
 import com.mcq_tracker.domain.StudyStatus
 import com.mcq_tracker.domain.StudyWorkspace
+import com.mcq_tracker.domain.TodayDashboard
 import com.mcq_tracker.importer.AndroidNotes
 import com.mcq_tracker.importer.ImportPreflight
 import com.mcq_tracker.importer.NoteImporter
@@ -114,12 +116,22 @@ class TrackerViewModel(
     private val readingPlanStore: ReadingPlanStore,
     private val importedNoteStore: ImportedNoteStore,
     private val frqStore: FrqStore,
-    private val classCalendarStore: ClassCalendarStore
+    private val classCalendarStore: ClassCalendarStore,
+    private val examResourceStore: ExamResourceStore
 ) : ViewModel() {
     /** The user's own class calendar; kept out of the big combine by design. */
     val classCalendar: StateFlow<ClassCalendar.Settings> = classCalendarStore.settings
 
     fun saveClassCalendar(settings: ClassCalendar.Settings) = classCalendarStore.save(settings)
+
+    /** The resources attached to dated exams, keyed by course and exam day. */
+    val examResources: StateFlow<Map<String, List<TodayDashboard.ExamResource>>> = examResourceStore.resources
+
+    fun attachExamResource(course: String, examDay: String, title: String, url: String) =
+        examResourceStore.attach(course, examDay, TodayDashboard.ExamResource(title, url))
+
+    fun removeExamResource(course: String, examDay: String, url: String) =
+        examResourceStore.remove(course, examDay, url)
 
     private val importState = MutableStateFlow(ImportUi())
     val imports: StateFlow<ImportUi> = importState.asStateFlow()

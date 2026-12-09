@@ -102,7 +102,9 @@ import com.mcq_tracker.ui.text.modeLabel
 import com.mcq_tracker.ui.text.sessionLabel
 import com.mcq_tracker.ui.text.summaryLine
 import com.mcq_tracker.ui.text.trueFalseLabel
+import com.mcq_tracker.data.SkinGradeStore
 import com.mcq_tracker.data.VisitedQuestionsStore
+import com.mcq_tracker.domain.StudySkins
 import com.mcq_tracker.ui.tokens.McqSpacing
 import kotlin.math.roundToInt
 
@@ -369,6 +371,8 @@ private fun ActivePanel(
     var activeTool by rememberSaveable { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val visitedStore = remember(context) { VisitedQuestionsStore(context) }
+    val skinGrades = remember(context) { SkinGradeStore(context) }
+    var skinsOpen by rememberSaveable { mutableStateOf(false) }
     var visited by remember { mutableStateOf(visitedStore.load()) }
     var showAllQuestions by rememberSaveable { mutableStateOf(false) }
     var breaking by rememberSaveable { mutableStateOf(false) }
@@ -578,6 +582,7 @@ private fun ActivePanel(
             IconButton(onClick = { sheetOpen = true }) {
                 Icon(Icons.Outlined.Tune, contentDescription = stringResource(R.string.practice_tools_title))
             }
+            TextButton(onClick = { skinsOpen = true }) { Text(stringResource(R.string.practice_skins_open)) }
             TextButton(onClick = onExit) { Text(stringResource(R.string.practice_end)) }
         }
 
@@ -590,6 +595,16 @@ private fun ActivePanel(
             )
         }
         PendingWritesLine(pendingWrites, onRetryWrites)
+
+        if (skinsOpen) {
+            val skinItems = remember(state.questions) { StudySkins.fromQuestions(state.questions) }
+            SkinReviewPanel(
+                items = skinItems,
+                seed = state.label.ifBlank { "skins" },
+                onGrade = { id, grade -> skinGrades.record(id, grade) },
+                onClose = { skinsOpen = false }
+            )
+        }
 
         if (breaking) {
             Row(

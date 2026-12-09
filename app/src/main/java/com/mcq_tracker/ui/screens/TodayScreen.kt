@@ -35,6 +35,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -104,7 +105,10 @@ fun TodayScreen(
     onMixedReview: () -> Unit = {},
     onOpenFrq: () -> Unit = {},
     calendar: ClassCalendar.Settings = ClassCalendar.Settings(),
-    onSaveCalendar: (ClassCalendar.Settings) -> Unit = {}
+    onSaveCalendar: (ClassCalendar.Settings) -> Unit = {},
+    examResources: Map<String, List<TodayDashboard.ExamResource>> = emptyMap(),
+    onAttachExamResource: (String, String, String, String) -> Unit = { _, _, _, _ -> },
+    onRemoveExamResource: (String, String, String) -> Unit = { _, _, _ -> }
 ) {
     val overall = state.overall
     val today = state.today
@@ -143,6 +147,8 @@ fun TodayScreen(
     var showReadings by remember { mutableStateOf(false) }
     var clockNow by remember { mutableStateOf(System.currentTimeMillis()) }
     var showCalendar by remember { mutableStateOf(false) }
+    var attachTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
+    val pendingGrades = TodayDashboard.pendingGrades(state.cards)
     var reminderNow by remember { mutableStateOf(LocalDateTime.now()) }
     val activeFocus = state.focus
     val uriHandler = LocalUriHandler.current
@@ -616,8 +622,19 @@ fun TodayScreen(
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline
                 )
+                if (pendingGrades.isNotEmpty()) {
+                    Text(
+                        pluralStringResource(
+                            R.plurals.today_pending_grades,
+                            pendingGrades.size,
+                            pendingGrades.size
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                }
                 Text(
-                    stringResource(R.string.today_ai_note),
+                    stringResource(R.string.today_pending_ai_note),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline
                 )
@@ -669,6 +686,26 @@ fun TodayScreen(
                         if (nextExam.resourceUrl.isNotBlank()) uriHandler.openUri(nextExam.resourceUrl)
                     }) { Text(stringResource(R.string.today_open_resource)) }
                 }
+                TodayDashboard.ExamResources
+                    .forExam(examResources, nextExam.course, nextExam.examDay)
+                    .forEach { item ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                item.title,
+                                modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.outline
+                            )
+                            if (item.url.isNotBlank()) {
+                                TextButton(onClick = { uriHandler.openUri(item.url) }) {
+                                    Text(stringResource(R.string.today_open_resource))
+                                }
+                            }
+                        }
+                    }
+                TextButton(onClick = { attachTarget = nextExam.course to nextExam.examDay }) {
+                    Text(stringResource(R.string.today_attach_resource))
+                }
             }
         }
 
@@ -694,6 +731,26 @@ fun TodayScreen(
                                 Text(stringResource(R.string.today_open_resource))
                             }
                         }
+                    }
+                    TodayDashboard.ExamResources
+                        .forExam(examResources, exam.course, exam.examDay)
+                        .forEach { item ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    item.title,
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.outline
+                                )
+                                if (item.url.isNotBlank()) {
+                                    TextButton(onClick = { uriHandler.openUri(item.url) }) {
+                                        Text(stringResource(R.string.today_open_resource))
+                                    }
+                                }
+                            }
+                        }
+                    TextButton(onClick = { attachTarget = exam.course to exam.examDay }) {
+                        Text(stringResource(R.string.today_attach_resource))
                     }
                 }
                 frq.due.firstOrNull()?.let { entry ->
@@ -840,6 +897,97 @@ fun TodayScreen(
             onSave = onLogStudy
         )
     }
+    attachTarget?.let { (targetCourse, targetDay) ->
+        AttachExamResourceDialog(
+            course = targetCourse,
+            examDay = targetDay,
+            attached = TodayDashboard.ExamResources.forExam(examResources, targetCourse, targetDay),
+            suggestions = TodayDashboard.ExamResources.suggestions(examResources, targetCourse, targetDay),
+            onAttach = { title, url ->
+                onAttachExamResource(targetCourse, targetDay, title, url)
+                attachTarget = null
+            },
+            onRemove = { url -> onRemoveExamResource(targetCourse, targetDay, url) },
+            onClose = { attachTarget = null }
+        )
+    }
+}
+
+/**
+ * Attaches one resource to a dated exam. The official AP link stays on the card
+ * whether or not anything is attached here, so this only adds to it.
+ */
+@Composable
+private fun AttachExamResourceDialog(
+    course: String,
+    examDay: String,
+    attached: List<TodayDashboard.ExamResource>,
+    suggestions: List<TodayDashboard.ExamResource>,
+    onAttach: (String, String) -> Unit,
+    onRemove: (String) -> Unit,
+    onClose: () -> Unit
+) {
+    var title by rememberSaveable { mutableStateOf("") }
+    var url by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(stringResource(R.string.today_attach_resource)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
+                Text(course, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    stringResource(R.string.today_attach_hint, examDay),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
+                if (attached.isNotEmpty()) {
+                    attached.forEach { item ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(item.title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                            TextButton(onClick = { onRemove(item.url) }) {
+                                Text(stringResource(R.string.today_remove_resource))
+                            }
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    label = { Text(stringResource(R.string.today_attach_title)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = url,
+                    onValueChange = { url = it },
+                    label = { Text(stringResource(R.string.today_attach_url)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (suggestions.isNotEmpty()) {
+                    Text(
+                        stringResource(R.string.today_attach_existing),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                    suggestions.take(4).forEach { item ->
+                        TextButton(onClick = { title = item.title; url = item.url }) {
+                            Text(item.title)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onAttach(title, url) },
+                enabled = title.isNotBlank() || url.isNotBlank()
+            ) { Text(stringResource(R.string.today_attach_save)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onClose) { Text(stringResource(R.string.today_attach_cancel)) }
+        }
+    )
 }
 
 @Composable

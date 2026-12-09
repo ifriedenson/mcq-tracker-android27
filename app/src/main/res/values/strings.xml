@@ -2738,4 +2738,38 @@
         <item quantity="one">Added %1$d lecture.</item>
         <item quantity="other">Added %1$d lectures.</item>
     </plurals>
+    <string name="practice_skins_open">Review skins</string>
+    <string name="practice_skins_title">Review skins</string>
+    <string name="practice_skins_close">Close</string>
+    <string name="practice_skins_empty">This set has no items to review.</string>
+    <string name="practice_skin_flip">Flip</string>
+    <string name="practice_skin_choice">Choice</string>
+    <string name="practice_skin_learn">Learn</string>
+    <string name="practice_skin_test">Test</string>
+    <string name="practice_skin_match">Match</string>
+    <string name="practice_skins_progress">%1$d of %2$d</string>
+    <string name="practice_skins_show">Show answer</string>
+    <string name="practice_skins_next">Next</string>
+    <string name="practice_skins_finish">Finish</string>
+    <string name="practice_skins_right">Correct</string>
+    <string name="practice_skins_wrong">Not this one. The answer is %1$s.</string>
+    <string name="practice_skins_learn_hint">Grade after each answer. Again keeps the item in the set.</string>
+    <string name="practice_skins_done">%1$d graded · %2$d to review again</string>
+    <string name="practice_skins_done_set">This set is finished.</string>
+    <string name="practice_skins_match_hint">Tap a card on the left, then its match on the right.</string>
+    <string name="practice_skins_match_score">%1$d matched · %2$d misses</string>
+    <string name="practice_skins_match_done">Every pair is matched.</string>
+    <string name="today_attach_resource">Attach a resource</string>
+    <string name="today_attach_hint">Attached to the exam on %1$s</string>
+    <string name="today_attach_title">Resource title</string>
+    <string name="today_attach_url">Link (optional)</string>
+    <string name="today_attach_existing">Already attached to another exam</string>
+    <string name="today_attach_save">Attach</string>
+    <string name="today_attach_cancel">Cancel</string>
+    <string name="today_remove_resource">Remove</string>
+    <string name="today_pending_ai_note">No AI grader is configured here, so no answer can wait for an AI grade.</string>
+    <plurals name="today_pending_grades">
+        <item quantity="one">%1$d card is waiting for a grade.</item>
+        <item quantity="other">%1$d cards are waiting for a grade.</item>
+    </plurals>
 </resources>

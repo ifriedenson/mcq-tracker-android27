@@ -100,6 +100,104 @@ object TodayDashboard {
         val resourceUrl: String
     )
 
+    /** One resource the user attached to a dated exam, like `ap-resources.js`. */
+    data class ExamResource(val title: String, val url: String)
+
+    /**
+     * The attach store's pure half: a map keyed by course and exam day. The
+     * official AP link is shown whether or not anything is attached, so this
+     * never replaces it.
+     */
+    object ExamResources {
+        const val MAX_PER_EXAM = 8
+        private const val SEP = "\t"
+
+        fun key(course: String, examDay: String): String =
+            course.trim().lowercase() + "|" + examDay.trim().take(10)
+
+        fun forExam(map: Map<String, List<ExamResource>>, course: String, examDay: String): List<ExamResource> =
+            map[key(course, examDay)].orEmpty()
+
+        fun add(
+            map: Map<String, List<ExamResource>>,
+            course: String,
+            examDay: String,
+            resource: ExamResource
+        ): Map<String, List<ExamResource>> {
+            val title = resource.title.trim()
+            val url = resource.url.trim()
+            if (title.isEmpty() && url.isEmpty()) return map
+            val k = key(course, examDay)
+            val current = map[k].orEmpty()
+            val withoutSame = current.filterNot { it.url.trim().equals(url, ignoreCase = true) && url.isNotEmpty() }
+            val next = (withoutSame + ExamResource(title.ifEmpty { url }, url)).takeLast(MAX_PER_EXAM)
+            return map + (k to next)
+        }
+
+        fun remove(
+            map: Map<String, List<ExamResource>>,
+            course: String,
+            examDay: String,
+            url: String
+        ): Map<String, List<ExamResource>> {
+            val k = key(course, examDay)
+            val current = map[k].orEmpty()
+            val next = current.filterNot { it.url == url }
+            if (next.size == current.size) return map
+            return if (next.isEmpty()) map - k else map + (k to next)
+        }
+
+        /** Resources already attached to other exams, so an attach can be reused. */
+        fun suggestions(map: Map<String, List<ExamResource>>, course: String, examDay: String): List<ExamResource> {
+            val own = key(course, examDay)
+            val seen = HashSet<String>()
+            val out = ArrayList<ExamResource>()
+            for ((k, list) in map) {
+                if (k == own) continue
+                for (item in list) {
+                    val mark = item.title.lowercase() + "|" + item.url.lowercase()
+                    if (seen.add(mark)) out += item
+                }
+            }
+            return out
+        }
+
+        fun encode(map: Map<String, List<ExamResource>>): String = map.entries
+            .sortedBy { it.key }
+            .joinToString("\n") { (k, list) ->
+                list.joinToString("\n") { item ->
+                    k + SEP + clean(item.title) + SEP + clean(item.url)
+                }
+            }
+
+        fun decode(text: String?): Map<String, List<ExamResource>> {
+            if (text.isNullOrBlank()) return emptyMap()
+            val out = LinkedHashMap<String, MutableList<ExamResource>>()
+            for (line in text.lineSequence()) {
+                val parts = line.split(SEP)
+                if (parts.size < 3) continue
+                val k = parts[0].trim()
+                val title = parts[1].trim()
+                val url = parts[2].trim()
+                if (k.isEmpty() || (title.isEmpty() && url.isEmpty())) continue
+                val list = out.getOrPut(k) { ArrayList() }
+                if (list.size < MAX_PER_EXAM) list += ExamResource(title.ifEmpty { url }, url)
+            }
+            return out.mapValues { it.value.toList() }
+        }
+
+        private fun clean(value: String): String = value.replace(SEP, " ").replace("\n", " ").replace("\r", " ")
+    }
+
+    /**
+     * Cards that were answered but never rated, so a grade is still owed. This
+     * reads stored fields only: this build has no AI grader, so an AI-graded
+     * answer cannot be pending, and the screen says that separately.
+     */
+    fun pendingGrades(cards: List<Flashcards.Card>): List<Flashcards.Card> = cards.filter {
+        it.attempts > 0 && it.lastRating.isBlank() && it.studyStatus != "suspended"
+    }
+
     fun header(questions: List<QuestionEntity>, today: String): Header {
         val visible = questions.filter { QuestionQueue.isStudyable(it, today) }
         return Header(

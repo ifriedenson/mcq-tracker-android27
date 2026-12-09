@@ -2738,4 +2738,38 @@
         <item quantity="one">Añadida %1$d clase.</item>
         <item quantity="other">Añadidas %1$d clases.</item>
     </plurals>
+    <string name="practice_skins_open">Repasar con skins</string>
+    <string name="practice_skins_title">Repasar con skins</string>
+    <string name="practice_skins_close">Cerrar</string>
+    <string name="practice_skins_empty">Este conjunto no tiene elementos para repasar.</string>
+    <string name="practice_skin_flip">Voltear</string>
+    <string name="practice_skin_choice">Elección</string>
+    <string name="practice_skin_learn">Aprender</string>
+    <string name="practice_skin_test">Examen</string>
+    <string name="practice_skin_match">Emparejar</string>
+    <string name="practice_skins_progress">%1$d de %2$d</string>
+    <string name="practice_skins_show">Ver respuesta</string>
+    <string name="practice_skins_next">Siguiente</string>
+    <string name="practice_skins_finish">Terminar</string>
+    <string name="practice_skins_right">Correcto</string>
+    <string name="practice_skins_wrong">No es esta. La respuesta es %1$s.</string>
+    <string name="practice_skins_learn_hint">Califica después de cada respuesta. Otra vez mantiene el elemento en el conjunto.</string>
+    <string name="practice_skins_done">%1$d calificados · %2$d para repasar otra vez</string>
+    <string name="practice_skins_done_set">Este conjunto está terminado.</string>
+    <string name="practice_skins_match_hint">Toca una tarjeta a la izquierda y luego su pareja a la derecha.</string>
+    <string name="practice_skins_match_score">%1$d emparejados · %2$d fallos</string>
+    <string name="practice_skins_match_done">Todas las parejas están emparejadas.</string>
+    <string name="today_attach_resource">Añadir un recurso</string>
+    <string name="today_attach_hint">Se añade al examen del %1$s</string>
+    <string name="today_attach_title">Título del recurso</string>
+    <string name="today_attach_url">Enlace (opcional)</string>
+    <string name="today_attach_existing">Ya está en otro examen</string>
+    <string name="today_attach_save">Añadir</string>
+    <string name="today_attach_cancel">Cancelar</string>
+    <string name="today_remove_resource">Quitar</string>
+    <string name="today_pending_ai_note">Aquí no hay ningún corrector de IA, así que ninguna respuesta puede esperar una nota de IA.</string>
+    <plurals name="today_pending_grades">
+        <item quantity="one">%1$d tarjeta espera una nota.</item>
+        <item quantity="other">%1$d tarjetas esperan una nota.</item>
+    </plurals>
 </resources>
