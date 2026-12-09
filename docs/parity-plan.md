@@ -68,6 +68,9 @@ workflow now releases only when `versionName` is above the highest existing tag.
 | Mixed review | Done: the session, ratings and hints read from the table |
 | FRQ | Done: the prompt list, rubric, self-grade and editor read from the table |
 | Stats dashboard | Done: the tiles, weak spots, calibration and activity read from the table |
+| Agent | Done: the chat, provider card, proposals, composer and settings read from the table |
+| FRQ plugin text | Done: the new-prompt note, body, placeholder, rubric help, no-attempts and not-scored lines read from the table |
+| Card errors | Done: each error sentence takes the card number or format name as an argument |
 
 ## Rules that hold for every batch
 

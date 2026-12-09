@@ -84,7 +84,16 @@ private fun cardFormatText(context: android.content.Context, message: String): S
         "source_answer" -> R.string.flashcards_err_source_answer
         else -> 0
     }
-    return if (res == 0) message else context.getString(res)
+    if (res == 0) return message
+    val value = CardFormats.valueFor(message)
+    val needsValue = when (CardFormats.codeFor(message)) {
+        "format", "prompt_answer", "type", "front", "back", "cloze_text", "cloze_blank",
+        "essay_prompt", "essay_criterion", "worked_problem", "worked_step", "sprint_question",
+        "sprint_choices", "sprint_answer", "source_prompt", "source_answer"
+        -> value.isNotEmpty()
+        else -> false
+    }
+    return if (needsValue) context.getString(res, value) else context.getString(res)
 }
 
 @Composable
@@ -825,7 +834,10 @@ private fun FlashcardEditor(ui: FlashcardsUi, draft: CardDraft, vm: FlashcardsVi
                     local = local.copy(maskX = mask.x, maskY = mask.y, maskW = mask.w, maskH = mask.h)
                 }
             )
-            Text(ImageOcclusion.HINT, style = MaterialTheme.typography.labelSmall)
+            Text(
+                stringResource(R.string.flashcards_occlusion_hint),
+                style = MaterialTheme.typography.labelSmall
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
                 MaskField("x %", local.maskX) { local = local.copy(maskX = it) }
                 MaskField("y %", local.maskY) { local = local.copy(maskY = it) }

@@ -98,6 +98,15 @@ object CardFormats {
         else -> ""
     }
 
+    /** The value an error sentence carries: the card number or the format name. */
+    fun valueFor(message: String): String = when {
+        message.startsWith("Unsupported card format: ") ->
+            message.removePrefix("Unsupported card format: ").removeSuffix(".").trim()
+        message.startsWith("Card ") && message.contains(": ") ->
+            message.removePrefix("Card ").substringBefore(":").trim()
+        else -> ""
+    }
+
     fun parse(format: String, text: String, source: String = "Pasted cards", deck: String = "Imported", today: String = LocalDate.now().toString()): Parsed {
         val kind = format.trim().lowercase()
         return when (kind) {

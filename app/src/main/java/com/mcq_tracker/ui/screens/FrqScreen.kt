@@ -35,6 +35,16 @@ import com.mcq_tracker.ui.FrqViewModel
 import com.mcq_tracker.ui.components.SectionCard
 import com.mcq_tracker.ui.tokens.McqSpacing
 
+/** The rating name for the band line; the stored label stays English. */
+@Composable
+private fun ratingText(rating: String): String = when (rating) {
+    "again" -> stringResource(R.string.frq_rating_again)
+    "hard" -> stringResource(R.string.frq_rating_hard)
+    "good" -> stringResource(R.string.frq_rating_good)
+    "easy" -> stringResource(R.string.frq_rating_easy)
+    else -> stringResource(R.string.frq_not_scored)
+}
+
 /** AP free-response practice, ported from `src/frq.js` and `frq-modal.js`. */
 @Composable
 fun FrqScreen(vm: FrqViewModel, onBack: () -> Unit) {
@@ -62,12 +72,12 @@ fun FrqScreen(vm: FrqViewModel, onBack: () -> Unit) {
             FrqPractice(ui, selected, vm)
             return@Column
         }
-        Text(Frq.NEW_PROMPT_BODY, style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.frq_new_prompt_body), style = MaterialTheme.typography.bodyMedium)
         Text(
             stringResource(R.string.frq_intro_note),
             style = MaterialTheme.typography.labelSmall
         )
-        Button(onClick = vm::startNew, modifier = Modifier.fillMaxWidth()) { Text(Frq.NEW_PROMPT) }
+        Button(onClick = vm::startNew, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.frq_new_prompt_note)) }
         if (ui.entries.isEmpty()) {
             Text(stringResource(R.string.frq_no_prompts))
             return@Column
@@ -115,7 +125,7 @@ private fun FrqPractice(ui: FrqUi, prompt: Frq.Prompt, vm: FrqViewModel) {
         value = ui.answer,
         onValueChange = vm::setAnswer,
         label = { Text(stringResource(R.string.frq_your_answer)) },
-        placeholder = { Text(Frq.ANSWER_PLACEHOLDER) },
+        placeholder = { Text(stringResource(R.string.frq_answer_placeholder)) },
         minLines = 4,
         modifier = Modifier.fillMaxWidth()
     )
@@ -150,7 +160,7 @@ private fun FrqPractice(ui: FrqUi, prompt: Frq.Prompt, vm: FrqViewModel) {
                     Frq.number(it.percent)
                 )
             )
-            val band = Frq.ratingLabel(it.rating).ifBlank { Frq.NOT_SCORED }
+            val band = ratingText(it.rating)
             val missed = if (it.missed.isEmpty()) stringResource(R.string.frq_no_missed)
             else stringResource(R.string.frq_missed, it.missed.joinToString(", "))
             Text(stringResource(R.string.frq_band, band, missed))
@@ -165,7 +175,7 @@ private fun FrqPractice(ui: FrqUi, prompt: Frq.Prompt, vm: FrqViewModel) {
     OutlinedButton(onClick = vm::editSelected, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.frq_edit)) }
     Text(stringResource(R.string.frq_recent), style = MaterialTheme.typography.titleMedium)
     if (ui.selectedAttempts.isEmpty()) {
-        Text(Frq.NO_ATTEMPTS, style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.frq_no_attempts), style = MaterialTheme.typography.bodySmall)
     } else {
         ui.selectedAttempts.take(10).forEach { attempt ->
             Text(
@@ -190,7 +200,7 @@ private fun FrqEditor(draft: FrqDraft, vm: FrqViewModel) {
         local.rubricText,
         { local = local.copy(rubricText = it) },
         label = { Text(stringResource(R.string.frq_label_rubric)) },
-        supportingText = { Text(Frq.RUBRIC_HELP) },
+        supportingText = { Text(stringResource(R.string.frq_rubric_help)) },
         minLines = 5,
         modifier = Modifier.fillMaxWidth()
     )

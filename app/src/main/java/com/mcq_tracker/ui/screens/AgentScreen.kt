@@ -1,5 +1,8 @@
 package com.mcq_tracker.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.mcq_tracker.R
+
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -50,19 +53,25 @@ fun AgentScreen(vm: AgentViewModel, onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-            OutlinedButton(onClick = onBack, modifier = Modifier.heightIn(min = McqSpacing.touchMin)) { Text("Back") }
-            Text("Study agent", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
-            OutlinedButton(onClick = vm::newChat, modifier = Modifier.heightIn(min = McqSpacing.touchMin)) { Text("New chat") }
+            OutlinedButton(onClick = onBack, modifier = Modifier.heightIn(min = McqSpacing.touchMin)) { Text(stringResource(R.string.agent_back)) }
+            Text(
+                stringResource(R.string.agent_title),
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.weight(1f)
+            )
+            OutlinedButton(onClick = vm::newChat, modifier = Modifier.heightIn(min = McqSpacing.touchMin)) {
+                Text(stringResource(R.string.agent_new_chat))
+            }
         }
         Text(
-            "Ask about a question, your notes, or what to study next. Chats and review actions stay on this device.",
+            stringResource(R.string.agent_intro),
             style = MaterialTheme.typography.bodyMedium
         )
         ui.error.takeIf { it.isNotBlank() }?.let { message ->
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(McqSpacing.s12), verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-                    Text(message, color = MaterialTheme.colorScheme.error)
-                    TextButton(onClick = vm::clearMessage) { Text("Dismiss") }
+                    Text(providerBlockerText(message), color = MaterialTheme.colorScheme.error)
+                    TextButton(onClick = vm::clearMessage) { Text(stringResource(R.string.agent_dismiss)) }
                 }
             }
         }
@@ -70,20 +79,20 @@ fun AgentScreen(vm: AgentViewModel, onBack: () -> Unit) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(McqSpacing.s12), verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
                     Text(message, color = MaterialTheme.colorScheme.primary)
-                    TextButton(onClick = vm::clearMessage) { Text("Dismiss") }
+                    TextButton(onClick = vm::clearMessage) { Text(stringResource(R.string.agent_dismiss)) }
                 }
             }
         }
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(McqSpacing.s16), verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-                Text("Provider boundary", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.agent_provider_boundary), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Android ports the prompts, context, parsing and review. It does not include a model, API key or OpenCode server, so this chat cannot call a provider until one is added.",
+                    stringResource(R.string.agent_provider_body),
                     style = MaterialTheme.typography.bodyMedium
                 )
-                Text(AgentProviders.MISSING_PROVIDER, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+                Text(providerBlockerText(AgentProviders.MISSING_PROVIDER), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
                 Text(
-                    "A real run needs an OpenAI-compatible or Anthropic provider, its API key stored in the app's private settings, and a network connection. Local OpenCode is desktop-only.",
+                    stringResource(R.string.agent_provider_body2),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline
                 )
@@ -98,9 +107,9 @@ fun AgentScreen(vm: AgentViewModel, onBack: () -> Unit) {
         AgentComposer(ui, vm)
         AgentActions(ui, vm, onSettings = { settingsOpen = true })
         if (ui.exportText.isNotBlank()) {
-            SectionCard("Transcript preview — ${ui.exportFileName}") {
+            SectionCard(stringResource(R.string.agent_transcript_preview, ui.exportFileName)) {
                 Text(ui.exportText, style = MaterialTheme.typography.bodySmall)
-                TextButton(onClick = vm::clearExport) { Text("Close preview") }
+                TextButton(onClick = vm::clearExport) { Text(stringResource(R.string.agent_close_preview)) }
             }
         }
     }
@@ -115,7 +124,12 @@ private fun AgentModeRole(ui: AgentUi, vm: AgentViewModel) {
                     FilterChip(
                         selected = ui.settings.mode == mode,
                         onClick = { vm.setMode(mode) },
-                        label = { Text(if (mode == "agent") "Agent" else "Tutor") }
+                        label = {
+                            Text(
+                                if (mode == "agent") stringResource(R.string.agent_mode_agent)
+                                else stringResource(R.string.agent_mode_tutor)
+                            )
+                        }
                     )
                 }
             }
@@ -128,12 +142,13 @@ private fun AgentModeRole(ui: AgentUi, vm: AgentViewModel) {
                     )
                 }
             }
+            val modeBody = if (ui.settings.mode == "agent") {
+                stringResource(R.string.agent_mode_body_agent)
+            } else {
+                stringResource(R.string.agent_mode_body_tutor)
+            }
             Text(
-                (if (ui.settings.mode == "agent") {
-                    "Direct API agent: it can propose new practice questions, cards and one safe body-section edit. Nothing is written until you review and apply the proposals."
-                } else {
-                    "Tutor mode: file-editing tools are switched off for this chat."
-                }) + " Role: ${ui.role.label}.",
+                stringResource(R.string.agent_role_line, modeBody, ui.role.label),
                 style = MaterialTheme.typography.bodySmall
             )
             Text(ui.role.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
@@ -146,21 +161,38 @@ private fun AgentSessions(ui: AgentUi, vm: AgentViewModel) {
     if (ui.sessions.isEmpty() && ui.activeId.isBlank() && ui.messages.isEmpty()) return
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(McqSpacing.s12), verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-            Text("Conversations", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.agent_conversations), style = MaterialTheme.typography.titleSmall)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
                 ui.sessions.filterNot { it.archived }.forEach { session ->
                     FilterChip(
                         selected = ui.activeId == session.id,
                         onClick = { vm.selectSession(session.id) },
-                        label = { Text((if (session.pinned) "★ " else "") + session.title.ifBlank { "Untitled chat" }) }
+                        label = {
+                            Text(
+                                (if (session.pinned) "★ " else "") +
+                                    session.title.ifBlank { stringResource(R.string.agent_untitled) }
+                            )
+                        }
                     )
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
                 if (ui.activeId.isNotBlank()) {
-                    TextButton(onClick = { vm.togglePinned(ui.activeId) }) { Text(if (ui.sessions.firstOrNull { it.id == ui.activeId }?.pinned == true) "Unpin" else "Pin") }
-                    TextButton(onClick = { vm.toggleArchived(ui.activeId) }) { Text("Archive") }
-                    TextButton(onClick = { vm.deleteSession(ui.activeId) }) { Text("Delete") }
+                    TextButton(onClick = { vm.togglePinned(ui.activeId) }) {
+                        Text(
+                            if (ui.sessions.firstOrNull { it.id == ui.activeId }?.pinned == true) {
+                                stringResource(R.string.agent_unpin)
+                            } else {
+                                stringResource(R.string.agent_pin)
+                            }
+                        )
+                    }
+                    TextButton(onClick = { vm.toggleArchived(ui.activeId) }) {
+                        Text(stringResource(R.string.agent_archive))
+                    }
+                    TextButton(onClick = { vm.deleteSession(ui.activeId) }) {
+                        Text(stringResource(R.string.agent_delete))
+                    }
                 }
             }
         }
@@ -169,10 +201,10 @@ private fun AgentSessions(ui: AgentUi, vm: AgentViewModel) {
 
 @Composable
 private fun AgentMessages(ui: AgentUi, vm: AgentViewModel) {
-    SectionCard("Chat") {
+    SectionCard(stringResource(R.string.agent_chat)) {
         if (ui.messages.isEmpty()) {
             Text(
-                "Ask about a question, your notes, or what to study next. Add a note or search your questions below to give the answer citations.",
+                stringResource(R.string.agent_chat_empty),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.outline
             )
@@ -180,7 +212,8 @@ private fun AgentMessages(ui: AgentUi, vm: AgentViewModel) {
             ui.messages.forEach { message ->
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        if (message.role == "user") "You" else "Study agent",
+                        if (message.role == "user") stringResource(R.string.agent_you)
+                        else stringResource(R.string.agent_title),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -188,19 +221,19 @@ private fun AgentMessages(ui: AgentUi, vm: AgentViewModel) {
                 }
             }
         }
-        if (ui.busy) Text("The provider is working...", color = MaterialTheme.colorScheme.primary)
+        if (ui.busy) Text(stringResource(R.string.agent_busy), color = MaterialTheme.colorScheme.primary)
     }
 }
 
 @Composable
 private fun AgentProposals(ui: AgentUi, vm: AgentViewModel) {
     if (ui.proposals.isEmpty() && ui.proposalStatus.isBlank()) return
-    SectionCard("Agent changes") {
+    SectionCard(stringResource(R.string.agent_changes)) {
         when (ui.proposalStatus) {
-            "applied" -> Text("Every proposed action was applied.")
-            "partial" -> Text("Some proposed actions were applied; the rest are still waiting.")
-            "declined" -> Text("No proposed action was applied.")
-            else -> Text("These changes are paused. Review and apply only what you want written.")
+            "applied" -> Text(stringResource(R.string.agent_proposal_applied))
+            "partial" -> Text(stringResource(R.string.agent_proposal_partial))
+            "declined" -> Text(stringResource(R.string.agent_proposal_declined))
+            else -> Text(stringResource(R.string.agent_proposal_paused))
         }
         ui.proposals.forEachIndexed { index, proposal ->
             Card(Modifier.fillMaxWidth()) {
@@ -209,43 +242,62 @@ private fun AgentProposals(ui: AgentUi, vm: AgentViewModel) {
                     Text(Agent.proposalPreview(proposal), style = MaterialTheme.typography.bodySmall)
                     if (proposal is Agent.Proposal.UpdateSection) {
                         Text(
-                            "This needs an Obsidian Markdown note. Android has no vault, so this action cannot be applied.",
+                            stringResource(R.string.agent_needs_note),
                             color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
                         if (proposal !is Agent.Proposal.UpdateSection) {
-                            Button(onClick = { vm.applyProposal(index) }, modifier = Modifier.heightIn(min = McqSpacing.touchMin)) { Text("Apply") }
+                            Button(onClick = { vm.applyProposal(index) }, modifier = Modifier.heightIn(min = McqSpacing.touchMin)) { Text(stringResource(R.string.agent_apply)) }
                         }
-                        OutlinedButton(onClick = { vm.declineProposal(index) }, modifier = Modifier.heightIn(min = McqSpacing.touchMin)) { Text("Decline") }
+                        OutlinedButton(onClick = { vm.declineProposal(index) }, modifier = Modifier.heightIn(min = McqSpacing.touchMin)) { Text(stringResource(R.string.agent_decline)) }
                     }
                 }
             }
         }
         if (ui.proposalErrors.isNotEmpty()) {
-            Text("Ignored: ${ui.proposalErrors.joinToString(" ")}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+            Text(
+                stringResource(R.string.agent_ignored, ui.proposalErrors.joinToString(" ")),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.outline
+            )
         }
     }
 }
 
 @Composable
 private fun AgentContext(ui: AgentUi, vm: AgentViewModel) {
-    SectionCard("Context for the next question") {
+    SectionCard(stringResource(R.string.agent_context_title)) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-            ContextChip("Note", ui.settings.context.includeNote) { vm.toggleContext("note") }
-            ContextChip("Selection", ui.settings.context.includeSelection) { vm.toggleContext("selection") }
-            ContextChip("Mentions", ui.settings.context.includeMentions) { vm.toggleContext("mentions") }
-            ContextChip("Memory", ui.settings.context.includeMemory) { vm.toggleContext("memory") }
-            ContextChip("Skills", ui.settings.context.includeSkills) { vm.toggleContext("skills") }
+            ContextChip(stringResource(R.string.agent_context_note), ui.settings.context.includeNote) { vm.toggleContext("note") }
+            ContextChip(
+                stringResource(R.string.agent_context_selection),
+                ui.settings.context.includeSelection
+            ) { vm.toggleContext("selection") }
+            ContextChip(
+                stringResource(R.string.agent_context_mentions),
+                ui.settings.context.includeMentions
+            ) { vm.toggleContext("mentions") }
+            ContextChip(
+                stringResource(R.string.agent_context_memory),
+                ui.settings.context.includeMemory
+            ) { vm.toggleContext("memory") }
+            ContextChip(
+                stringResource(R.string.agent_context_skills),
+                ui.settings.context.includeSkills
+            ) { vm.toggleContext("skills") }
         }
         Text(
-            "Nothing is read or sent while a switch is off. Note and selection are removed from the prompt when you turn them off.",
+            stringResource(R.string.agent_context_body),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.outline
         )
         if (ui.settings.context.includeNote || ui.settings.context.includeSelection) {
-            Text("Choose a local question or card as the current note:", style = MaterialTheme.typography.labelMedium)
+            Text(
+                stringResource(R.string.agent_choose_note),
+                style = MaterialTheme.typography.labelMedium
+            )
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
                 ui.questions.take(12).forEach { question ->
                     FilterChip(selected = ui.selectedQuestionId == question.id, onClick = { vm.selectQuestion(question.id) }, label = { Text(question.id) })
@@ -257,7 +309,7 @@ private fun AgentContext(ui: AgentUi, vm: AgentViewModel) {
             OutlinedTextField(
                 value = ui.selectionText,
                 onValueChange = vm::setSelection,
-                label = { Text("Selected passage (optional)") },
+                label = { Text(stringResource(R.string.agent_selected_passage)) },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 2
             )
@@ -268,10 +320,14 @@ private fun AgentContext(ui: AgentUi, vm: AgentViewModel) {
             modifier = Modifier.fillMaxWidth()
         )
         Text(
-            "~${Agent.formatTokenCount(budget.tokens)} / ${Agent.formatTokenCount(budget.limit)} tokens" +
+            stringResource(
+                R.string.agent_tokens,
+                Agent.formatTokenCount(budget.tokens),
+                Agent.formatTokenCount(budget.limit)
+            ) +
                 when (budget.level) {
-                    "over" -> " — over the local budget; the send is refused."
-                    "warn" -> " — close to the local limit."
+                    "over" -> stringResource(R.string.agent_tokens_over)
+                    "warn" -> stringResource(R.string.agent_tokens_warn)
                     else -> ""
                 },
             style = MaterialTheme.typography.bodySmall,
@@ -287,19 +343,23 @@ private fun ContextChip(label: String, selected: Boolean, onClick: () -> Unit) {
 
 @Composable
 private fun AgentSearch(ui: AgentUi, vm: AgentViewModel) {
-    SectionCard("Search questions & cards") {
+    SectionCard(stringResource(R.string.agent_search_title)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
             OutlinedTextField(
                 value = ui.searchQuery,
                 onValueChange = vm::setSearchQuery,
-                label = { Text("Search your notes") },
+                label = { Text(stringResource(R.string.agent_search_label)) },
                 modifier = Modifier.weight(1f),
                 singleLine = true
             )
-            Button(onClick = vm::search, modifier = Modifier.heightIn(min = McqSpacing.touchMin)) { Text("Search") }
+            Button(onClick = vm::search, modifier = Modifier.heightIn(min = McqSpacing.touchMin)) { Text(stringResource(R.string.agent_search_button)) }
         }
         if (ui.passages.isEmpty()) {
-            Text("No matching notes.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+            Text(
+                stringResource(R.string.agent_no_matches),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.outline
+            )
         } else {
             ui.passages.forEach { hit ->
                 Column {
@@ -313,7 +373,7 @@ private fun AgentSearch(ui: AgentUi, vm: AgentViewModel) {
 
 @Composable
 private fun AgentComposer(ui: AgentUi, vm: AgentViewModel) {
-    SectionCard("Ask") {
+    SectionCard(stringResource(R.string.agent_ask)) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
             Agent.COMMANDS.forEach { command ->
                 FilterChip(
@@ -326,7 +386,7 @@ private fun AgentComposer(ui: AgentUi, vm: AgentViewModel) {
         OutlinedTextField(
             value = ui.draft,
             onValueChange = vm::setDraft,
-            label = { Text("Ask the study agent") },
+            label = { Text(stringResource(R.string.agent_ask_label)) },
             modifier = Modifier.fillMaxWidth(),
             minLines = 3
         )
@@ -335,12 +395,17 @@ private fun AgentComposer(ui: AgentUi, vm: AgentViewModel) {
                 onClick = vm::send,
                 enabled = !ui.busy && ui.draft.isNotBlank(),
                 modifier = Modifier.heightIn(min = McqSpacing.touchMin)
-            ) { Text(if (ui.busy) "Sending..." else "Send") }
+            ) {
+                Text(
+                    if (ui.busy) stringResource(R.string.agent_sending)
+                    else stringResource(R.string.agent_send)
+                )
+            }
             TextButton(onClick = { vm.setDraft("/compact") }) { Text("/compact") }
-            TextButton(onClick = { vm.setDraft("/quiz ") }) { Text("Quiz me") }
+            TextButton(onClick = { vm.setDraft("/quiz ") }) { Text(stringResource(R.string.agent_quiz_me)) }
         }
         Text(
-            "Tutor commands: /guide, /quiz, /confuse, /gap, /predict, /feynman, /mock. Commands are sent by tapping the chip; a real provider is still required.",
+            stringResource(R.string.agent_commands),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.outline
         )
@@ -350,21 +415,26 @@ private fun AgentComposer(ui: AgentUi, vm: AgentViewModel) {
 @Composable
 private fun AgentActions(ui: AgentUi, vm: AgentViewModel, onSettings: () -> Unit) {
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-        OutlinedButton(onClick = vm::compactChat, modifier = Modifier.heightIn(min = McqSpacing.touchMin)) { Text("Compact") }
-        OutlinedButton(onClick = vm::rewindLast, modifier = Modifier.heightIn(min = McqSpacing.touchMin)) { Text("Rewind last") }
-        OutlinedButton(onClick = vm::forkLast, modifier = Modifier.heightIn(min = McqSpacing.touchMin)) { Text("Fork last") }
-        OutlinedButton(onClick = vm::previewTranscript, modifier = Modifier.heightIn(min = McqSpacing.touchMin)) { Text("Preview transcript") }
-        OutlinedButton(onClick = onSettings, modifier = Modifier.heightIn(min = McqSpacing.touchMin)) { Text("Agent settings") }
+        OutlinedButton(onClick = vm::compactChat, modifier = Modifier.heightIn(min = McqSpacing.touchMin)) { Text(stringResource(R.string.agent_compact)) }
+        OutlinedButton(onClick = vm::rewindLast, modifier = Modifier.heightIn(min = McqSpacing.touchMin)) { Text(stringResource(R.string.agent_rewind)) }
+        OutlinedButton(onClick = vm::forkLast, modifier = Modifier.heightIn(min = McqSpacing.touchMin)) { Text(stringResource(R.string.agent_fork)) }
+        OutlinedButton(onClick = vm::previewTranscript, modifier = Modifier.heightIn(min = McqSpacing.touchMin)) { Text(stringResource(R.string.agent_preview_transcript)) }
+        OutlinedButton(onClick = onSettings, modifier = Modifier.heightIn(min = McqSpacing.touchMin)) { Text(stringResource(R.string.agent_settings)) }
     }
     if (ui.settings.journal.isNotEmpty()) {
-        SectionCard("Local edit journal") {
+        SectionCard(stringResource(R.string.agent_journal)) {
             ui.settings.journal.forEach { record ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
                     Column(Modifier.weight(1f)) {
                         Text(record.changes.joinToString(", ") { it.path }, style = MaterialTheme.typography.bodySmall)
-                        Text(if (record.undone) "Undone" else "Applied", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                        Text(
+                            if (record.undone) stringResource(R.string.agent_undone)
+                            else stringResource(R.string.agent_applied),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.outline
+                        )
                     }
-                    if (!record.undone) TextButton(onClick = { vm.undoEdit(record.id) }) { Text("Undo") }
+                    if (!record.undone) TextButton(onClick = { vm.undoEdit(record.id) }) { Text(stringResource(R.string.agent_undo)) }
                 }
             }
         }
@@ -382,13 +452,13 @@ private fun AgentSettings(ui: AgentUi, vm: AgentViewModel, onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-            OutlinedButton(onClick = onBack, modifier = Modifier.heightIn(min = McqSpacing.touchMin)) { Text("Back") }
-            Text("Agent settings", style = MaterialTheme.typography.headlineSmall)
+            OutlinedButton(onClick = onBack, modifier = Modifier.heightIn(min = McqSpacing.touchMin)) { Text(stringResource(R.string.agent_back)) }
+            Text(stringResource(R.string.agent_settings), style = MaterialTheme.typography.headlineSmall)
         }
-        SectionCard("Provider") {
-            Text(AgentProviders.MISSING_PROVIDER)
+        SectionCard(stringResource(R.string.agent_provider)) {
+            Text(providerBlockerText(AgentProviders.MISSING_PROVIDER))
             Text(
-                "The presets below mirror the plugin's provider list. They do not add a key or make a request. A real implementation must add a provider in Settings and store its key privately.",
+                stringResource(R.string.agent_provider_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.outline
             )
@@ -404,79 +474,107 @@ private fun AgentSettings(ui: AgentUi, vm: AgentViewModel, onBack: () -> Unit) {
             OutlinedTextField(
                 value = ui.settings.provider.model,
                 onValueChange = vm::setProviderModel,
-                label = { Text("Model name (stored only)") },
+                label = { Text(stringResource(R.string.agent_model_name)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
             FilterChip(
                 selected = ui.settings.provider.reviewAgentEdits,
                 onClick = { vm.setReviewAgentEdits(!ui.settings.provider.reviewAgentEdits) },
-                label = { Text("Review agent edits before applying") }
+                label = { Text(stringResource(R.string.agent_review_edits)) }
             )
         }
-        SectionCard("Memory") {
-            Text("Up to ${Agent.MAX_FACTS} facts, ${Agent.MAX_FACT} characters each. Keys and tokens are redacted before saving.")
+        SectionCard(stringResource(R.string.agent_memory)) {
+            Text(
+                stringResource(R.string.agent_memory_body, Agent.MAX_FACTS, Agent.MAX_FACT)
+            )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-                OutlinedTextField(value = fact, onValueChange = { fact = it }, label = { Text("Fact to remember") }, modifier = Modifier.weight(1f))
-                Button(onClick = { vm.addMemory(fact); fact = "" }, modifier = Modifier.heightIn(min = McqSpacing.touchMin)) { Text("Add") }
+                OutlinedTextField(value = fact, onValueChange = { fact = it }, label = { Text(stringResource(R.string.agent_fact_label)) }, modifier = Modifier.weight(1f))
+                Button(onClick = { vm.addMemory(fact); fact = "" }, modifier = Modifier.heightIn(min = McqSpacing.touchMin)) { Text(stringResource(R.string.agent_add)) }
             }
             ui.settings.memory.forEach { saved ->
                 Row(Modifier.fillMaxWidth()) {
                     Text(saved.text, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                    TextButton(onClick = { vm.removeMemory(saved.id) }) { Text("Remove") }
+                    TextButton(onClick = { vm.removeMemory(saved.id) }) { Text(stringResource(R.string.agent_remove)) }
                 }
             }
         }
-        SectionCard("Projects") {
-            Text("Up to ${Agent.MAX_PROJECTS} projects, ${Agent.MAX_PROJECT_NAME} characters each. A saved conversation keeps its project name.")
+        SectionCard(stringResource(R.string.agent_projects)) {
+            Text(
+                stringResource(
+                    R.string.agent_projects_body,
+                    Agent.MAX_PROJECTS,
+                    Agent.MAX_PROJECT_NAME
+                )
+            )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-                OutlinedTextField(value = project, onValueChange = { project = it }, label = { Text("Project name") }, modifier = Modifier.weight(1f))
-                Button(onClick = { vm.addProject(project); project = "" }, modifier = Modifier.heightIn(min = McqSpacing.touchMin)) { Text("Add") }
+                OutlinedTextField(value = project, onValueChange = { project = it }, label = { Text(stringResource(R.string.agent_project_name)) }, modifier = Modifier.weight(1f))
+                Button(onClick = { vm.addProject(project); project = "" }, modifier = Modifier.heightIn(min = McqSpacing.touchMin)) { Text(stringResource(R.string.agent_add)) }
             }
             ui.settings.projects.forEach { saved ->
                 Row(Modifier.fillMaxWidth()) {
                     Text(saved.name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                    TextButton(onClick = { vm.removeProject(saved.id) }) { Text("Remove") }
+                    TextButton(onClick = { vm.removeProject(saved.id) }) { Text(stringResource(R.string.agent_remove)) }
                 }
             }
         }
-        SectionCard("Skill notes") {
-            Text("User-authored skill notes are local text; the plugin reads them from a vault folder. Up to ${Agent.MAX_SKILLS} notes are kept.")
-            OutlinedTextField(value = skillTitle, onValueChange = { skillTitle = it }, label = { Text("Skill title") }, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(value = skillText, onValueChange = { skillText = it }, label = { Text("Skill instructions") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
-            Button(onClick = { vm.addSkill(skillTitle, skillText); skillTitle = ""; skillText = "" }, modifier = Modifier.heightIn(min = McqSpacing.touchMin)) { Text("Add skill note") }
+        SectionCard(stringResource(R.string.agent_skills)) {
+            Text(stringResource(R.string.agent_skills_body, Agent.MAX_SKILLS))
+            OutlinedTextField(value = skillTitle, onValueChange = { skillTitle = it }, label = { Text(stringResource(R.string.agent_skill_title)) }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = skillText, onValueChange = { skillText = it }, label = { Text(stringResource(R.string.agent_skill_text)) }, modifier = Modifier.fillMaxWidth(), minLines = 3)
+            Button(onClick = { vm.addSkill(skillTitle, skillText); skillTitle = ""; skillText = "" }, modifier = Modifier.heightIn(min = McqSpacing.touchMin)) { Text(stringResource(R.string.agent_add_skill)) }
             ui.settings.skills.forEach { saved ->
                 Row(Modifier.fillMaxWidth()) {
                     Text(saved.title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                    TextButton(onClick = { vm.removeSkill(saved.path) }) { Text("Remove") }
+                    TextButton(onClick = { vm.removeSkill(saved.path) }) { Text(stringResource(R.string.agent_remove)) }
                 }
             }
         }
-        SectionCard("PDF attachments") {
+        SectionCard(stringResource(R.string.agent_pdfs)) {
             Text(
-                "The plugin attaches up to ${Agent.MAX_PDFS} PDFs, ${Agent.MAX_PDF_PAGES} pages each, and cites [[path#page=N]]. Android does not include a PDF page extractor or vault attachment picker, so this row stays Partial.",
+                stringResource(
+                    R.string.agent_pdfs_body,
+                    Agent.MAX_PDFS,
+                    Agent.MAX_PDF_PAGES
+                ),
                 style = MaterialTheme.typography.bodySmall
             )
         }
-        SectionCard("Local edit journal") {
+        SectionCard(stringResource(R.string.agent_journal)) {
             if (ui.settings.journal.isEmpty()) {
-                Text("No applied agent edits yet.")
+                Text(stringResource(R.string.agent_no_edits))
             } else {
                 ui.settings.journal.forEach { record ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
                         Column(Modifier.weight(1f)) {
                             Text(record.changes.joinToString(", ") { it.path }, style = MaterialTheme.typography.bodySmall)
-                            Text(if (record.undone) "Undone" else "Applied", style = MaterialTheme.typography.labelSmall)
+                            Text(
+                                if (record.undone) stringResource(R.string.agent_undone)
+                                else stringResource(R.string.agent_applied),
+                                style = MaterialTheme.typography.labelSmall
+                            )
                         }
-                        if (!record.undone) TextButton(onClick = { vm.undoEdit(record.id) }) { Text("Undo") }
+                        if (!record.undone) TextButton(onClick = { vm.undoEdit(record.id) }) { Text(stringResource(R.string.agent_undo)) }
                     }
                 }
             }
             Text(
-                "Keeps ${AgentEdits.MAX_JOURNAL_RECORDS} records, ${AgentEdits.MAX_CHANGES_PER_RECORD} changes each. Undo removes a locally created question or card; vault file edits are not covered.",
+                stringResource(
+                    R.string.agent_journal_body,
+                    AgentEdits.MAX_JOURNAL_RECORDS,
+                    AgentEdits.MAX_CHANGES_PER_RECORD
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.outline
             )
         }
     }
 }
+
+/**
+ * The provider blocker is one fixed sentence; the tests and the stored state keep
+ * the English copy, so the screen swaps in the table's sentence for that case.
+ */
+@Composable
+private fun providerBlockerText(message: String): String =
+    if (message == AgentProviders.MISSING_PROVIDER) stringResource(R.string.agent_missing_provider) else message
