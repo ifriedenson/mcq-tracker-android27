@@ -53,6 +53,21 @@ internal const val VECTOR_CANVAS_HEIGHT = 320
 internal fun VectorFieldSection() {
     val context = LocalContext.current
     val store = remember { AppContainer.studio(context) }
+
+    fun summaryText(sample: ReferenceVectorField.Sample): String {
+        val parts = ReferenceVectorField.summaryParts(sample)
+            ?: return context.getString(R.string.reference_vector_summary_empty)
+        return context.getString(
+            R.string.reference_vector_summary,
+            parts[0].toIntOrNull() ?: 0,
+            parts[1],
+            parts[2],
+            parts[3],
+            parts[4],
+            parts[5],
+            parts[6]
+        )
+    }
     var p by remember { mutableStateOf("-y") }
     var q by remember { mutableStateOf("x") }
     var settings by remember { mutableStateOf(ReferenceVectorField.Settings()) }
@@ -209,7 +224,11 @@ internal fun VectorFieldSection() {
         }
         built.onSuccess { drawn ->
             VectorCanvas(drawn.sample, drawn.arrows, drawn.streamlines, settings)
-            Text(drawn.summary, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+            Text(
+                summaryText(drawn.sample),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.outline,
+            )
         }.onFailure {
             Text(
                 it.message ?: stringResource(R.string.reference_vector_failed),

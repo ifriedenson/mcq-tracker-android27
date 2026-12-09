@@ -48,7 +48,7 @@ workflow now releases only when `versionName` is above the highest existing tag.
 | Study workspace, part 3 | Done: the flow and annotations sections read from the table |
 | Study workspace, part 4 | Done: the tasks and time-block sections read from the table |
 | Study workspace, part 5 | Done: deep notes, vocabulary and course health read from the table; the screen has no English literals |
-| Reference | Shell, formulas, constants, periodic table, sheets, Punnett square, structures (with parser error codes), unit converter, calculator, geometry, 3D, graph, vector field, matrix, AP score and AP resources done. Still English: the geometry summary, measurement and error sentences, the vector field summary line and the matrix error text, all from the domain |
+| Reference | Shell, formulas, constants, periodic table, sheets, Punnett square, structures (with parser error codes), unit converter, calculator, geometry, 3D, graph, vector field, matrix, AP score and AP resources done. The geometry summary, measurement and error sentences, the vector field summary line and the matrix error text now show translated sentences built from domain codes |
 | Insights | Still English in Kotlin: buttons, dialogs, status and error text |
 
 ## Rules that hold for every batch

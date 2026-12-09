@@ -57,6 +57,40 @@ object ReferenceGeometry {
 
     class GeometryException(message: String) : Exception(message)
 
+    /** Maps one of the plugin's error sentences to a stable code for the UI. */
+    fun codeFor(message: String): String = when {
+        message.endsWith("must be a finite number.") -> "finite"
+        message.startsWith("A geometry drawing can have at most") -> "max_objects"
+        message.startsWith("The geometry object id") -> "duplicate_id"
+        message.endsWith("must be an existing point.") -> "existing_point"
+        message.contains("needs two different points") -> "two_points"
+        message.contains("different direction point") -> "direction"
+        message.contains("radius point away from its centre") -> "circle_radius"
+        message.startsWith("A polygon") -> "polygon"
+        message.contains("do not intersect") -> "intersect"
+        message.contains("Choose an existing object") -> "transform"
+        message.contains("Choose a translation") -> "transform"
+        message.startsWith("Unknown transformation") -> "transform"
+        message.contains("cannot be transformed") -> "transform"
+        message.contains("dilation") -> "transform"
+        message.contains("collinear") -> "collinear"
+        message.contains("must be a line, ray or segment") -> "source"
+        message.contains("cannot depend on itself") -> "recursive"
+        message.contains("is not a point") -> "not_point"
+        else -> "other"
+    }
+
+    /** Type counts for the drawing summary, sorted by type. */
+    fun summaryCounts(model: Model): List<Pair<String, Int>> =
+        model.objects.groupingBy { it.type }.eachCount().toSortedMap().map { it.key to it.value }
+
+    /** Measurements for one object, or null when the object no longer resolves. */
+    fun measureTexts(model: Model, objectValue: Obj): List<String>? =
+        if (resolveObject(model, objectValue) == null) null else measure(model, objectValue)
+
+    fun objectName(objectValue: Obj): String =
+        if (objectValue.label.isNotEmpty()) "${objectValue.type} ${objectValue.label}" else objectValue.type
+
     private fun finite(value: Double, label: String): Double {
         if (!value.isFinite()) throw GeometryException("$label must be a finite number.")
         return value

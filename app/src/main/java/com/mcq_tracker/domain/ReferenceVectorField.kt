@@ -186,5 +186,20 @@ object ReferenceVectorField {
 
     fun summary(sample: Sample): String = fieldSummary(sample, sample.settings)
 
+    /** Summary values for the UI, or null when the window has no finite sample. */
+    fun summaryParts(sample: Sample, settings: Settings? = null): List<String>? {
+        val opts = normalizeSettings(settings ?: sample.settings)
+        if (sample.vectors.isEmpty()) return null
+        return listOf(
+            sample.vectors.size.toString(),
+            ReferenceGraph.jsNumberToString(opts.xMin),
+            ReferenceGraph.jsNumberToString(opts.yMin),
+            ReferenceGraph.jsNumberToString(opts.xMax),
+            ReferenceGraph.jsNumberToString(opts.yMax),
+            precision3(sample.minMagnitude),
+            precision3(sample.maxMagnitude),
+        )
+    }
+
     fun colorForIndex(index: Int): String = COLORS[abs(index) % COLORS.size]
 }

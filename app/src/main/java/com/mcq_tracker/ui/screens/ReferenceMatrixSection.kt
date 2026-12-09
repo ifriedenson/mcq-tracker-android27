@@ -76,6 +76,18 @@ internal fun MatrixSection() {
             .apply()
     }
 
+    fun errorText(message: String): String {
+        val res = when (ReferenceMatrix.codeFor(message)) {
+            "rows" -> R.string.reference_matrix_err_rows
+            "row_max" -> R.string.reference_matrix_err_row_max
+            "column_max" -> R.string.reference_matrix_err_column_max
+            "finite" -> R.string.reference_matrix_err_finite
+            "width" -> R.string.reference_matrix_err_width
+            else -> 0
+        }
+        return if (res == 0) message else context.getString(res)
+    }
+
     fun run(operation: String) {
         try {
             val left = ReferenceMatrix.gridFromStrings(a, context.getString(R.string.reference_matrix_a))
@@ -155,7 +167,11 @@ internal fun MatrixSection() {
         Column(Modifier.padding(McqSpacing.s16), verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
             Text(stringResource(R.string.reference_matrix_result), style = MaterialTheme.typography.titleMedium)
             Text(
-                error.ifBlank { result.ifBlank { stringResource(R.string.reference_matrix_choose) } },
+                when {
+                    error.isNotBlank() -> errorText(error)
+                    result.isNotBlank() -> result
+                    else -> stringResource(R.string.reference_matrix_choose)
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 fontFamily = FontFamily.Monospace,
                 color = if (error.isBlank()) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error

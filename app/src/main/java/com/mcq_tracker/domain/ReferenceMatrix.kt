@@ -17,6 +17,16 @@ object ReferenceMatrix {
 
     private fun refuse(message: String): Nothing = throw IllegalArgumentException(message)
 
+    /** Maps one of the plugin's error sentences to a stable code for the UI. */
+    fun codeFor(message: String): String = when {
+        message.contains("at least one row") -> "rows"
+        message.contains("at most") && message.contains("rows") -> "row_max"
+        message.contains("at most") && message.contains("columns") -> "column_max"
+        message.contains("finite number") -> "finite"
+        message.contains("same number of columns") -> "width"
+        else -> ""
+    }
+
     fun grid(value: List<List<Double>>, label: String = "Matrix"): List<List<Double>> {
         if (value.isEmpty()) refuse("$label must have at least one row.")
         if (value.size > MAX_SIZE) refuse("$label can have at most $MAX_SIZE rows.")

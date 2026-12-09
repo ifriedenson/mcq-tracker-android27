@@ -51,6 +51,71 @@ internal const val GEOMETRY_CANVAS_HEIGHT = 320
 internal fun GeometrySection() {
     val context = LocalContext.current
     val store = remember { AppContainer.studio(context) }
+
+    fun typeText(type: String): String {
+        val res = when (type) {
+            "point" -> R.string.reference_geom_type_point
+            "segment" -> R.string.reference_geom_type_segment
+            "line" -> R.string.reference_geom_type_line
+            "ray" -> R.string.reference_geom_type_ray
+            "circle" -> R.string.reference_geom_type_circle
+            "midpoint" -> R.string.reference_geom_type_midpoint
+            "intersection" -> R.string.reference_geom_type_intersection
+            "parallel" -> R.string.reference_geom_type_parallel
+            "perpendicular" -> R.string.reference_geom_type_perpendicular
+            "perpendicularBisector" -> R.string.reference_geom_type_perp_bisector
+            "angleBisector" -> R.string.reference_geom_type_angle_bisector
+            "circumcircle" -> R.string.reference_geom_type_circumcircle
+            "polygon" -> R.string.reference_geom_type_polygon
+            else -> 0
+        }
+        return if (res == 0) type else context.getString(res)
+    }
+
+    fun summaryText(current: ReferenceGeometry.Model): String {
+        if (current.objects.isEmpty()) return context.getString(R.string.reference_geometry_summary_empty)
+        val parts = ReferenceGeometry.summaryCounts(current).map { (type, count) ->
+            context.getString(R.string.reference_geometry_type_count, count, typeText(type))
+        }
+        return context.getString(
+            R.string.reference_geometry_summary,
+            current.objects.size,
+            parts.joinToString(", ")
+        )
+    }
+
+    fun objectLine(current: ReferenceGeometry.Model, value: ReferenceGeometry.Obj): String {
+        val measures = ReferenceGeometry.measureTexts(current, value)
+            ?: return context.getString(R.string.reference_geometry_nothing)
+        val name = typeText(ReferenceGeometry.objectName(value))
+        return if (measures.isEmpty()) {
+            context.getString(R.string.reference_geometry_object_plain, name)
+        } else {
+            context.getString(R.string.reference_geometry_object_line, name, measures.joinToString(", "))
+        }
+    }
+
+    fun errorText(error: Throwable): String {
+        val message = error.message ?: return context.getString(R.string.reference_geometry_err_other)
+        val res = when (ReferenceGeometry.codeFor(message)) {
+            "finite" -> R.string.reference_geometry_err_finite
+            "max_objects" -> R.string.reference_geometry_err_max_objects
+            "duplicate_id" -> R.string.reference_geometry_err_duplicate_id
+            "existing_point" -> R.string.reference_geometry_err_existing_point
+            "two_points" -> R.string.reference_geometry_err_two_points
+            "direction" -> R.string.reference_geometry_err_direction
+            "circle_radius" -> R.string.reference_geometry_err_circle_radius
+            "polygon" -> R.string.reference_geometry_err_polygon
+            "intersect" -> R.string.reference_geometry_err_intersect
+            "transform" -> R.string.reference_geometry_err_transform
+            "collinear" -> R.string.reference_geometry_err_collinear
+            "source" -> R.string.reference_geometry_err_source
+            "recursive" -> R.string.reference_geometry_err_recursive
+            "not_point" -> R.string.reference_geometry_err_not_point
+            else -> R.string.reference_geometry_err_other
+        }
+        return context.getString(res)
+    }
     var model by remember { mutableStateOf(ReferenceGeometry.createModel()) }
     var view by remember { mutableStateOf(ReferenceGeometry.View()) }
     var loaded by remember { mutableStateOf(false) }
@@ -79,7 +144,7 @@ internal fun GeometrySection() {
             view = saved.second
         }
         loaded = true
-        status = ReferenceGeometry.summary(model)
+        status = summaryText(model)
     }
     LaunchedEffect(model, view, loaded) {
         if (!loaded) return@LaunchedEffect
@@ -99,7 +164,7 @@ internal fun GeometrySection() {
     }
 
     fun fail(error: Throwable) {
-        status = error.message ?: context.getString(R.string.reference_geometry_create_failed)
+        status = errorText(error)
     }
 
     fun addPoint() {
@@ -312,7 +377,7 @@ internal fun GeometrySection() {
         model.objects.forEach { objectValue ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Text(
-                    ReferenceGeometry.describe(model, objectValue),
+                    objectLine(model, objectValue),
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.weight(1f),
                 )
@@ -328,7 +393,7 @@ internal fun GeometrySection() {
             }
         }
         Text(
-            ReferenceGeometry.summary(model),
+            summaryText(model),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline,
         )
