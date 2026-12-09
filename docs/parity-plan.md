@@ -52,6 +52,8 @@ workflow now releases only when `versionName` is above the highest existing tag.
 | Insights | Done: the screen, the trend sentences, the band names, the miss-reason tags and the course-health rows read from the table |
 | Filters | Done: the presets, sets, pick card and field names read from the table |
 | Hidden items | Done: the list, search, course filter and restore text read from the table |
+| Import | Done: the cards, fields, dialog and summary lines read from the table; the import report sentences still come from the domain |
+| Import app export | Done: the fields, actions, progress and notes read from the table |
 
 ## Rules that hold for every batch
 

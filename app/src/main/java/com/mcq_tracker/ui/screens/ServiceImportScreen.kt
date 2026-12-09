@@ -55,17 +55,15 @@ fun ServiceImportScreen(vm: ServiceImportViewModel, onBack: () -> Unit) {
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(stringResource(R.string.service_import_title), style = MaterialTheme.typography.titleLarge)
-            TextButton(onClick = onBack) { Text("Back") }
+            TextButton(onClick = onBack) { Text(stringResource(R.string.service_import_back)) }
         }
         Text(
-            "Import notes from Evernote (.enex), Google Keep (JSON or HTML), Airtable (JSON or CSV), " +
-                "Notion (CSV or Markdown), Bear Markdown or Roam JSON. Content decides the format, so a " +
-                "renamed export still works. Nothing leaves this phone.",
+            stringResource(R.string.service_import_intro),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.outline
         )
 
-        SectionCard("Choose or paste an export") {
+        SectionCard(stringResource(R.string.service_import_choose_title)) {
             OutlinedButton(
                 onClick = {
                     picker.launch(
@@ -79,11 +77,11 @@ fun ServiceImportScreen(vm: ServiceImportViewModel, onBack: () -> Unit) {
                 },
                 enabled = !ui.running,
                 modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-            ) { Text("Choose an export file") }
+            ) { Text(stringResource(R.string.service_import_choose_file)) }
             OutlinedTextField(
                 value = filename,
                 onValueChange = { filename = it; vm.setFilename(it) },
-                label = { Text("File name (optional, for Notion .md detection)") },
+                label = { Text(stringResource(R.string.service_import_filename)) },
                 singleLine = true,
                 enabled = !ui.running,
                 modifier = Modifier.fillMaxWidth()
@@ -91,7 +89,7 @@ fun ServiceImportScreen(vm: ServiceImportViewModel, onBack: () -> Unit) {
             OutlinedTextField(
                 value = pasted,
                 onValueChange = { pasted = it; vm.setText(it) },
-                label = { Text("Paste the export text") },
+                label = { Text(stringResource(R.string.service_import_paste)) },
                 minLines = 6,
                 maxLines = 14,
                 enabled = !ui.running,
@@ -101,54 +99,70 @@ fun ServiceImportScreen(vm: ServiceImportViewModel, onBack: () -> Unit) {
                 onClick = { vm.importText(pasted, filename) },
                 enabled = !ui.running && pasted.isNotBlank(),
                 modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-            ) { Text("Import pasted export") }
+            ) { Text(stringResource(R.string.service_import_import_pasted)) }
             if (ui.running) {
                 Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
                     CircularProgressIndicator()
-                    Text("Reading the export…", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        stringResource(R.string.service_import_reading),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
                 }
             }
         }
 
         ui.error.takeIf { it.isNotBlank() }?.let { error ->
-            SectionCard("Could not import that export") {
+            SectionCard(stringResource(R.string.service_import_error_title)) {
                 Text(error, style = MaterialTheme.typography.bodyMedium)
-                TextButton(onClick = vm::clearMessage) { Text("Dismiss") }
+                TextButton(onClick = vm::clearMessage) {
+                    Text(stringResource(R.string.service_import_dismiss))
+                }
             }
         }
 
         ui.result?.let { result ->
-            SectionCard("Import complete") {
+            SectionCard(stringResource(R.string.service_import_complete_title)) {
                 Text(result.notice, style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    "${result.total} record${if (result.total == 1) "" else "s"} read · " +
-                        "${result.written.size} written · ${result.skipped} already there",
+                    stringResource(
+                        R.string.service_import_counts,
+                        result.total,
+                        result.written.size,
+                        result.skipped
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline
                 )
                 if (result.written.isNotEmpty()) {
-                    Text("New notes", style = MaterialTheme.typography.labelLarge)
+                    Text(
+                        stringResource(R.string.service_import_new_notes),
+                        style = MaterialTheme.typography.labelLarge
+                    )
                     result.written.take(20).forEach { path ->
                         Text("• $path", style = MaterialTheme.typography.bodySmall)
                     }
                     if (result.written.size > 20) {
-                        Text("…and ${result.written.size - 20} more.", style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            stringResource(R.string.service_import_more, result.written.size - 20),
+                            style = MaterialTheme.typography.bodySmall
+                        )
                     }
                 }
-                TextButton(onClick = vm::clearMessage) { Text("Dismiss") }
+                TextButton(onClick = vm::clearMessage) {
+                    Text(stringResource(R.string.service_import_dismiss))
+                }
             }
         }
 
-        SectionCard("Imported notes") {
+        SectionCard(stringResource(R.string.service_import_notes_title)) {
             if (notes.isEmpty()) {
                 Text(
-                    "No imported notes yet. Each export record becomes one local note with its title, " +
-                        "tags, date and source service kept.",
+                    stringResource(R.string.service_import_notes_empty),
                     style = MaterialTheme.typography.bodyMedium
                 )
             } else {
                 Text(
-                    "${notes.size} local note${if (notes.size == 1) "" else "s"} · newest first",
+                    stringResource(R.string.service_import_notes_line, notes.size),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline
                 )
@@ -172,7 +186,7 @@ fun ServiceImportScreen(vm: ServiceImportViewModel, onBack: () -> Unit) {
                 }
                 if (notes.size > 100) {
                     Text(
-                        "…and ${notes.size - 100} more.",
+                        stringResource(R.string.service_import_more, notes.size - 100),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.outline
                     )
@@ -180,20 +194,13 @@ fun ServiceImportScreen(vm: ServiceImportViewModel, onBack: () -> Unit) {
             }
         }
 
-        SectionCard("Documents and paper scans (Partial)") {
+        SectionCard(stringResource(R.string.service_import_docs_title)) {
             Text(
-                "The document importer around the provider seam is ported for Word, PowerPoint, " +
-                    "OpenDocument, text, Markdown, CSV, HTML and RTF, including page ranges, the readability " +
-                    "gate, 9,000-character/5-page chunks and the exact extraction prompt and reply parser. " +
-                    "It cannot finish here: PDF text extraction needs a PDF text engine, and turning pages " +
-                    "into questions needs a configured AI provider.",
+                stringResource(R.string.service_import_docs_body),
                 style = MaterialTheme.typography.bodyMedium
             )
             Text(
-                "OCR keeps the plugin's vision prompt, cleanup and note builder, and the paper scanner keeps " +
-                    "its JPEG validation, crop/rotation geometry and PDF writer. It cannot finish here: " +
-                    "Android has no bundled OCR engine, there is no configured vision provider, and this batch " +
-                    "adds no camera capture screen.",
+                stringResource(R.string.service_import_scan_body),
                 style = MaterialTheme.typography.bodyMedium
             )
         }

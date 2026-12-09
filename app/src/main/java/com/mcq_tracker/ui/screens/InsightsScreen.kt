@@ -495,7 +495,11 @@ private fun OverviewTab(state: TrackerState) {
             )
             calibration.buckets.forEach { bucket ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(bucket.label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        bucketText(bucket),
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
                     Text(
                         stringResource(
                             R.string.insights_accuracy_attempts,
@@ -1117,6 +1121,15 @@ private fun trendLine(trend: Insights.Trend): String {
         "down_window" -> stringResource(R.string.insights_trend_down_window, first, second)
         else -> stringResource(R.string.insights_trend_down_all, first, second)
     }
+}
+
+@Composable
+private fun bucketText(bucket: Analytics.CalibrationBucket): String = when (bucket.id) {
+    "guessing" -> stringResource(R.string.insights_bucket_guessing)
+    "unsure" -> stringResource(R.string.insights_bucket_unsure)
+    "confident" -> stringResource(R.string.insights_bucket_confident)
+    "unrated" -> stringResource(R.string.insights_bucket_unrated)
+    else -> bucket.label
 }
 
 @Composable

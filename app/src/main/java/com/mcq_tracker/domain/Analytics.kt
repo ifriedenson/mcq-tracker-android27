@@ -28,7 +28,8 @@ object Analytics {
         val label: String,
         val attempts: Int,
         val correct: Int,
-        val accuracy: Double?
+        val accuracy: Double?,
+        val id: String = ""
     )
 
     data class Calibration(
@@ -150,12 +151,14 @@ object Analytics {
             }
         }
         val buckets = names.mapIndexed { index, label ->
+            val custom = labels.getOrNull(index)?.trim().orEmpty().isNotEmpty()
             CalibrationBucket(
                 confidence = index + 1,
                 label = label,
                 attempts = attempts[index],
                 correct = correct[index],
-                accuracy = if (attempts[index] > 0) correct[index].toDouble() / attempts[index] else null
+                accuracy = if (attempts[index] > 0) correct[index].toDouble() / attempts[index] else null,
+                id = if (custom) "custom" else DEFAULT_IDS[index]
             )
         }
         return Calibration(
@@ -166,7 +169,8 @@ object Analytics {
                 label = "Unrated",
                 attempts = unratedAttempts,
                 correct = unratedCorrect,
-                accuracy = if (unratedAttempts > 0) unratedCorrect.toDouble() / unratedAttempts else null
+                accuracy = if (unratedAttempts > 0) unratedCorrect.toDouble() / unratedAttempts else null,
+                id = "unrated"
             )
         )
     }
@@ -213,4 +217,5 @@ object Analytics {
     }
 
     private val DEFAULT_LABELS = listOf("Guessing", "Unsure", "Confident")
+    private val DEFAULT_IDS = listOf("guessing", "unsure", "confident")
 }
