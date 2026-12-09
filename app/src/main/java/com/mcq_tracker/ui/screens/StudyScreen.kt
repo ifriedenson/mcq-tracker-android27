@@ -936,51 +936,114 @@ private fun TasksSection(state: StudyUi, vm: StudyViewModel) {
     val time = state.draft("tasks.time")
     val repeat = state.draft("tasks.repeat")
     val tags = state.draft("tasks.tags")
-    SectionCard("Add a study task") {
+    SectionCard(stringResource(R.string.study_add_task_title)) {
         Text(
-            "Tasks are local. Remind shows due work inside the app; it does not use OS notifications. Name a day (tomorrow, Tuesday), a time (at 3pm, in 2 hours) or a repeat (every Monday, daily) to schedule one.",
+            stringResource(R.string.study_task_body),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.outline
         )
-        OutlinedTextField(title, { vm.setDraft("tasks.title", it) }, label = { Text("Task") }, placeholder = { Text("Review cell respiration") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(
+            title,
+            { vm.setDraft("tasks.title", it) },
+            label = { Text(stringResource(R.string.study_task)) },
+            placeholder = { Text(stringResource(R.string.study_task_hint)) },
+            modifier = Modifier.fillMaxWidth()
+        )
         OutlinedTextField(course, { vm.setDraft("tasks.course", it) }, label = { Text(stringResource(R.string.study_course)) }, placeholder = { Text(stringResource(R.string.study_course_hint)) }, modifier = Modifier.fillMaxWidth())
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-            OutlinedTextField(due, { vm.setDraft("tasks.due", it) }, label = { Text("Due") }, modifier = Modifier.weight(1f))
-            OutlinedTextField(time, { vm.setDraft("tasks.time", it) }, label = { Text("Time (HH:MM)") }, modifier = Modifier.weight(1f))
+            OutlinedTextField(
+                due,
+                { vm.setDraft("tasks.due", it) },
+                label = { Text(stringResource(R.string.study_due)) },
+                modifier = Modifier.weight(1f)
+            )
+            OutlinedTextField(
+                time,
+                { vm.setDraft("tasks.time", it) },
+                label = { Text(stringResource(R.string.study_time_hhmm)) },
+                modifier = Modifier.weight(1f)
+            )
         }
-        OutlinedTextField(repeat, { vm.setDraft("tasks.repeat", it) }, label = { Text("Repeat (daily, weekday, weekly)") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(tags, { vm.setDraft("tasks.tags", it) }, label = { Text("Tags (optional)") }, placeholder = { Text("#math, exam") }, modifier = Modifier.fillMaxWidth())
-        Button(onClick = { vm.addTask(title, course, due, tags, time, repeat) }) { Text("Add task") }
+        OutlinedTextField(
+            repeat,
+            { vm.setDraft("tasks.repeat", it) },
+            label = { Text(stringResource(R.string.study_repeat)) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            tags,
+            { vm.setDraft("tasks.tags", it) },
+            label = { Text(stringResource(R.string.study_tags_optional)) },
+            placeholder = { Text(stringResource(R.string.study_tags_hint)) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        Button(onClick = { vm.addTask(title, course, due, tags, time, repeat) }) {
+            Text(stringResource(R.string.study_add_task))
+        }
     }
 
     val tagFrom = state.draft("tasks.tagFrom")
     val tagTo = state.draft("tasks.tagTo")
     val usage = StudyWorkspace.tagUsage(state.workspace.tasks)
-    SectionCard("Rename a task tag") {
+    SectionCard(stringResource(R.string.study_rename_tag_title)) {
         Text(
-            "Renames one tag on the local study tasks below. Notes, frontmatter and other plugins' tags are never read or changed.",
+            stringResource(R.string.study_rename_tag_body),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.outline
         )
         Text(
-            if (usage.isEmpty()) "No tags yet. Add tags when you add a task, or with + tag in the sidebar task list."
-            else "In use: " + usage.take(12).joinToString(" · ") { "#${it.tag} (${it.count})" },
+            if (usage.isEmpty()) stringResource(R.string.study_no_tags)
+            else {
+                val parts = ArrayList<String>()
+                for (entry in usage.take(12)) {
+                    parts += stringResource(R.string.study_tag_count, entry.tag, entry.count)
+                }
+                stringResource(R.string.study_tags_in_use, parts.joinToString(" · "))
+            },
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline
         )
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-            OutlinedTextField(tagFrom, { vm.setDraft("tasks.tagFrom", it) }, label = { Text("Tag to rename") }, placeholder = { Text(if (usage.isEmpty()) "#math" else "#${usage.first().tag}") }, modifier = Modifier.weight(1f))
-            OutlinedTextField(tagTo, { vm.setDraft("tasks.tagTo", it) }, label = { Text("New tag name") }, placeholder = { Text("#maths") }, modifier = Modifier.weight(1f))
+            OutlinedTextField(
+                tagFrom,
+                { vm.setDraft("tasks.tagFrom", it) },
+                label = { Text(stringResource(R.string.study_tag_from)) },
+                placeholder = {
+                    Text(
+                        if (usage.isEmpty()) stringResource(R.string.study_tag_from_hint)
+                        else "#${usage.first().tag}"
+                    )
+                },
+                modifier = Modifier.weight(1f)
+            )
+            OutlinedTextField(
+                tagTo,
+                { vm.setDraft("tasks.tagTo", it) },
+                label = { Text(stringResource(R.string.study_tag_to)) },
+                placeholder = { Text(stringResource(R.string.study_tag_to_hint)) },
+                modifier = Modifier.weight(1f)
+            )
         }
-        Button(onClick = { vm.renameTaskTag(tagFrom, tagTo) }) { Text("Rename tag") }
+        Button(onClick = { vm.renameTaskTag(tagFrom, tagTo) }) {
+            Text(stringResource(R.string.study_rename_tag))
+        }
     }
 
     val genOpen = state.drafts["tasks.genOpen"] == "1"
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(McqSpacing.s12), verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Generate exam tasks", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                TextButton(onClick = { vm.setDraft("tasks.genOpen", if (genOpen) "0" else "1") }) { Text(if (genOpen) "Close" else "Open") }
+                Text(
+                    stringResource(R.string.study_gen_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f)
+                )
+                TextButton(onClick = { vm.setDraft("tasks.genOpen", if (genOpen) "0" else "1") }) {
+                    Text(
+                        if (genOpen) stringResource(R.string.study_close)
+                        else stringResource(R.string.study_open)
+                    )
+                }
             }
             if (genOpen) {
                 val genCourse = state.draft("tasks.genCourse")
@@ -988,15 +1051,38 @@ private fun TasksSection(state: StudyUi, vm: StudyViewModel) {
                 val genTopics = state.draft("tasks.genTopics")
                 val genPasses = state.drafts["tasks.genPasses"] ?: "2"
                 Text(
-                    "Spreads repeated topic passes over the days before the exam. Tasks are previews of work, not scheduled cards.",
+                    stringResource(R.string.study_gen_body),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline
                 )
-                OutlinedTextField(genCourse, { vm.setDraft("tasks.genCourse", it) }, label = { Text("Course") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(genExam, { vm.setDraft("tasks.genExam", it) }, label = { Text("Exam date (YYYY-MM-DD)") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(genTopics, { vm.setDraft("tasks.genTopics", it) }, label = { Text("Topics (one per line)") }, minLines = 3, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(genPasses, { vm.setDraft("tasks.genPasses", it) }, label = { Text("Passes") }, modifier = Modifier.fillMaxWidth())
-                Button(onClick = { vm.generateExamTasks(genCourse, genExam, genTopics, genPasses) }) { Text("Generate tasks") }
+                OutlinedTextField(
+                    genCourse,
+                    { vm.setDraft("tasks.genCourse", it) },
+                    label = { Text(stringResource(R.string.study_course)) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    genExam,
+                    { vm.setDraft("tasks.genExam", it) },
+                    label = { Text(stringResource(R.string.study_exam_date)) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    genTopics,
+                    { vm.setDraft("tasks.genTopics", it) },
+                    label = { Text(stringResource(R.string.study_topics_label)) },
+                    minLines = 3,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    genPasses,
+                    { vm.setDraft("tasks.genPasses", it) },
+                    label = { Text(stringResource(R.string.study_passes)) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Button(onClick = { vm.generateExamTasks(genCourse, genExam, genTopics, genPasses) }) {
+                    Text(stringResource(R.string.study_gen_tasks))
+                }
             }
         }
     }
@@ -1004,35 +1090,40 @@ private fun TasksSection(state: StudyUi, vm: StudyViewModel) {
     val tasks = state.workspace.tasks
     if (tasks.isEmpty()) {
         EmptyState(
-            "Keep the next study action visible",
+            stringResource(R.string.study_tasks_empty_title),
             listOf(
-                "Add a manual task, or generate passes from an exam date.",
-                "The queue sorts open work by due date.",
-                "Mark work done without touching any note."
+                stringResource(R.string.study_tasks_empty_1),
+                stringResource(R.string.study_tasks_empty_2),
+                stringResource(R.string.study_tasks_empty_3)
             )
         )
         return
     }
     val summary = StudyWorkspace.taskSummary(tasks, LocalDate.now().toString())
-    SectionCard("Task queue") {
+    SectionCard(stringResource(R.string.study_task_queue)) {
         Text(
-            "${summary.open} open · ${summary.overdue} overdue · ${summary.dueToday} due today · ${summary.done} done",
+            stringResource(R.string.study_task_stats, summary.open, summary.overdue, summary.dueToday, summary.done),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline
         )
-        Button(onClick = { vm.remindTasks() }) { Text("Remind") }
+        Button(onClick = { vm.remindTasks() }) { Text(stringResource(R.string.study_remind)) }
         StudyWorkspace.orderedTasks(tasks).forEach { task ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(task.title, style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        "${if (task.course.isNotBlank()) "${task.course} · " else ""}${task.due.ifBlank { "No due date" }}${if (task.time.isNotBlank()) " ${task.time}" else ""}" +
+                        (if (task.course.isNotBlank()) "${task.course} · " else "") +
+                            task.due.ifBlank { stringResource(R.string.study_no_due_date) } +
+                            (if (task.time.isNotBlank()) " ${task.time}" else "") +
                             when (task.source) {
-                                "exam" -> " · exam plan"
-                                "repeat" -> " · repeats"
+                                "exam" -> stringResource(R.string.study_source_exam)
+                                "repeat" -> stringResource(R.string.study_source_repeat)
                                 else -> ""
                             } +
-                            if (task.repeat.isNotBlank()) " · ${if (task.repeat == "weekday") "weekdays" else task.repeat}" else "",
+                            if (task.repeat.isNotBlank()) {
+                                if (task.repeat == "weekday") stringResource(R.string.study_repeat_weekdays)
+                                else " · ${task.repeat}"
+                            } else "",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.outline
                     )
@@ -1040,13 +1131,20 @@ private fun TasksSection(state: StudyUi, vm: StudyViewModel) {
                         Text(task.tags.joinToString(" ") { "#$it" }, style = MaterialTheme.typography.labelSmall)
                     }
                 }
-                TextButton(onClick = { vm.toggleTask(task.id) }) { Text(if (task.done) "Reopen" else "Done") }
-                TextButton(onClick = { vm.deleteTask(task.id) }) { Text("Delete") }
+                TextButton(onClick = { vm.toggleTask(task.id) }) {
+                    Text(
+                        if (task.done) stringResource(R.string.study_reopen)
+                        else stringResource(R.string.study_done)
+                    )
+                }
+                TextButton(onClick = { vm.deleteTask(task.id) }) {
+                    Text(stringResource(R.string.study_delete))
+                }
             }
         }
     }
     Text(
-        "Mirror to note and the vault checklist need a vault note, so they stay a documented boundary. Remind, repeats and tag rename work locally.",
+        stringResource(R.string.study_tasks_boundary),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.outline
     )
@@ -1209,20 +1307,38 @@ private fun TimeBlocksSection(state: StudyUi, vm: StudyViewModel) {
     val view = state.drafts["blocks.view"] ?: "day"
     val summary = StudyWorkspace.blockSummary(state.workspace.blocks, date)
     Text(
-        "${summary.blocks} block${if (summary.blocks == 1) "" else "s"} · ${StudyWorkspace.durationLabel(summary.minutes)} planned on this day",
+        stringResource(
+            R.string.study_blocks_summary,
+            summary.blocks,
+            StudyWorkspace.durationLabel(summary.minutes)
+        ),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.outline
     )
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-        listOf("day" to "Day", "week" to "Week").forEach { (value, label) ->
+        listOf(
+            "day" to stringResource(R.string.study_day),
+            "week" to stringResource(R.string.study_week)
+        ).forEach { (value, label) ->
             FilterChip(selected = view == value, onClick = { vm.setDraft("blocks.view", value) }, label = { Text(label) })
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(McqSpacing.s4)) {
-        TextButton(onClick = { vm.setDraft("blocks.date", StudyWorkspace.addDays(anchorDate, -1)) }) { Text("Previous day") }
-        OutlinedTextField(date, { vm.setDraft("blocks.date", it) }, label = { Text("Time-block day") }, modifier = Modifier.weight(1f))
-        TextButton(onClick = { vm.setDraft("blocks.date", LocalDate.now().toString()) }) { Text("Today") }
-        TextButton(onClick = { vm.setDraft("blocks.date", StudyWorkspace.addDays(anchorDate, 1)) }) { Text("Next day") }
+        TextButton(onClick = { vm.setDraft("blocks.date", StudyWorkspace.addDays(anchorDate, -1)) }) {
+            Text(stringResource(R.string.study_previous_day))
+        }
+        OutlinedTextField(
+            date,
+            { vm.setDraft("blocks.date", it) },
+            label = { Text(stringResource(R.string.study_block_day)) },
+            modifier = Modifier.weight(1f)
+        )
+        TextButton(onClick = { vm.setDraft("blocks.date", LocalDate.now().toString()) }) {
+            Text(stringResource(R.string.study_today))
+        }
+        TextButton(onClick = { vm.setDraft("blocks.date", StudyWorkspace.addDays(anchorDate, 1)) }) {
+            Text(stringResource(R.string.study_next_day))
+        }
     }
 
     val title = state.draft("blocks.title")
@@ -1231,11 +1347,27 @@ private fun TimeBlocksSection(state: StudyUi, vm: StudyViewModel) {
     val type = state.drafts["blocks.type"] ?: "study"
     val course = state.draft("blocks.course")
     val notes = state.draft("blocks.notes")
-    SectionCard("Add a time block") {
-        OutlinedTextField(title, { vm.setDraft("blocks.title", it) }, label = { Text("Block") }, placeholder = { Text("Deep work: cell respiration") }, modifier = Modifier.fillMaxWidth())
+    SectionCard(stringResource(R.string.study_add_block_title)) {
+        OutlinedTextField(
+            title,
+            { vm.setDraft("blocks.title", it) },
+            label = { Text(stringResource(R.string.study_block)) },
+            placeholder = { Text(stringResource(R.string.study_block_hint)) },
+            modifier = Modifier.fillMaxWidth()
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-            OutlinedTextField(start, { vm.setDraft("blocks.start", it) }, label = { Text("Start") }, modifier = Modifier.weight(1f))
-            OutlinedTextField(end, { vm.setDraft("blocks.end", it) }, label = { Text("End") }, modifier = Modifier.weight(1f))
+            OutlinedTextField(
+                start,
+                { vm.setDraft("blocks.start", it) },
+                label = { Text(stringResource(R.string.study_start)) },
+                modifier = Modifier.weight(1f)
+            )
+            OutlinedTextField(
+                end,
+                { vm.setDraft("blocks.end", it) },
+                label = { Text(stringResource(R.string.study_end)) },
+                modifier = Modifier.weight(1f)
+            )
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
             StudyWorkspace.BLOCK_TYPES.forEach { value ->
@@ -1246,19 +1378,38 @@ private fun TimeBlocksSection(state: StudyUi, vm: StudyViewModel) {
                 )
             }
         }
-        OutlinedTextField(course, { vm.setDraft("blocks.course", it) }, label = { Text("Course (optional)") }, placeholder = { Text("Biology") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(notes, { vm.setDraft("blocks.notes", it) }, label = { Text("Notes (optional)") }, placeholder = { Text("What is this block for?") }, minLines = 2, modifier = Modifier.fillMaxWidth())
-        Button(onClick = { vm.addBlock(title, date, start, end, type, course, notes) }) { Text("Add block") }
+        OutlinedTextField(
+            course,
+            { vm.setDraft("blocks.course", it) },
+            label = { Text(stringResource(R.string.study_course_optional)) },
+            placeholder = { Text(stringResource(R.string.study_course_hint)) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            notes,
+            { vm.setDraft("blocks.notes", it) },
+            label = { Text(stringResource(R.string.study_notes_optional)) },
+            placeholder = { Text(stringResource(R.string.study_notes_hint)) },
+            minLines = 2,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Button(onClick = { vm.addBlock(title, date, start, end, type, course, notes) }) {
+            Text(stringResource(R.string.study_add_block))
+        }
     }
 
     if (view == "week") {
-        SectionCard("Week") {
+        SectionCard(stringResource(R.string.study_week_title)) {
             StudyWorkspace.weekDates(date).forEach { day ->
                 val row = StudyWorkspace.blockSummary(state.workspace.blocks, day)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(day, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                     Text(
-                        "${row.blocks} block${if (row.blocks == 1) "" else "s"} · ${StudyWorkspace.durationLabel(row.minutes)}",
+                        stringResource(
+                            R.string.study_blocks_row,
+                            row.blocks,
+                            StudyWorkspace.durationLabel(row.minutes)
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.outline
                     )
@@ -1267,14 +1418,14 @@ private fun TimeBlocksSection(state: StudyUi, vm: StudyViewModel) {
         }
     } else {
         val blocks = StudyWorkspace.blocksForDate(state.workspace.blocks, date)
-        SectionCard("Day plan") {
+        SectionCard(stringResource(R.string.study_day_plan)) {
             Text(
-                "Blocks own the time. Put work inside them with the plugin's block-task model once it is ported; this slice stores the span, type, course and notes.",
+                stringResource(R.string.study_block_body),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.outline
             )
             if (blocks.isEmpty()) {
-                Text("No blocks on this day. Add one above, then put the work inside it.", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.study_no_blocks), style = MaterialTheme.typography.bodyMedium)
             }
             blocks.forEach { block ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1287,23 +1438,25 @@ private fun TimeBlocksSection(state: StudyUi, vm: StudyViewModel) {
                         )
                         if (block.notes.isNotBlank()) Text(block.notes, style = MaterialTheme.typography.labelSmall)
                     }
-                    TextButton(onClick = { vm.deleteBlock(block.id) }) { Text("Delete") }
+                    TextButton(onClick = { vm.deleteBlock(block.id) }) {
+                        Text(stringResource(R.string.study_delete))
+                    }
                 }
             }
         }
         if (blocks.isEmpty()) {
             EmptyState(
-                "Plan where the work happens",
+                stringResource(R.string.study_blocks_empty_title),
                 listOf(
-                    "Choose a day and add a block with a start and end time.",
-                    "Put small tasks inside the block; link an existing study task from the backlog.",
-                    "Use routines for repeating work and Project/domain lenses to see where the hours went."
+                    stringResource(R.string.study_blocks_empty_1),
+                    stringResource(R.string.study_blocks_empty_2),
+                    stringResource(R.string.study_blocks_empty_3)
                 )
             )
         }
     }
     Text(
-        "The drag canvas, calendar overlay, block tasks, routines, backlog, projects and note export need the vault/calendar models the app does not have; Day and Week scheduling are local.",
+        stringResource(R.string.study_blocks_boundary),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.outline
     )
