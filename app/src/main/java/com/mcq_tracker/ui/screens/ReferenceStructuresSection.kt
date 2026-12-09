@@ -31,7 +31,9 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.mcq_tracker.R
 import com.mcq_tracker.domain.ReferenceSmiles
 import com.mcq_tracker.ui.tokens.McqSpacing
 
@@ -39,15 +41,15 @@ import com.mcq_tracker.ui.tokens.McqSpacing
 internal fun StructuresSection() {
     var input by rememberSaveable { mutableStateOf("c1ccccc1") }
     Text(
-        "Paste a SMILES string to draw it locally. No structure data or drawing service is contacted.",
+        stringResource(R.string.reference_structures_body),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.outline
     )
     TextField(
         value = input,
         onValueChange = { input = it },
-        label = { Text("SMILES") },
-        placeholder = { Text("c1ccccc1, CCO, CC(=O)O") },
+        label = { Text(stringResource(R.string.reference_smiles)) },
+        placeholder = { Text(stringResource(R.string.reference_smiles_hint)) },
         singleLine = true,
         modifier = Modifier.fillMaxWidth()
     )
@@ -66,7 +68,7 @@ internal fun StructuresSection() {
 
     if (input.isBlank()) {
         Text(
-            "Enter a SMILES string to draw a structure.",
+            stringResource(R.string.reference_structures_empty),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.outline
         )
@@ -82,7 +84,12 @@ internal fun StructuresSection() {
             Card(Modifier.fillMaxWidth()) {
                 StructureCanvas(render)
                 Text(
-                    "${render.atomCount} atoms, ${render.bondCount} bonds - ${render.smiles}",
+                    stringResource(
+                        R.string.reference_structure_stats,
+                        render.atomCount,
+                        render.bondCount,
+                        render.smiles
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline,
                     modifier = Modifier.padding(McqSpacing.s8)
@@ -92,15 +99,12 @@ internal fun StructuresSection() {
     }
 
     Text(
-        "Supported: common organic atoms, bracket atoms with charge and hydrogen counts, single/double/triple/" +
-            "aromatic bonds, branches, ring labels and disconnected fragments. Unsupported SMILES shows an " +
-            "error rather than a guessed structure.",
+        stringResource(R.string.reference_structures_supported),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.outline
     )
     Text(
-        "Drawn with the plugin's local parser and layout on a Compose Canvas; the plugin's SVG surface is " +
-            "not available on Android.",
+        stringResource(R.string.reference_structures_boundary),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.outline
     )
@@ -111,11 +115,12 @@ private fun StructureCanvas(render: ReferenceSmiles.Render) {
     val lineColor = MaterialTheme.colorScheme.onSurface
     val labelBackground = MaterialTheme.colorScheme.surface
     val aspect = (render.width / render.height).toFloat().coerceIn(0.35f, 4f)
+    val structureDescription = stringResource(R.string.reference_structure_desc, render.smiles)
     Canvas(
         Modifier.fillMaxWidth()
             .aspectRatio(aspect)
             .padding(McqSpacing.s8)
-            .semantics { contentDescription = "Chemical structure: ${render.smiles}" }
+            .semantics { contentDescription = structureDescription }
     ) {
         val sx = size.width / render.width.toFloat()
         val sy = size.height / render.height.toFloat()

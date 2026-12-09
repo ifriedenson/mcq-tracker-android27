@@ -1,6 +1,7 @@
 package com.mcq_tracker.ui.screens
 
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.mcq_tracker.R
 
@@ -2027,7 +2028,8 @@ private fun healthCheckText(check: StudyWorkspace.HealthCheck): String {
             stringResource(R.string.study_check_attendance, values[0], values[1], values[2], values[3])
         } else check.text
         "tasks" -> if (values.isNotEmpty()) {
-            stringResource(R.string.study_check_tasks, values[0].toIntOrNull() ?: 0)
+            val count = values[0].toIntOrNull() ?: 0
+            pluralStringResource(R.plurals.study_check_tasks, count, count)
         } else check.text
         "exam" -> if (values.size >= 2) {
             stringResource(R.string.study_check_exam, values[0].toIntOrNull() ?: 0, values[1].toIntOrNull() ?: 0)

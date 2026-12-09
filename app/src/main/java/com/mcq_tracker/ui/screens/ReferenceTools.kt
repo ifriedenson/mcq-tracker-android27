@@ -30,11 +30,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.mcq_tracker.R
 import com.mcq_tracker.domain.ReferenceCalculator
 import com.mcq_tracker.domain.ReferenceUnits
 import com.mcq_tracker.ui.tokens.McqSpacing
@@ -65,21 +67,21 @@ internal fun UnitsSection() {
             TextField(
                 value = amount,
                 onValueChange = { amount = it },
-                label = { Text("Value to convert") },
+                label = { Text(stringResource(R.string.reference_value_to_convert)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.fillMaxWidth()
             )
             Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
                 UnitPicker(
-                    label = "From",
+                    label = stringResource(R.string.reference_from),
                     units = category.units,
                     selectedId = fromId,
                     onSelected = { fromId = it },
                     modifier = Modifier.weight(1f)
                 )
                 UnitPicker(
-                    label = "To",
+                    label = stringResource(R.string.reference_to),
                     units = category.units,
                     selectedId = toId,
                     onSelected = { toId = it },
@@ -89,18 +91,23 @@ internal fun UnitsSection() {
             val input = ReferenceUnits.parseNumber(amount)
             val result = ReferenceUnits.convert(input, categoryId, fromId, toId)
             if (result == null || input == null) {
-                Text("Enter a number to convert.", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.reference_enter_number), style = MaterialTheme.typography.bodyMedium)
             } else {
                 val from = category.units.first { it.id == fromId }
                 val to = category.units.first { it.id == toId }
                 Text(
-                    "${ReferenceUnits.formatNumber(input)} ${ReferenceUnits.suffix(from)} to " +
-                        "${ReferenceUnits.formatNumber(result)} ${ReferenceUnits.suffix(to)}",
+                    stringResource(
+                        R.string.reference_conversion,
+                        ReferenceUnits.formatNumber(input),
+                        ReferenceUnits.suffix(from),
+                        ReferenceUnits.formatNumber(result),
+                        ReferenceUnits.suffix(to)
+                    ),
                     style = MaterialTheme.typography.titleMedium
                 )
             }
             Text(
-                "Conversions use exact defined factors where possible. Temperature conversions are exact offsets.",
+                stringResource(R.string.reference_units_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.outline
             )
@@ -176,15 +183,16 @@ internal fun CalculatorSection() {
     }
 
     Text(
-        "A local calculator. Basic mode has the four operations; scientific mode adds powers, parentheses, " +
-            "roots, logarithms, trigonometry, pi and e. Complex uses i and complex results. Trigonometry is " +
-            "always in radians; the plugin has no degree switch.",
+        stringResource(R.string.reference_calc_body),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.outline
     )
 
     Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-        listOf("basic" to "Basic", "scientific" to "Scientific").forEach { (id, label) ->
+        listOf(
+            "basic" to stringResource(R.string.reference_basic),
+            "scientific" to stringResource(R.string.reference_scientific)
+        ).forEach { (id, label) ->
             FilterChip(
                 selected = mode == id,
                 onClick = {
@@ -202,7 +210,7 @@ internal fun CalculatorSection() {
             result = ""
             error = ""
         })
-        Text("Complex")
+        Text(stringResource(R.string.reference_complex))
     }
 
     TextField(
@@ -212,7 +220,7 @@ internal fun CalculatorSection() {
             result = ""
             error = ""
         },
-        label = { Text("Expression") },
+        label = { Text(stringResource(R.string.reference_expression)) },
         placeholder = { Text("0") },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Done),
@@ -222,7 +230,7 @@ internal fun CalculatorSection() {
 
     if (result.isNotBlank()) {
         Text(
-            "= $result",
+            stringResource(R.string.reference_calc_result, result),
             style = MaterialTheme.typography.titleLarge,
             fontFamily = FontFamily.Monospace
         )
@@ -250,7 +258,7 @@ internal fun CalculatorSection() {
         }
     }
     Text(
-        "History is not stored: the plugin evaluates one expression at a time and does not keep a tape.",
+        stringResource(R.string.reference_calc_history),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.outline
     )

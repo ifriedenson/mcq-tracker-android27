@@ -1028,12 +1028,36 @@
     <string name="reference_sheet_identities">Trig identities</string>
     <string name="reference_sheet_codons">Codon table</string>
     <string name="reference_sheet_punnett">Punnett square</string>
+    <string name="reference_structures_body">Paste a SMILES string to draw it locally. No structure data or drawing service is contacted.</string>
+    <string name="reference_smiles">SMILES</string>
+    <string name="reference_smiles_hint">c1ccccc1, CCO, CC(=O)O</string>
+    <string name="reference_structures_empty">Enter a SMILES string to draw a structure.</string>
+    <string name="reference_structure_stats">%1$d atoms, %2$d bonds - %3$s</string>
+    <string name="reference_structure_desc">Chemical structure: %1$s</string>
+    <string name="reference_structures_supported">Supported: common organic atoms, bracket atoms with charge and hydrogen counts, single/double/triple/aromatic bonds, branches, ring labels and disconnected fragments. Unsupported SMILES shows an error rather than a guessed structure.</string>
+    <string name="reference_structures_boundary">Drawn with the plugin\'s local parser and layout on a Compose Canvas; the plugin\'s SVG surface is not available on Android.</string>
+    <string name="reference_value_to_convert">Value to convert</string>
+    <string name="reference_from">From</string>
+    <string name="reference_to">To</string>
+    <string name="reference_enter_number">Enter a number to convert.</string>
+    <string name="reference_conversion">%1$s %2$s to %3$s %4$s</string>
+    <string name="reference_units_note">Conversions use exact defined factors where possible. Temperature conversions are exact offsets.</string>
+    <string name="reference_calc_body">A local calculator. Basic mode has the four operations; scientific mode adds powers, parentheses, roots, logarithms, trigonometry, pi and e. Complex uses i and complex results. Trigonometry is always in radians; the plugin has no degree switch.</string>
+    <string name="reference_basic">Basic</string>
+    <string name="reference_scientific">Scientific</string>
+    <string name="reference_complex">Complex</string>
+    <string name="reference_expression">Expression</string>
+    <string name="reference_calc_result">= %1$s</string>
+    <string name="reference_calc_history">History is not stored: the plugin evaluates one expression at a time and does not keep a tape.</string>
 
     <!-- Course health check lines -->
     <string name="study_check_grades">No grade items yet, so the course estimate is empty.</string>
     <string name="study_check_lectures">No lectures or absences logged for this course.</string>
     <string name="study_check_attendance">Attendance is %1$s%% (%2$s of %3$s), under the %4$s%% target.</string>
-    <string name="study_check_tasks">%1$d open tasks overdue for this course.</string>
+    <plurals name="study_check_tasks">
+        <item quantity="one">%1$d open task overdue for this course.</item>
+        <item quantity="other">%1$d open tasks overdue for this course.</item>
+    </plurals>
     <string name="study_check_exam">Exam in %1$d days with %2$d topic passes left.</string>
     <string name="study_check_folder">No course folder set; notes are not grouped for this course.</string>
     <string name="study_check_clear">No open issue found.</string>

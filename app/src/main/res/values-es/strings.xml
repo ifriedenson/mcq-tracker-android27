@@ -1028,12 +1028,36 @@
     <string name="reference_sheet_identities">Identidades trigonométricas</string>
     <string name="reference_sheet_codons">Tabla de codones</string>
     <string name="reference_sheet_punnett">Cuadro de Punnett</string>
+    <string name="reference_structures_body">Pega una cadena SMILES para dibujarla en local. No se contacta con ningún servicio de datos ni de dibujo.</string>
+    <string name="reference_smiles">SMILES</string>
+    <string name="reference_smiles_hint">c1ccccc1, CCO, CC(=O)O</string>
+    <string name="reference_structures_empty">Escribe una cadena SMILES para dibujar una estructura.</string>
+    <string name="reference_structure_stats">%1$d átomos, %2$d enlaces - %3$s</string>
+    <string name="reference_structure_desc">Estructura química: %1$s</string>
+    <string name="reference_structures_supported">Se admiten átomos orgánicos comunes, átomos entre corchetes con carga y número de hidrógenos, enlaces simple/doble/triple/aromático, ramas, etiquetas de anillo y fragmentos separados. Un SMILES no admitido muestra un error en lugar de una estructura suponida.</string>
+    <string name="reference_structures_boundary">Se dibuja con el analizador y la distribución locales del plugin sobre un Canvas de Compose; la superficie SVG del plugin no está disponible en Android.</string>
+    <string name="reference_value_to_convert">Valor a convertir</string>
+    <string name="reference_from">De</string>
+    <string name="reference_to">A</string>
+    <string name="reference_enter_number">Escribe un número para convertir.</string>
+    <string name="reference_conversion">%1$s %2$s a %3$s %4$s</string>
+    <string name="reference_units_note">Las conversiones usan factores definidos exactos cuando es posible. Las de temperatura son desfases exactos.</string>
+    <string name="reference_calc_body">Una calculadora local. El modo básico tiene las cuatro operaciones; el científico añade potencias, paréntesis, raíces, logaritmos, trigonometría, pi y e. Complejo usa i y resultados complejos. La trigonometría va siempre en radianes; el plugin no tiene selector de grados.</string>
+    <string name="reference_basic">Básico</string>
+    <string name="reference_scientific">Científico</string>
+    <string name="reference_complex">Complejo</string>
+    <string name="reference_expression">Expresión</string>
+    <string name="reference_calc_result">= %1$s</string>
+    <string name="reference_calc_history">El historial no se guarda: el plugin evalúa una expresión cada vez y no mantiene una cinta.</string>
 
     <!-- Líneas de comprobación de la salud del curso -->
     <string name="study_check_grades">Aún no hay calificaciones, así que la estimación del curso está vacía.</string>
     <string name="study_check_lectures">No hay clases ni ausencias registradas para este curso.</string>
     <string name="study_check_attendance">La asistencia es del %1$s%% (%2$s de %3$s), por debajo del objetivo del %4$s%%.</string>
-    <string name="study_check_tasks">%1$d tareas abiertas atrasadas en este curso.</string>
+    <plurals name="study_check_tasks">
+        <item quantity="one">%1$d tarea abierta atrasada en este curso.</item>
+        <item quantity="other">%1$d tareas abiertas atrasadas en este curso.</item>
+    </plurals>
     <string name="study_check_exam">Examen en %1$d días con %2$d pasadas de tema pendientes.</string>
     <string name="study_check_folder">No hay carpeta del curso definida; las notas no se agrupan para este curso.</string>
     <string name="study_check_clear">No se ha encontrado ningún problema abierto.</string>
