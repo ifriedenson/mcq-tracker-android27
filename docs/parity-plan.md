@@ -58,7 +58,10 @@ workflow now releases only when `versionName` is above the highest existing tag.
 | Review | Done: the chips, groups, grade buttons and footer read from the table; the NoteReview workload and group words still come from the domain |
 | Review calendar | Done: the month, day and week names use the phone locale |
 | Assignments | Done: the gradebook, cards, fields and notes read from the table |
-| Study statistics | Done: the card titles and notes read from the table |
+| Study statistics | Done: the card titles, tiles, distribution names and notes read from the table |
+| Study tools | Done: the cards, goal and lecture fields and the Cornell steps read from the table |
+| Pomodoro | Done: the phases, clock, plan and settings read from the table |
+| Timed test | Done: setup, the test, the result card and the item detail read from the table |
 
 ## Rules that hold for every batch
 

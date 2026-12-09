@@ -1,5 +1,7 @@
 package com.mcq_tracker.ui.screens
 
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.mcq_tracker.R
 
@@ -49,6 +51,7 @@ fun PomodoroScreen(
     onSaveSettings: (Pomodoro.Settings) -> Unit,
     onBack: () -> Unit
 ) {
+    val context = LocalContext.current
     val clock = state.snapshot
     var adjusting by remember { mutableStateOf(false) }
     var work by remember(state.settings.workMinutes) { mutableStateOf(state.settings.workMinutes.toString()) }
@@ -75,10 +78,10 @@ fun PomodoroScreen(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.pomodoro_title), style = MaterialTheme.typography.displayLarge, modifier = Modifier.weight(1f))
-            TextButton(onClick = onBack) { Text("Back") }
+            TextButton(onClick = onBack) { Text(stringResource(R.string.pomodoro_back)) }
         }
 
-        SectionCard(clock.label) {
+        SectionCard(phaseTitle(clock.label)) {
             Text(clock.display, style = MaterialTheme.typography.displayLarge)
             val elapsed = (clock.phaseSeconds - clock.remaining).coerceAtLeast(0)
             LinearProgressIndicator(
@@ -86,7 +89,13 @@ fun PomodoroScreen(
                 modifier = Modifier.fillMaxWidth()
             )
             Text(
-                "${clock.completed} completed · ${clock.workSessions} work session${if (clock.workSessions == 1) "" else "s"} · ${if (clock.running) "running" else "paused"}",
+                pluralStringResource(
+                    R.plurals.pomodoro_status,
+                    clock.workSessions,
+                    clock.completed,
+                    clock.workSessions
+                ) + " · " + if (clock.running) stringResource(R.string.pomodoro_running)
+                else stringResource(R.string.pomodoro_paused),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
@@ -95,47 +104,80 @@ fun PomodoroScreen(
                     onClick = onToggle,
                     modifier = Modifier.heightIn(min = McqSpacing.touchMin)
                 ) {
-                    Text(if (clock.running) "Pause" else if (clock.remaining < clock.phaseSeconds) "Resume" else "Start")
+                    Text(
+                        if (clock.running) stringResource(R.string.pomodoro_pause)
+                        else if (clock.remaining < clock.phaseSeconds) stringResource(R.string.pomodoro_resume)
+                        else stringResource(R.string.pomodoro_start)
+                    )
                 }
                 OutlinedButton(onClick = onReset, modifier = Modifier.heightIn(min = McqSpacing.touchMin)) {
-                    Text("Reset")
+                    Text(stringResource(R.string.pomodoro_reset))
                 }
                 OutlinedButton(onClick = onSkip, modifier = Modifier.heightIn(min = McqSpacing.touchMin)) {
-                    Text("Skip phase")
+                    Text(stringResource(R.string.pomodoro_skip))
                 }
             }
             Text(
-                "Focus ${state.settings.workMinutes} min · short ${state.settings.shortBreakMinutes} min · long ${state.settings.longBreakMinutes} min every ${state.settings.longBreakEvery} sessions",
+                stringResource(
+                    R.string.pomodoro_plan,
+                    state.settings.workMinutes,
+                    state.settings.shortBreakMinutes,
+                    state.settings.longBreakMinutes,
+                    state.settings.longBreakEvery
+                ),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
             TextButton(onClick = { adjusting = !adjusting }, modifier = Modifier.heightIn(min = McqSpacing.touchMin)) {
-                Text(if (adjusting) "Close" else "Adjust")
+                Text(
+                    if (adjusting) stringResource(R.string.pomodoro_close)
+                    else stringResource(R.string.pomodoro_adjust)
+                )
             }
         }
 
         if (adjusting) {
-            SectionCard("Adjust") {
+            SectionCard(stringResource(R.string.pomodoro_adjust)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-                    DurationField("Focus", work, { work = it }, Modifier.weight(1f))
-                    DurationField("Short", short, { short = it }, Modifier.weight(1f))
+                    DurationField(
+                        stringResource(R.string.pomodoro_focus),
+                        work,
+                        { work = it },
+                        Modifier.weight(1f)
+                    )
+                    DurationField(
+                        stringResource(R.string.pomodoro_short),
+                        short,
+                        { short = it },
+                        Modifier.weight(1f)
+                    )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-                    DurationField("Long", long, { long = it }, Modifier.weight(1f))
-                    DurationField("Every", every, { every = it }, Modifier.weight(1f))
+                    DurationField(
+                        stringResource(R.string.pomodoro_long),
+                        long,
+                        { long = it },
+                        Modifier.weight(1f)
+                    )
+                    DurationField(
+                        stringResource(R.string.pomodoro_every),
+                        every,
+                        { every = it },
+                        Modifier.weight(1f)
+                    )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Auto-start breaks", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.pomodoro_auto_breaks), style = MaterialTheme.typography.bodyMedium)
                     Spacer(Modifier.weight(1f))
                     Switch(checked = autoBreaks, onCheckedChange = { autoBreaks = it })
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Auto-start focus", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.pomodoro_auto_focus), style = MaterialTheme.typography.bodyMedium)
                     Spacer(Modifier.weight(1f))
                     Switch(checked = autoWork, onCheckedChange = { autoWork = it })
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Chime when a phase ends", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.pomodoro_chime), style = MaterialTheme.typography.bodyMedium)
                     Spacer(Modifier.weight(1f))
                     Switch(checked = sound, onCheckedChange = { sound = it })
                 }
@@ -149,9 +191,9 @@ fun PomodoroScreen(
                         val l = long.toIntOrNull()
                         val e = every.toIntOrNull()
                         if (w == null || w !in 1..180 || s == null || s !in 1..180 || l == null || l !in 1..180) {
-                            error = "Focus, short and long must be whole minutes from 1 to 180."
+                            error = context.getString(R.string.pomodoro_error_duration)
                         } else if (e == null || e !in 2..12) {
-                            error = "Long break every must be a whole number from 2 to 12."
+                            error = context.getString(R.string.pomodoro_error_every)
                         } else {
                             error = ""
                             onSaveSettings(
@@ -169,17 +211,17 @@ fun PomodoroScreen(
                         }
                     },
                     modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-                ) { Text("Save") }
+                ) { Text(stringResource(R.string.pomodoro_save)) }
             }
         }
 
-        SectionCard("About this timer") {
+        SectionCard(stringResource(R.string.pomodoro_about)) {
             Text(
-                "The plugin's Pomodoro is independent of notes: it does not attach to a question, and completing a phase records no attempt, time spent or streak. Its session history is not part of this view; study sessions belong to the separate focus log, which the app has not ported.",
+                stringResource(R.string.pomodoro_about_body),
                 style = MaterialTheme.typography.bodyMedium
             )
             Text(
-                "The saved clock keeps its start time, so reopening the app continues from the real clock. A phase that ran out while the app was closed advances one phase, exactly like the plugin; minutes are never invented.",
+                stringResource(R.string.pomodoro_about_clock),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
@@ -188,11 +230,18 @@ fun PomodoroScreen(
 }
 
 @Composable
+private fun phaseTitle(label: String): String = when (label) {
+    "Short break" -> stringResource(R.string.pomodoro_short_break)
+    "Long break" -> stringResource(R.string.pomodoro_long_break)
+    else -> stringResource(R.string.pomodoro_focus)
+}
+
+@Composable
 private fun DurationField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
-        label = { Text("$label (min)") },
+        label = { Text(stringResource(R.string.pomodoro_minutes, label)) },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         modifier = modifier.heightIn(min = McqSpacing.touchMin)
     )

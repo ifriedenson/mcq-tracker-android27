@@ -88,11 +88,20 @@ fun StudyStatsScreen(vm: StudyStatsViewModel, onBack: () -> Unit) {
             )
             SectionCard(stringResource(R.string.stats_glance)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s24)) {
-                    StatTile("reviews", report.totals.reviews.toString())
-                    StatTile("card reviews", report.totals.cardReviews.toString())
-                    StatTile("study days", report.totals.studyDays.toString())
-                    StatTile("memory now", if (report.metrics.memoryNow == null) "—" else pct(report.metrics.memoryNow))
-                    StatTile("leeches", report.leeches.size.toString())
+                    StatTile(stringResource(R.string.stats_tile_reviews), report.totals.reviews.toString())
+                    StatTile(
+                        stringResource(R.string.stats_tile_card_reviews),
+                        report.totals.cardReviews.toString()
+                    )
+                    StatTile(
+                        stringResource(R.string.stats_tile_study_days),
+                        report.totals.studyDays.toString()
+                    )
+                    StatTile(
+                        stringResource(R.string.stats_tile_memory_now),
+                        if (report.metrics.memoryNow == null) "—" else pct(report.metrics.memoryNow)
+                    )
+                    StatTile(stringResource(R.string.stats_tile_leeches), report.leeches.size.toString())
                 }
             }
             ButtonMix(report)
@@ -291,14 +300,18 @@ private fun Memory(report: Report) {
 private fun Distributions(report: Report) {
     SectionCard(stringResource(R.string.stats_distributions)) {
         val entries = listOf(
-            "Answer time" to report.timing.seconds,
-            "Interval" to report.metrics.intervals,
-            "Ease" to report.metrics.ease,
-            "FSRS stability" to report.metrics.stability,
-            "FSRS difficulty" to report.metrics.difficulty
+            Triple(R.string.stats_dist_answer_time, "Answer time", report.timing.seconds),
+            Triple(R.string.stats_dist_interval, "Interval", report.metrics.intervals),
+            Triple(R.string.stats_dist_ease, "Ease", report.metrics.ease),
+            Triple(R.string.stats_dist_stability, "FSRS stability", report.metrics.stability),
+            Triple(R.string.stats_dist_difficulty, "FSRS difficulty", report.metrics.difficulty)
         )
-        entries.forEach { (label, dist) ->
-            DistributionBlock(label, dist, if (label == "Answer time") "seconds" else label)
+        entries.forEach { (titleRes, unitKey, dist) ->
+            DistributionBlock(
+                stringResource(titleRes),
+                dist,
+                if (unitKey == "Answer time") "seconds" else unitKey
+            )
         }
         val timing = report.timing
         if (timing.targeted > 0) {

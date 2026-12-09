@@ -1,5 +1,7 @@
 package com.mcq_tracker.ui.screens
 
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.mcq_tracker.R
 
@@ -59,6 +61,7 @@ import com.mcq_tracker.domain.SessionMode
 import com.mcq_tracker.ui.ExamPhase
 import com.mcq_tracker.ui.ExamUi
 import com.mcq_tracker.ui.components.SectionCard
+import com.mcq_tracker.ui.text.missReasonLabel
 import com.mcq_tracker.ui.text.modeLabel
 import com.mcq_tracker.ui.tokens.McqSpacing
 
@@ -92,7 +95,10 @@ fun ExamScreen(
             Modifier.fillMaxSize().padding(McqSpacing.s16),
             verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
         ) {
-            Text(if (state.phase == ExamPhase.LOADING) "Getting your questions ready…" else "Saving your results…")
+            Text(
+                if (state.phase == ExamPhase.LOADING) stringResource(R.string.exam_loading)
+                else stringResource(R.string.exam_saving)
+            )
             LinearProgressIndicator(progress = { 0f }, modifier = Modifier.fillMaxWidth())
         }
         ExamPhase.RUNNING -> TakePanel(
@@ -104,14 +110,16 @@ fun ExamScreen(
         val blank = state.items.count { !Exam.itemAnswered(it.question, it.sel) }
         AlertDialog(
             onDismissRequest = onCancelFinish,
-            title = { Text("Finish the test?") },
+            title = { Text(stringResource(R.string.exam_finish_dialog_title)) },
             text = {
-                Text(
-                    "$blank item${if (blank == 1) " has" else "s have"} no answer. Blank items count as wrong and are not logged as attempts."
-                )
+                Text(pluralStringResource(R.plurals.exam_blank_items, blank, blank))
             },
-            confirmButton = { TextButton(onClick = onConfirmFinish) { Text("Finish") } },
-            dismissButton = { TextButton(onClick = onCancelFinish) { Text("Keep working") } }
+            confirmButton = {
+                TextButton(onClick = onConfirmFinish) { Text(stringResource(R.string.exam_finish)) }
+            },
+            dismissButton = {
+                TextButton(onClick = onCancelFinish) { Text(stringResource(R.string.exam_keep_working)) }
+            }
         )
     }
 }
@@ -119,6 +127,7 @@ fun ExamScreen(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SetupPanel(
+
     state: ExamUi,
     questions: List<QuestionEntity>,
     filters: List<com.mcq_tracker.domain.FilterSet>,
@@ -127,6 +136,7 @@ private fun SetupPanel(
     onSaveBlueprint: (String, ExamSetup) -> Unit,
     onBack: () -> Unit
 ) {
+    val context = LocalContext.current
     var drafts by remember(state.setup) { mutableStateOf(state.setup.sections) }
     var fromText by remember(state.setup) { mutableStateOf(state.setup.from.toString()) }
     var toText by remember(state.setup) { mutableStateOf(if (state.setup.to > 0) state.setup.to.toString() else "") }
@@ -150,14 +160,14 @@ private fun SetupPanel(
     ) {
         Text(stringResource(R.string.exam_title), style = MaterialTheme.typography.displayLarge)
         Text(
-            "${pool.size} question${if (pool.size == 1) "" else "s"} in this range" +
-                if (pool.size != eligible.size) " (of ${eligible.size})" else "" +
-                ". Change the filters in the practice picker for a different set.",
+            (if (pool.size != eligible.size) stringResource(R.string.exam_range_of, pool.size, eligible.size)
+            else stringResource(R.string.exam_range, pool.size)) +
+                ". " + stringResource(R.string.exam_range_filter_note),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.outline
         )
         Text(
-            "Explanations stay hidden until you finish. You can move between questions and change answers. Answered questions are logged like normal attempts; blank ones are not.",
+            stringResource(R.string.exam_setup_note),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.outline
         )
@@ -165,9 +175,9 @@ private fun SetupPanel(
             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
         }
 
-        SectionCard("Sections") {
+        SectionCard(stringResource(R.string.exam_sections)) {
             Text(
-                "Each section has its own timer. Questions are picked once for the whole test, then split in this order.",
+                stringResource(R.string.exam_sections_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.outline
             )
@@ -182,7 +192,7 @@ private fun SetupPanel(
                         onValueChange = { value ->
                             drafts = drafts.toMutableList().also { it[index] = section.copy(name = value) }
                         },
-                        label = { Text("Name") },
+                        label = { Text(stringResource(R.string.exam_name)) },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
@@ -195,7 +205,7 @@ private fun SetupPanel(
                                 }
                             }
                         },
-                        label = { Text("Q") },
+                        label = { Text(stringResource(R.string.exam_q)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.width(72.dp)
@@ -209,7 +219,7 @@ private fun SetupPanel(
                                 }
                             }
                         },
-                        label = { Text("Min") },
+                        label = { Text(stringResource(R.string.exam_min)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.width(80.dp)
@@ -221,27 +231,31 @@ private fun SetupPanel(
                             }
                         },
                         enabled = drafts.size > 1
-                    ) { Text("Remove") }
+                    ) { Text(stringResource(R.string.exam_remove)) }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
                 OutlinedButton(onClick = {
-                    drafts = drafts + SectionSpec("Section ${drafts.size + 1}", 10, 12)
-                }) { Text("Add section") }
+                    drafts = drafts + SectionSpec(
+                        context.getString(R.string.exam_section_default, drafts.size + 1),
+                        10,
+                        12
+                    )
+                }) { Text(stringResource(R.string.exam_add_section)) }
             }
             Text(
-                "Total: $total question${if (total == 1) "" else "s"} · $minutes minute${if (minutes == 1) "" else "s"}",
+                stringResource(R.string.exam_total, total, minutes),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.outline
             )
         }
 
-        SectionCard("Question range") {
+        SectionCard(stringResource(R.string.exam_range_card)) {
             Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
                 OutlinedTextField(
                     value = fromText,
                     onValueChange = { fromText = it.filter(Char::isDigit) },
-                    label = { Text("From") },
+                    label = { Text(stringResource(R.string.exam_from)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.weight(1f)
@@ -249,33 +263,33 @@ private fun SetupPanel(
                 OutlinedTextField(
                     value = toText,
                     onValueChange = { toText = it.filter(Char::isDigit) },
-                    label = { Text("To (last)") },
+                    label = { Text(stringResource(R.string.exam_to_last)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.weight(1f)
                 )
             }
             Text(
-                "Use a range for section practice, for example 1 to 20. Leave To empty for the last question.",
+                stringResource(R.string.exam_range_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.outline
             )
         }
 
-        SectionCard("Pick questions") {
+        SectionCard(stringResource(R.string.exam_pick)) {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
                 SessionMode.PICKER_MODES.forEach { option ->
                     FilterChip(
                         selected = mode == option,
                         onClick = { mode = option },
-                        label = { Text(option.label) }
+                        label = { Text(sessionModeText(option)) }
                     )
                 }
             }
             OutlinedTextField(
                 value = passText,
                 onValueChange = { passText = it.filter(Char::isDigit) },
-                label = { Text("Pass score % (blank = none)") },
+                label = { Text(stringResource(R.string.exam_pass_score)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.fillMaxWidth()
@@ -283,7 +297,7 @@ private fun SetupPanel(
         }
 
         if (state.blueprints.isNotEmpty()) {
-            SectionCard("Saved blueprints") {
+            SectionCard(stringResource(R.string.exam_blueprints)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
                     state.blueprints.forEach { blueprint ->
                         OutlinedButton(onClick = {
@@ -300,14 +314,14 @@ private fun SetupPanel(
                     OutlinedTextField(
                         value = blueprintName,
                         onValueChange = { blueprintName = it },
-                        label = { Text("Blueprint name") },
+                        label = { Text(stringResource(R.string.exam_blueprint_name)) },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
                     OutlinedButton(onClick = {
                         onSaveBlueprint(blueprintName, ExamSetup(drafts, from, to, mode, passText.toIntOrNull()?.coerceIn(0, 100) ?: 0))
                         blueprintName = ""
-                    }) { Text("Save blueprint") }
+                    }) { Text(stringResource(R.string.exam_save_blueprint)) }
                 }
             }
         } else {
@@ -315,14 +329,14 @@ private fun SetupPanel(
                 OutlinedTextField(
                     value = blueprintName,
                     onValueChange = { blueprintName = it },
-                    label = { Text("Save this setup as a blueprint") },
+                    label = { Text(stringResource(R.string.exam_save_setup_hint)) },
                     singleLine = true,
                     modifier = Modifier.weight(1f)
                 )
                 OutlinedButton(onClick = {
                     onSaveBlueprint(blueprintName, ExamSetup(drafts, from, to, mode, passText.toIntOrNull()?.coerceIn(0, 100) ?: 0))
                     blueprintName = ""
-                }) { Text("Save") }
+                }) { Text(stringResource(R.string.exam_save)) }
             }
         }
 
@@ -330,9 +344,9 @@ private fun SetupPanel(
             onClick = { onStart(ExamSetup(drafts, from, to, mode, passText.toIntOrNull()?.coerceIn(0, 100) ?: 0)) },
             enabled = pool.isNotEmpty(),
             modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-        ) { Text("Start the test") }
+        ) { Text(stringResource(R.string.exam_start)) }
         OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)) {
-            Text("Back")
+            Text(stringResource(R.string.exam_back))
         }
     }
 }
@@ -354,9 +368,14 @@ private fun TakePanel(
     val section: ExamSection? = state.sections.getOrNull(state.sectionIdx)
     val left = (((section?.endAt ?: state.deadline) - state.now) / 1000L).coerceAtLeast(0L)
     val meta = if (state.sections.size > 1 && section != null) {
-        "${section.name} · Question ${state.idx - section.start + 1} of ${section.count}"
+        stringResource(
+            R.string.exam_meta_section,
+            section.name,
+            state.idx - section.start + 1,
+            section.count
+        )
     } else {
-        "Question ${state.idx + 1} of ${state.items.size}"
+        stringResource(R.string.exam_meta, state.idx + 1, state.items.size)
     }
     var picks by remember(item.question.id, state.idx) {
         mutableStateOf(Matching.parsePicks(item.sel).let { list ->
@@ -375,7 +394,7 @@ private fun TakePanel(
                 style = MaterialTheme.typography.titleMedium,
                 color = if (left <= 300) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
             )
-            TextButton(onClick = onRequestFinish) { Text("Finish test") }
+            TextButton(onClick = onRequestFinish) { Text(stringResource(R.string.exam_finish_test)) }
         }
 
         Column(
@@ -393,7 +412,12 @@ private fun TakePanel(
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
-            Text(question.stem.ifBlank { "Question ${question.id}" }, style = MaterialTheme.typography.titleMedium)
+            Text(
+                question.stem.ifBlank {
+                    stringResource(R.string.exam_question_fallback, question.id)
+                },
+                style = MaterialTheme.typography.titleMedium
+            )
 
             when (question.questionType) {
                 QuestionMode.MCQ, QuestionMode.MULTI -> {
@@ -402,7 +426,7 @@ private fun TakePanel(
                             value = item.sel,
                             onValueChange = onSelect,
                             singleLine = true,
-                            label = { Text("Your answer") },
+                            label = { Text(stringResource(R.string.exam_your_answer)) },
                             modifier = Modifier.fillMaxWidth()
                         )
                     } else {
@@ -432,7 +456,11 @@ private fun TakePanel(
                             }
                         }
                         if (question.questionType == QuestionMode.MULTI) {
-                            Text("Select all that apply.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                            Text(
+                                stringResource(R.string.exam_select_all),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.outline
+                            )
                         }
                     }
                 }
@@ -466,7 +494,9 @@ private fun TakePanel(
                                     modifier = Modifier.heightIn(min = McqSpacing.touchMin)
                                 ) {
                                     Text(
-                                        picks.getOrNull(index)?.takeIf { it >= 0 }?.let { question.pairs.getOrNull(it)?.second } ?: "Choose",
+                                        picks.getOrNull(index)?.takeIf { it >= 0 }
+                                            ?.let { question.pairs.getOrNull(it)?.second }
+                                            ?: stringResource(R.string.exam_choose),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -495,14 +525,14 @@ private fun TakePanel(
                         value = item.sel,
                         onValueChange = onSelect,
                         singleLine = true,
-                        label = { Text("Your answer") },
+                        label = { Text(stringResource(R.string.exam_your_answer)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
 
-            Text("How sure are you?", style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.exam_how_sure), style = MaterialTheme.typography.labelLarge)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
                 confidenceLabels.take(3).forEachIndexed { index, label ->
                     val value = index + 1
@@ -516,7 +546,10 @@ private fun TakePanel(
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedButton(onClick = onFlag, modifier = Modifier.heightIn(min = McqSpacing.touchMin)) {
-                    Text(if (item.flagged) "Marked for review" else "Mark for review")
+                    Text(
+                        if (item.flagged) stringResource(R.string.exam_marked)
+                        else stringResource(R.string.exam_mark_review)
+                    )
                 }
             }
         }
@@ -550,7 +583,7 @@ private fun TakePanel(
                     onClick = { onGo(state.idx - 1) },
                     enabled = state.idx > section.start,
                     modifier = Modifier.weight(1f).heightIn(min = McqSpacing.touchMin)
-                ) { Text("Previous") }
+                ) { Text(stringResource(R.string.exam_previous)) }
                 val last = state.idx == section.end - 1
                 val more = state.sectionIdx < state.sections.size - 1
                 Button(
@@ -563,7 +596,12 @@ private fun TakePanel(
                     },
                     modifier = Modifier.weight(1f).heightIn(min = McqSpacing.touchMin)
                 ) {
-                    Text(if (last) (if (more) "Next section" else "Finish test") else "Next")
+                    Text(
+                        if (last) {
+                            if (more) stringResource(R.string.exam_next_section)
+                            else stringResource(R.string.exam_finish_test)
+                        } else stringResource(R.string.exam_next)
+                    )
                 }
             }
         }
@@ -587,41 +625,67 @@ private fun ReviewPanel(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(McqSpacing.s16),
         verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
     ) {
-        Text(if (summary.timeUp) "Time's up" else "Test finished", style = MaterialTheme.typography.displayLarge)
+        Text(
+            if (summary.timeUp) stringResource(R.string.exam_time_up)
+            else stringResource(R.string.exam_finished),
+            style = MaterialTheme.typography.displayLarge
+        )
 
-        SectionCard("Your score") {
+        SectionCard(stringResource(R.string.exam_score_card)) {
             Text(
-                if (summary.total == 0) "No objective items"
-                else "${summary.correct} of ${summary.total} objective correct (${summary.percent ?: 0}%)",
+                if (summary.total == 0) stringResource(R.string.exam_no_objective)
+                else stringResource(
+                    R.string.exam_score,
+                    summary.correct,
+                    summary.total,
+                    summary.percent ?: 0
+                ),
                 style = MaterialTheme.typography.titleMedium
             )
             val bits = mutableListOf(
-                "Answered ${summary.answered}",
-                "${ResultDetails.clock(summary.usedSeconds)} used of ${ResultDetails.clock(summary.allowedSeconds)}"
+                stringResource(R.string.exam_answered, summary.answered),
+                stringResource(
+                    R.string.exam_used,
+                    ResultDetails.clock(summary.usedSeconds),
+                    ResultDetails.clock(summary.allowedSeconds)
+                )
             )
             if (summary.passScore > 0) {
-                bits += "Pass mark ${summary.passScore}% · ${if (summary.passed == true) "Passed" else "Not passed"}"
+                bits += stringResource(
+                    R.string.exam_pass_line,
+                    summary.passScore,
+                    if (summary.passed == true) stringResource(R.string.exam_passed)
+                    else stringResource(R.string.exam_not_passed)
+                )
             }
             Text(bits.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
             Text(
-                "${state.recorded} attempt${if (state.recorded == 1) "" else "s"} saved. Blank items were not logged.",
+                pluralStringResource(R.plurals.exam_saved_attempts, state.recorded, state.recorded),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
         }
 
         if (summary.rated > 0) {
-            SectionCard("Confidence calibration") {
+            SectionCard(stringResource(R.string.exam_calibration)) {
                 summary.confidence.filter { it.total > 0 }.forEach { level ->
                     Text(
-                        "${confidenceLabels.getOrElse(level.level - 1) { level.level.toString() }}: " +
-                            "${level.correct}/${level.total} correct",
+                        stringResource(
+                            R.string.exam_level_line,
+                            confidenceLabels.getOrElse(level.level - 1) { level.level.toString() },
+                            level.correct,
+                            level.total
+                        ),
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
                 Text(
-                    "Rated ${summary.rated} of ${summary.answered} answered · average " +
-                        "${ResultDetails.clock(summary.avgSeconds)} per answered question",
+                    stringResource(
+                        R.string.exam_rated,
+                        summary.rated,
+                        summary.answered,
+                        ResultDetails.clock(summary.avgSeconds)
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline
                 )
@@ -629,10 +693,16 @@ private fun ReviewPanel(
         }
 
         if (summary.sections.size > 1) {
-            SectionCard("By section") {
+            SectionCard(stringResource(R.string.exam_by_section)) {
                 summary.sections.forEach { section ->
                     Text(
-                        "${section.name}: ${section.correct}/${section.total} · ${ResultDetails.clock(section.seconds)}",
+                        stringResource(
+                            R.string.exam_section_line,
+                            section.name,
+                            section.correct,
+                            section.total,
+                            ResultDetails.clock(section.seconds)
+                        ),
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
@@ -640,9 +710,12 @@ private fun ReviewPanel(
         }
 
         if (summary.skills.size > 1) {
-            SectionCard("By skill") {
+            SectionCard(stringResource(R.string.exam_by_skill)) {
                 summary.skills.forEach { skill ->
-                    Text("${skill.skill}: ${skill.correct}/${skill.total}", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        stringResource(R.string.exam_skill_line, skill.skill, skill.correct, skill.total),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
                 }
             }
         }
@@ -651,18 +724,23 @@ private fun ReviewPanel(
             Button(
                 onClick = onNewTest,
                 modifier = Modifier.weight(1f).heightIn(min = McqSpacing.touchMin)
-            ) { Text("New test") }
+            ) { Text(stringResource(R.string.exam_new_test)) }
             OutlinedButton(
                 onClick = onBack,
                 modifier = Modifier.weight(1f).heightIn(min = McqSpacing.touchMin)
-            ) { Text("Back to practice") }
+            ) { Text(stringResource(R.string.exam_back_to_practice)) }
         }
 
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)
         ) {
-            listOf("all" to "All", "missed" to "Missed", "flagged" to "Marked", "blank" to "Blank").forEach { (id, label) ->
+            listOf(
+                "all" to stringResource(R.string.exam_filter_all),
+                "missed" to stringResource(R.string.exam_filter_missed),
+                "flagged" to stringResource(R.string.exam_filter_flagged),
+                "blank" to stringResource(R.string.exam_filter_blank)
+            ).forEach { (id, label) ->
                 FilterChip(
                     selected = filter == id,
                     onClick = { filter = id },
@@ -704,7 +782,12 @@ private fun ReviewPanel(
                 }
                 TextButton(onClick = {
                     expanded = if (index in expanded) expanded - index else expanded + index
-                }) { Text(if (index in expanded) "Hide" else "Review") }
+                }) {
+                    Text(
+                        if (index in expanded) stringResource(R.string.exam_hide)
+                        else stringResource(R.string.exam_review)
+                    )
+                }
             }
             if (index in expanded) {
                 ItemDetail(question, result, onTagMiss)
@@ -713,6 +796,20 @@ private fun ReviewPanel(
     }
 }
 
+@Composable
+private fun sessionModeText(mode: SessionMode): String = when (mode) {
+    SessionMode.SMART -> stringResource(R.string.filters_mode_smart)
+    SessionMode.ADAPTIVE -> stringResource(R.string.filters_mode_adaptive)
+    SessionMode.DUE -> stringResource(R.string.filters_mode_due)
+    SessionMode.UNSEEN -> stringResource(R.string.filters_mode_unseen)
+    SessionMode.MISSED -> stringResource(R.string.filters_mode_missed)
+    SessionMode.CRAM -> stringResource(R.string.filters_mode_cram)
+    SessionMode.FLAGGED -> stringResource(R.string.filters_mode_flagged)
+    SessionMode.RANDOM -> stringResource(R.string.filters_mode_random)
+    else -> mode.label
+}
+
+@Composable
 private fun detailBits(
     question: QuestionEntity,
     result: ExamItemResult,
@@ -720,17 +817,20 @@ private fun detailBits(
 ): String {
     val bits = mutableListOf<String>()
     when {
-        !result.answered -> bits += "No answer"
+        !result.answered -> bits += stringResource(R.string.exam_no_answer)
         question.questionType == QuestionMode.MATCH && result.total != null ->
-            bits += "Matched ${result.right}/${result.total}"
-        else -> bits += "You: ${result.chosen}"
+            bits += stringResource(R.string.exam_matched, result.right ?: 0, result.total ?: 0)
+        else -> bits += stringResource(R.string.exam_you, result.chosen)
     }
-    if (question.answer.isNotBlank()) bits += "Answer: ${question.answer}"
+    if (question.answer.isNotBlank()) bits += stringResource(R.string.exam_answer_line, question.answer)
     bits += ResultDetails.clock(result.seconds)
     if (result.answered && result.confidence in 1..3) {
-        bits += "Confidence: ${confidenceLabels.getOrElse(result.confidence - 1) { result.confidence.toString() }}"
+        bits += stringResource(
+            R.string.exam_confidence,
+            confidenceLabels.getOrElse(result.confidence - 1) { result.confidence.toString() }
+        )
     }
-    if (result.flagged) bits += "marked"
+    if (result.flagged) bits += stringResource(R.string.exam_marked_word)
     return bits.joinToString(" · ")
 }
 
@@ -746,7 +846,10 @@ private fun ItemDetail(
         verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)
     ) {
         if (question.stimulus.isNotBlank()) Text(question.stimulus, style = MaterialTheme.typography.bodyMedium)
-        Text(question.stem.ifBlank { "Question ${question.id}" }, style = MaterialTheme.typography.titleSmall)
+        Text(
+            question.stem.ifBlank { stringResource(R.string.exam_question_fallback, question.id) },
+            style = MaterialTheme.typography.titleSmall
+        )
         when (question.questionType) {
             QuestionMode.MCQ, QuestionMode.MULTI -> {
                 val key = AnswerTypes.parseChoiceSet(question.answer)
@@ -756,8 +859,8 @@ private fun ItemDetail(
                     val isMine = choice.letter in mine
                     Text(
                         "${choice.letter} · ${choice.text}" +
-                            (if (isKey) "   ✓ correct" else "") +
-                            (if (isMine && !isKey) "   ✗ yours" else ""),
+                            (if (isKey) stringResource(R.string.exam_correct_suffix) else "") +
+                            (if (isMine && !isKey) stringResource(R.string.exam_yours_suffix) else ""),
                         style = MaterialTheme.typography.bodyMedium,
                         color = when {
                             isKey -> MaterialTheme.colorScheme.primary
@@ -768,8 +871,11 @@ private fun ItemDetail(
                 }
                 if (question.questionType == QuestionMode.MULTI) {
                     Text(
-                        "Correct answers: ${AnswerTypes.formatChoiceSet(key)} · " +
-                            "Your answer: ${AnswerTypes.formatChoiceSet(mine).ifBlank { "(blank)" }}",
+                        stringResource(
+                            R.string.exam_multi_key,
+                            AnswerTypes.formatChoiceSet(key),
+                            AnswerTypes.formatChoiceSet(mine).ifBlank { stringResource(R.string.exam_blank) }
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.outline
                     )
@@ -783,9 +889,9 @@ private fun ItemDetail(
                     val isKey = word.isNotEmpty() && word == keyWord
                     val isMine = word.isNotEmpty() && word == mineWord
                     Text(
-                        "${label.text}" +
-                            (if (isKey) "   ✓ correct" else "") +
-                            (if (isMine && !isKey) "   ✗ yours" else ""),
+                        label.text +
+                            (if (isKey) stringResource(R.string.exam_correct_suffix) else "") +
+                            (if (isMine && !isKey) stringResource(R.string.exam_yours_suffix) else ""),
                         style = MaterialTheme.typography.bodyMedium,
                         color = when {
                             isKey -> MaterialTheme.colorScheme.primary
@@ -802,8 +908,11 @@ private fun ItemDetail(
                     val right = picked != null &&
                         Matching.normalizeTextAnswer(picked) == Matching.normalizeTextAnswer(pair.second)
                     Text(
-                        "${pair.first} → Correct: ${pair.second}" +
-                            (if (!right) " · You: ${picked ?: "(blank)"}" else ""),
+                        stringResource(R.string.exam_match_line, pair.first, pair.second) +
+                            (if (!right) stringResource(
+                                R.string.exam_match_you,
+                                picked ?: stringResource(R.string.exam_blank)
+                            ) else ""),
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (right) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                     )
@@ -811,8 +920,11 @@ private fun ItemDetail(
             }
             else -> {
                 Text(
-                    "Your answer: ${result.chosen.ifBlank { "(blank)" }} · " +
-                        "Correct answer: ${question.answer}",
+                    stringResource(
+                        R.string.exam_answer_pair,
+                        result.chosen.ifBlank { stringResource(R.string.exam_blank) },
+                        question.answer
+                    ),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 if (result.interpreted.isNotBlank()) {
@@ -823,19 +935,19 @@ private fun ItemDetail(
                 }
             }
         }
-        Text("Explanation", style = MaterialTheme.typography.labelLarge)
+        Text(stringResource(R.string.exam_explanation), style = MaterialTheme.typography.labelLarge)
         Text(
-            question.explanation.ifBlank { "This note has no explanation." },
+            question.explanation.ifBlank { stringResource(R.string.exam_no_explanation) },
             style = MaterialTheme.typography.bodyMedium
         )
         if (result.answered && result.correct != true) {
-            Text("Why did you miss it?", style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.exam_why_miss), style = MaterialTheme.typography.labelLarge)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
                 MissReasons.forQuestion(question).forEach { type ->
                     FilterChip(
                         selected = question.lastErrorType == type,
                         onClick = { onTagMiss(question.id, type) },
-                        label = { Text(type) }
+                        label = { Text(missReasonLabel(type)) }
                     )
                 }
             }

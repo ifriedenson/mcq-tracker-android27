@@ -1,5 +1,6 @@
 package com.mcq_tracker.ui.screens
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.mcq_tracker.R
 
@@ -51,12 +52,12 @@ fun StudyToolsScreen(vm: StudyToolsViewModel, onBack: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.study_tools_title), style = MaterialTheme.typography.displayLarge)
                 Text(
-                    "Small, local tools that turn notes and lectures into something you can review.",
+                    stringResource(R.string.study_tools_intro),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.outline
                 )
             }
-            TextButton(onClick = onBack) { Text("Back") }
+            TextButton(onClick = onBack) { Text(stringResource(R.string.study_tools_back)) }
         }
         TabRow(selectedTabIndex = StudyToolTab.entries.indexOf(ui.tab)) {
             StudyToolTab.entries.forEach { tab ->
@@ -64,7 +65,7 @@ fun StudyToolsScreen(vm: StudyToolsViewModel, onBack: () -> Unit) {
                     selected = ui.tab == tab,
                     onClick = { vm.selectTab(tab) },
                     modifier = Modifier.heightIn(min = McqSpacing.touchMin),
-                    text = { Text(tab.label) }
+                    text = { Text(tabTitle(tab)) }
                 )
             }
         }
@@ -89,21 +90,23 @@ fun StudyToolsScreen(vm: StudyToolsViewModel, onBack: () -> Unit) {
 private fun Overview(workspace: StudyWorkspace.State, openTab: (StudyToolTab) -> Unit) {
     val summary = StudyWorkspace.goalSummary(workspace.goals)
     val next = StudyWorkspace.nextLecture(workspace.lectures, LocalDate.now().toString())
-    SectionCard("At a glance") {
+    SectionCard(stringResource(R.string.study_tools_glance)) {
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s24)) {
-            StatTile("open goals", summary.open.toString())
-            StatTile("lectures logged", workspace.lectures.size.toString())
-            StatTile("Cornell notes", "Ready")
+            StatTile(stringResource(R.string.study_tools_open_goals_tile), summary.open.toString())
+            StatTile(stringResource(R.string.study_tools_lectures_tile), workspace.lectures.size.toString())
+            StatTile(stringResource(R.string.study_tools_cornell_tile), stringResource(R.string.study_tools_ready))
         }
     }
-    SectionCard("Study goals") {
+    SectionCard(stringResource(R.string.study_tools_goals_card)) {
         if (summary.next != null) {
             Text(summary.next.title, style = MaterialTheme.typography.titleMedium)
             Text(
-                (if (summary.next.course.isNotEmpty()) "${summary.next.course} · " else "") +
-                    "${StudyWorkspace.formatStudyMinutes(summary.next.minutes)} of " +
-                    StudyWorkspace.formatStudyMinutes(summary.next.targetMinutes) +
-                    (if (summary.next.due.isNotEmpty()) " · due ${dateLabel(summary.next.due)}" else ""),
+                goalMeta(
+                    summary.next.course,
+                    StudyWorkspace.formatStudyMinutes(summary.next.minutes),
+                    StudyWorkspace.formatStudyMinutes(summary.next.targetMinutes),
+                    summary.next.due
+                ),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
@@ -113,16 +116,19 @@ private fun Overview(workspace: StudyWorkspace.State, openTab: (StudyToolTab) ->
             )
         } else {
             Text(
-                "No open goals yet. Set one to keep a small, concrete target in view.",
+                stringResource(R.string.study_tools_no_open_goals),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.outline
             )
         }
         TextButton(onClick = { openTab(StudyToolTab.GOALS) }) {
-            Text(if (summary.next != null) "Open goals" else "Set a goal")
+            Text(
+                if (summary.next != null) stringResource(R.string.study_tools_open_goals_action)
+                else stringResource(R.string.study_tools_set_goal_action)
+            )
         }
     }
-    SectionCard("Next lecture") {
+    SectionCard(stringResource(R.string.study_tools_next_lecture_card)) {
         if (next != null) {
             Text(next.title, style = MaterialTheme.typography.titleMedium)
             Text(
@@ -132,34 +138,69 @@ private fun Overview(workspace: StudyWorkspace.State, openTab: (StudyToolTab) ->
             )
         } else {
             Text(
-                "No upcoming lecture is logged. Add one after class or paste a whole timetable line.",
+                stringResource(R.string.study_tools_no_lecture),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.outline
             )
         }
-        TextButton(onClick = { openTab(StudyToolTab.LECTURES) }) { Text("Open lecture log") }
+        TextButton(onClick = { openTab(StudyToolTab.LECTURES) }) {
+            Text(stringResource(R.string.study_tools_open_lecture_log))
+        }
     }
-    SectionCard("Cornell notes") {
+    SectionCard(stringResource(R.string.study_tools_cornell_card)) {
         Text(
-            "Create a cue-first note, then use Recall mode in the block to hide the notes until you answer each cue.",
+            stringResource(R.string.study_tools_cornell_body),
             style = MaterialTheme.typography.bodyMedium
         )
         Text(
-            "Android has no vault, so the note is saved here as local Markdown you can copy. It is not written into a folder of notes.",
+            stringResource(R.string.study_tools_cornell_local),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline
         )
-        TextButton(onClick = { openTab(StudyToolTab.CORNELL) }) { Text("Create Cornell note") }
-    }
-    SectionCard("How the tools fit together") {
-        listOf(
-            Triple("1", "Capture", "Log a lecture after class or set one concrete study goal."),
-            Triple("2", "Review", "Use Cornell cues in your notes to test recall instead of rereading."),
-            Triple("3", "Continue", "Today surfaces the next lecture and open goal so you know where to start.")
-        ).forEach { (number, title, copy) ->
-            Text("$number · $title", style = MaterialTheme.typography.titleSmall)
-            Text(copy, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline)
+        TextButton(onClick = { openTab(StudyToolTab.CORNELL) }) {
+            Text(stringResource(R.string.study_tools_create_cornell))
         }
+    }
+    SectionCard(stringResource(R.string.study_tools_how)) {
+        Text(
+            stringResource(
+                R.string.study_tools_step_line,
+                "1",
+                stringResource(R.string.study_tools_step_1_title)
+            ),
+            style = MaterialTheme.typography.titleSmall
+        )
+        Text(
+            stringResource(R.string.study_tools_step_1_copy),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.outline
+        )
+        Text(
+            stringResource(
+                R.string.study_tools_step_line,
+                "2",
+                stringResource(R.string.study_tools_step_2_title)
+            ),
+            style = MaterialTheme.typography.titleSmall
+        )
+        Text(
+            stringResource(R.string.study_tools_step_2_copy),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.outline
+        )
+        Text(
+            stringResource(
+                R.string.study_tools_step_line,
+                "3",
+                stringResource(R.string.study_tools_step_3_title)
+            ),
+            style = MaterialTheme.typography.titleSmall
+        )
+        Text(
+            stringResource(R.string.study_tools_step_3_copy),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.outline
+        )
     }
 }
 
@@ -172,19 +213,40 @@ private fun Goals(workspace: StudyWorkspace.State, vm: StudyToolsViewModel) {
     val today = LocalDate.now().toString()
     val hasExam = workspace.plans.any { it.course.isNotBlank() && it.examDate >= today }
 
-    SectionCard("Add a study goal") {
-        Field("Goal", title, { title = it }, "Finish the biology unit 3 practice set")
-        Field("Course", course, { course = it }, "Biology")
-        Field("Target minutes", target, { target = it }, "60", numeric = true)
-        Field("Due date", due, { due = it }, "YYYY-MM-DD")
+    SectionCard(stringResource(R.string.study_tools_add_goal_card)) {
+        Field(
+            stringResource(R.string.study_tools_goal_label),
+            title,
+            { title = it },
+            stringResource(R.string.study_tools_goal_hint)
+        )
+        Field(
+            stringResource(R.string.study_tools_course_label),
+            course,
+            { course = it },
+            stringResource(R.string.study_tools_course_hint)
+        )
+        Field(
+            stringResource(R.string.study_tools_target_label),
+            target,
+            { target = it },
+            stringResource(R.string.study_tools_target_hint),
+            numeric = true
+        )
+        Field(
+            stringResource(R.string.study_tools_due_label),
+            due,
+            { due = it },
+            stringResource(R.string.study_tools_due_hint)
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
             Button(
                 onClick = { if (vm.addGoal(title, course, target, due)) { title = ""; course = ""; target = "60"; due = "" } },
                 modifier = Modifier.heightIn(min = McqSpacing.touchMin)
-            ) { Text("Add goal") }
+            ) { Text(stringResource(R.string.study_tools_add_goal)) }
             if (hasExam) {
                 TextButton(onClick = { vm.addExamGoal(today) }, modifier = Modifier.heightIn(min = McqSpacing.touchMin)) {
-                    Text("Use next exam")
+                    Text(stringResource(R.string.study_tools_use_next_exam))
                 }
             }
         }
@@ -194,19 +256,23 @@ private fun Goals(workspace: StudyWorkspace.State, vm: StudyToolsViewModel) {
     val sorted = workspace.goals.sortedWith(
         compareBy<StudyGoal> { it.done }.thenBy { it.due.ifEmpty { "9999" } }
     )
-    SectionCard("Goals") {
+    SectionCard(stringResource(R.string.study_tools_goals_list)) {
         if (sorted.isEmpty()) {
             Text(
-                "No goals yet. A goal can be one focused study block.",
+                stringResource(R.string.study_tools_no_goals),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.outline
             )
             return@SectionCard
         }
         Text(
-            "${summary.open} open · ${summary.done} done · " +
-                "${StudyWorkspace.formatStudyMinutes(summary.minutes)} of " +
-                "${StudyWorkspace.formatStudyMinutes(summary.target)} logged",
+            stringResource(
+                R.string.study_tools_goals_summary,
+                summary.open,
+                summary.done,
+                StudyWorkspace.formatStudyMinutes(summary.minutes),
+                StudyWorkspace.formatStudyMinutes(summary.target)
+            ),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline
         )
@@ -214,10 +280,12 @@ private fun Goals(workspace: StudyWorkspace.State, vm: StudyToolsViewModel) {
             Column(verticalArrangement = Arrangement.spacedBy(McqSpacing.s4)) {
                 Text(goal.title, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    (if (goal.course.isNotEmpty()) "${goal.course} · " else "") +
-                        "${StudyWorkspace.formatStudyMinutes(goal.minutes)} / " +
-                        StudyWorkspace.formatStudyMinutes(goal.targetMinutes) +
-                        (if (goal.due.isNotEmpty()) " · due ${dateLabel(goal.due)}" else ""),
+                    goalMeta(
+                        goal.course,
+                        StudyWorkspace.formatStudyMinutes(goal.minutes),
+                        StudyWorkspace.formatStudyMinutes(goal.targetMinutes),
+                        goal.due
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline
                 )
@@ -229,11 +297,17 @@ private fun Goals(workspace: StudyWorkspace.State, vm: StudyToolsViewModel) {
                     if (!goal.done) {
                         TextButton(onClick = { vm.addGoalProgress(goal.id, 15) }) { Text("+15m") }
                         TextButton(onClick = { vm.addGoalProgress(goal.id, 30) }) { Text("+30m") }
-                        TextButton(onClick = { vm.setGoalDone(goal.id, true) }) { Text("Done") }
+                        TextButton(onClick = { vm.setGoalDone(goal.id, true) }) {
+                            Text(stringResource(R.string.study_tools_done))
+                        }
                     } else {
-                        TextButton(onClick = { vm.setGoalDone(goal.id, false) }) { Text("Reopen") }
+                        TextButton(onClick = { vm.setGoalDone(goal.id, false) }) {
+                            Text(stringResource(R.string.study_tools_reopen))
+                        }
                     }
-                    TextButton(onClick = { vm.deleteGoal(goal.id) }) { Text("Delete") }
+                    TextButton(onClick = { vm.deleteGoal(goal.id) }) {
+                        Text(stringResource(R.string.study_tools_delete))
+                    }
                 }
             }
         }
@@ -253,11 +327,26 @@ private fun Lectures(
     var topics by remember { mutableStateOf("") }
     var bulk by remember { mutableStateOf("") }
 
-    SectionCard("Log a lecture") {
-        Field("Course", course, { course = it }, "Biology")
-        Field("Date", date, { date = it }, today)
-        Field("Lecture", title, { title = it }, "Cellular respiration")
-        Field("Topics", topics, { topics = it }, "glycolysis, Krebs cycle")
+    SectionCard(stringResource(R.string.study_tools_log_lecture)) {
+        Field(
+            stringResource(R.string.study_tools_course_label),
+            course,
+            { course = it },
+            stringResource(R.string.study_tools_course_hint)
+        )
+        Field(stringResource(R.string.study_tools_date_label), date, { date = it }, today)
+        Field(
+            stringResource(R.string.study_tools_lecture_label),
+            title,
+            { title = it },
+            stringResource(R.string.study_tools_lecture_hint)
+        )
+        Field(
+            stringResource(R.string.study_tools_topics_label),
+            topics,
+            { topics = it },
+            stringResource(R.string.study_tools_topics_hint)
+        )
         Button(
             onClick = {
                 if (vm.addLecture(course, date, title, topics)) {
@@ -265,27 +354,27 @@ private fun Lectures(
                 }
             },
             modifier = Modifier.heightIn(min = McqSpacing.touchMin)
-        ) { Text("Add lecture") }
+        ) { Text(stringResource(R.string.study_tools_add_lecture)) }
     }
 
-    SectionCard("Bulk add") {
+    SectionCard(stringResource(R.string.study_tools_bulk_add)) {
         Text(
-            "One lecture per line: Course | YYYY-MM-DD | Lecture title | Optional topics",
+            stringResource(R.string.study_tools_bulk_rule),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline
         )
         OutlinedTextField(
             bulk,
             { bulk = it },
-            label = { Text("Pasted lectures") },
-            placeholder = { Text("Biology | 2026-11-02 | Cellular respiration | glycolysis, Krebs cycle") },
+            label = { Text(stringResource(R.string.study_tools_pasted)) },
+            placeholder = { Text(stringResource(R.string.study_tools_pasted_hint)) },
             minLines = 4,
             modifier = Modifier.fillMaxWidth()
         )
         Button(
             onClick = { vm.addBulkLectures(bulk); bulk = "" },
             modifier = Modifier.heightIn(min = McqSpacing.touchMin)
-        ) { Text("Add pasted lectures") }
+        ) { Text(stringResource(R.string.study_tools_add_pasted)) }
         if (issues.isNotEmpty()) {
             issues.take(8).forEach { issue ->
                 Text(issue, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
@@ -293,7 +382,7 @@ private fun Lectures(
             if (issues.size > 8) {
                 val hidden = issues.size - 8
                 Text(
-                    "And $hidden more line${if (hidden == 1) "" else "s"} that ${if (hidden == 1) "was" else "were"} not added.",
+                    pluralStringResource(R.plurals.study_tools_more_lines, hidden, hidden),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.error
                 )
@@ -304,10 +393,10 @@ private fun Lectures(
     val sorted = workspace.lectures.sortedWith(
         compareByDescending<StudyWorkspace.Lecture> { it.date }.thenByDescending { it.createdAt }
     )
-    SectionCard("Lecture log") {
+    SectionCard(stringResource(R.string.study_tools_lecture_log)) {
         if (sorted.isEmpty()) {
             Text(
-                "No lectures logged yet.",
+                stringResource(R.string.study_tools_no_lectures),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.outline
             )
@@ -318,12 +407,15 @@ private fun Lectures(
             Text(
                 "${lecture.course} · ${dateLabel(lecture.date)}" +
                     (if (lecture.topics.isNotEmpty()) " · ${lecture.topics}" else "") +
-                    " · ${if (lecture.processed) "Compiled" else "Not compiled"}",
+                    " · " + if (lecture.processed) stringResource(R.string.study_tools_compiled)
+                    else stringResource(R.string.study_tools_not_compiled),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
             Row {
-                TextButton(onClick = { vm.deleteLecture(lecture.id) }) { Text("Delete") }
+                TextButton(onClick = { vm.deleteLecture(lecture.id) }) {
+                    Text(stringResource(R.string.study_tools_delete))
+                }
             }
         }
     }
@@ -335,23 +427,33 @@ private fun CornellNotes(workspace: StudyWorkspace.State, vm: StudyToolsViewMode
     var course by remember { mutableStateOf("") }
     val clipboard = LocalClipboardManager.current
 
-    SectionCard("Create a Cornell note") {
-        Field("Title", title, { title = it }, "Cellular respiration")
-        Field("Course", course, { course = it }, "Biology")
+    SectionCard(stringResource(R.string.study_tools_create_cornell_card)) {
+        Field(
+            stringResource(R.string.study_tools_title_label),
+            title,
+            { title = it },
+            stringResource(R.string.study_tools_title_hint)
+        )
+        Field(
+            stringResource(R.string.study_tools_course_label),
+            course,
+            { course = it },
+            stringResource(R.string.study_tools_course_hint)
+        )
         Button(
             onClick = { if (vm.createCornellNote(title, course)) { title = ""; course = "" } },
             modifier = Modifier.heightIn(min = McqSpacing.touchMin)
-        ) { Text("Create note") }
+        ) { Text(stringResource(R.string.study_tools_create_note)) }
         Text(
-            "Android has no vault. This keeps the generated Markdown in the local workspace and lets you copy it; it does not create a file or add Recall mode to a note.",
+            stringResource(R.string.study_tools_cornell_vault_note),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline
         )
     }
 
-    SectionCard("Block format") {
+    SectionCard(stringResource(R.string.study_tools_block_format)) {
         Text(
-            "Write a fenced cornell-note block in any note. Use one Cue: and Note: pair for each idea, an optional Margin: for a key term or aside, then a Summary:.",
+            stringResource(R.string.study_tools_block_body),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline
         )
@@ -363,15 +465,18 @@ private fun CornellNotes(workspace: StudyWorkspace.State, vm: StudyToolsViewMode
 
     val notes = workspace.cornellNotes.sortedByDescending { it.createdAt }.take(5)
     if (notes.isNotEmpty()) {
-        SectionCard("Local Cornell notes") {
+        SectionCard(stringResource(R.string.study_tools_local_notes)) {
             notes.forEach { note ->
                 Text(note.title, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    (if (note.course.isNotEmpty()) "${note.course} · " else "") + "Local Markdown",
+                    (if (note.course.isNotEmpty()) "${note.course} · " else "") +
+                        stringResource(R.string.study_tools_local_markdown),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline
                 )
-                TextButton(onClick = { clipboard.setText(AnnotatedString(note.source)) }) { Text("Copy note") }
+                TextButton(onClick = { clipboard.setText(AnnotatedString(note.source)) }) {
+                    Text(stringResource(R.string.study_tools_copy_note))
+                }
             }
         }
     }
@@ -400,9 +505,28 @@ private fun Field(
     )
 }
 
-private val MONTHS = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+@Composable
+private fun tabTitle(tab: StudyToolTab): String = when (tab) {
+    StudyToolTab.OVERVIEW -> stringResource(R.string.study_tools_tab_overview)
+    StudyToolTab.GOALS -> stringResource(R.string.study_tools_tab_goals)
+    StudyToolTab.LECTURES -> stringResource(R.string.study_tools_tab_lectures)
+    StudyToolTab.CORNELL -> stringResource(R.string.study_tools_tab_cornell)
+}
+
+@Composable
+private fun goalMeta(course: String, minutes: String, target: String, due: String): String {
+    val base = stringResource(R.string.study_tools_goal_line, minutes, target)
+    val withCourse = if (course.isNotEmpty()) "$course · $base" else base
+    return if (due.isNotEmpty()) {
+        withCourse + " · " + stringResource(R.string.study_tools_due, dateLabel(due))
+    } else {
+        withCourse
+    }
+}
+
+private val DATE_FORMAT = java.time.format.DateTimeFormatter.ofPattern("MMM d", java.util.Locale.getDefault())
 
 internal fun dateLabel(value: String): String {
     val date = runCatching { LocalDate.parse(value) }.getOrNull() ?: return value
-    return "${MONTHS[date.monthValue - 1]} ${date.dayOfMonth}"
+    return date.format(DATE_FORMAT)
 }
