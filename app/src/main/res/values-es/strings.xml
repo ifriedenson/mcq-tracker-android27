@@ -1647,4 +1647,33 @@
     <string name="insights_tag_wrong_formula">Fórmula equivocada</string>
     <string name="insights_tag_arithmetic_slip">Descuido aritmético</string>
     <string name="insights_tag_unnamed">Confusión sin nombre</string>
+    <string name="export_saved">Guardado %1$s.</string>
+    <string name="export_write_failed">No se ha podido escribir ese archivo. Elige otra ubicación e inténtalo de nuevo.</string>
+    <string name="export_share_chooser">Compartir exportación</string>
+    <string name="export_body">Los archivos se guardan donde tú elijas y se pueden compartir desde aquí. Nada sale del dispositivo a menos que lo envíes.</string>
+    <string name="export_spreadsheets">Hojas de cálculo</string>
+    <string name="export_spreadsheets_body">Una fila por pregunta, o una fila por intento guardado, con las columnas del plugin.</string>
+    <string name="export_results_csv">CSV de resultados (%1$d filas)</string>
+    <string name="export_attempts_csv">CSV del historial de intentos (%1$d filas)</string>
+    <string name="export_sheets">Hojas para imprimir</string>
+    <string name="export_sheets_body">Hojas Markdown sin clave de respuestas, justificación ni notas, para poder responderlas sin conexión.</string>
+    <string name="export_practice_sheet">Hoja de práctica (%1$d)</string>
+    <string name="export_review_sheet">Hoja de repaso (%1$d pendientes)</string>
+    <string name="export_share_file">Compartir el archivo guardado</string>
+    <string name="export_back">Atrás</string>
+    <string name="import_report_title">Informe de importación</string>
+    <plurals name="import_questions_ready">
+        <item quantity="one">%1$d pregunta lista</item>
+        <item quantity="other">%1$d preguntas listas</item>
+    </plurals>
+    <string name="import_part_skipped">%1$d omitidas</string>
+    <string name="import_part_problems">%1$d problemas</string>
+    <string name="import_message_no_notes">No se han encontrado notas ahí.</string>
+    <string name="import_message_no_questions">No se han encontrado notas de pregunta. Cada nota necesita una pregunta y su respuesta, opciones de respuesta o una propiedad question_type.</string>
+    <string name="import_message_nothing">No se ha importado nada. Corrige las notas de abajo e inténtalo de nuevo.</string>
+    <string name="import_problem_no_id">Sin id de pregunta</string>
+    <string name="import_problem_no_answer">Sin respuesta</string>
+    <string name="import_problem_no_choices">Sin opciones de respuesta</string>
+    <string name="import_problem_duplicate">Id duplicado %1$s</string>
+    <string name="export_none">Aún no hay preguntas para exportar.</string>
 </resources>

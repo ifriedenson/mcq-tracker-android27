@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.mcq_tracker.importer.ImportPreflight
 import com.mcq_tracker.ui.ImportUi
 import com.mcq_tracker.ui.components.SectionCard
 import com.mcq_tracker.ui.tokens.McqSpacing
@@ -81,8 +82,11 @@ fun ImportScreen(
         imports.report?.let { report ->
             if (imports.pending != null) {
                 SectionCard(stringResource(R.string.import_ready_title)) {
-                    Text(report.label, style = MaterialTheme.typography.labelLarge)
-                    Text(report.summary, style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        stringResource(R.string.import_report_title),
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                    Text(importSummary(report), style = MaterialTheme.typography.bodyMedium)
                     if (report.skipped > 0) {
                         Text(
                             pluralStringResource(
@@ -115,9 +119,14 @@ fun ImportScreen(
                 }
             } else if (!report.ok) {
                 SectionCard(stringResource(R.string.import_check_title)) {
-                    Text(report.label, style = MaterialTheme.typography.labelLarge)
-                    Text(report.summary, style = MaterialTheme.typography.bodyMedium)
-                    if (report.message.isNotBlank()) Text(report.message, style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        stringResource(R.string.import_report_title),
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                    Text(importSummary(report), style = MaterialTheme.typography.bodyMedium)
+                    if (report.message.isNotBlank()) {
+                        Text(importMessage(report.messageCode), style = MaterialTheme.typography.bodyMedium)
+                    }
                     report.grouped.take(8).forEach { (problem, rows) ->
                         Text("$problem (${rows.size})", style = MaterialTheme.typography.labelLarge)
                         rows.take(8).forEach { row -> Text("• ${row.path}", style = MaterialTheme.typography.bodyMedium) }
@@ -235,7 +244,11 @@ fun ImportScreen(
                 }
                 health.broken.take(20).forEach { note ->
                     Text(note.path, style = MaterialTheme.typography.labelLarge)
-                    Text("• ${note.problems.joinToString(", ")}", style = MaterialTheme.typography.bodyMedium)
+                    val problemText = problemLine(note.problems)
+                    Text(
+                        problemText,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
                 }
                 if (health.broken.size > 20) {
                     Text(
@@ -350,4 +363,39 @@ fun ImportScreen(
             }
         )
     }
+}
+
+/** The report summary line, built from parts so both languages read correctly. */
+@Composable
+private fun importSummary(report: ImportPreflight.Report): String {
+    val parts = ArrayList<String>()
+    parts += pluralStringResource(R.plurals.import_questions_ready, report.questions, report.questions)
+    if (report.skipped > 0) parts += stringResource(R.string.import_part_skipped, report.skipped)
+    if (report.problems.isNotEmpty()) parts += stringResource(R.string.import_part_problems, report.problems.size)
+    return parts.joinToString(" · ")
+}
+
+/** The plugin's message line, chosen by code. */
+@Composable
+private fun importMessage(code: String): String = when (code) {
+    "no_notes" -> stringResource(R.string.import_message_no_notes)
+    "no_questions" -> stringResource(R.string.import_message_no_questions)
+    "nothing" -> stringResource(R.string.import_message_nothing)
+    else -> ""
+}
+
+/** One problem line: each item is translated on its own, then joined. */
+@Composable
+private fun problemLine(problems: List<String>): String {
+    val parts = ArrayList<String>()
+    for (one in problems) {
+        when (ImportPreflight.problemCode(one)) {
+            "no_id" -> parts += stringResource(R.string.import_problem_no_id)
+            "no_answer" -> parts += stringResource(R.string.import_problem_no_answer)
+            "no_choices" -> parts += stringResource(R.string.import_problem_no_choices)
+            "duplicate" -> parts += stringResource(R.string.import_problem_duplicate, ImportPreflight.problemArg(one))
+            else -> parts += one
+        }
+    }
+    return "• " + parts.joinToString(", ")
 }

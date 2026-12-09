@@ -42,10 +42,35 @@ object ImportPreflight {
                 else -> ""
             }
 
+        /** Stable code for the summary line, so the screen can translate it. */
+        val summaryCode: String
+            get() = if (problems.isNotEmpty()) "problems" else if (skipped > 0) "skipped" else "ready"
+
+        /** Stable code for the message line, so the screen can translate it. */
+        val messageCode: String
+            get() = when {
+                scanned == 0 -> "no_notes"
+                questions == 0 && problems.isEmpty() -> "no_questions"
+                problems.isNotEmpty() -> "nothing"
+                else -> ""
+            }
+
         /** Problems grouped by their wording, the way the plugin's report groups them. */
         val grouped: List<Pair<String, List<Problem>>>
             get() = problems.groupBy { it.problem }.map { (problem, rows) -> problem to rows }
     }
+
+    /** Maps a problem sentence to a stable code, or "" when it is free text. */
+    fun problemCode(text: String): String = when {
+        text == "No question ID" -> "no_id"
+        text == "No answer" -> "no_answer"
+        text == "No answer choices" -> "no_choices"
+        text.startsWith("Duplicate id ") -> "duplicate"
+        else -> ""
+    }
+
+    /** The value a problem code needs, such as a duplicate id. */
+    fun problemArg(text: String): String = text.removePrefix("Duplicate id ")
 
     data class Gate<T>(val report: Report, val result: T?)
 

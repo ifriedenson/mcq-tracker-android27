@@ -62,10 +62,10 @@ fun ExportScreen(questions: List<QuestionEntity>, onBack: () -> Unit) {
             } ?: error("No output stream")
         }
         if (written.isSuccess) {
-            message = "Saved ${job.name}."
+            message = context.getString(R.string.export_saved, job.name)
             lastSaved = uri to job.mime
         } else {
-            message = "Could not write that file. Pick another location and try again."
+            message = context.getString(R.string.export_write_failed)
         }
     }
 
@@ -80,22 +80,22 @@ fun ExportScreen(questions: List<QuestionEntity>, onBack: () -> Unit) {
     ) {
         Text(stringResource(R.string.export_title), style = MaterialTheme.typography.displayLarge)
         Text(
-            "Files are written where you choose, and can be shared from here. Nothing leaves the device unless you send it.",
+            stringResource(R.string.export_body),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.outline
         )
 
         if (questions.isEmpty()) {
             Text(
-                "There are no questions to export yet.",
+                stringResource(R.string.export_none),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error
             )
         }
 
-        SectionCard("Spreadsheets") {
+        SectionCard(stringResource(R.string.export_spreadsheets)) {
             Text(
-                "One row per question, or one row per stored attempt, with the plugin's columns.",
+                stringResource(R.string.export_spreadsheets_body),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.outline
             )
@@ -106,7 +106,7 @@ fun ExportScreen(questions: List<QuestionEntity>, onBack: () -> Unit) {
                 },
                 enabled = questions.isNotEmpty(),
                 modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-            ) { Text("Results CSV (${questions.size} rows)") }
+            ) { Text(stringResource(R.string.export_results_csv, questions.size)) }
             OutlinedButton(
                 onClick = {
                     val csv = ResultsExport.attemptsCsv(questions)
@@ -114,12 +114,12 @@ fun ExportScreen(questions: List<QuestionEntity>, onBack: () -> Unit) {
                 },
                 enabled = attempts > 0,
                 modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-            ) { Text("Attempt history CSV ($attempts rows)") }
+            ) { Text(stringResource(R.string.export_attempts_csv, attempts)) }
         }
 
-        SectionCard("Printable sheets") {
+        SectionCard(stringResource(R.string.export_sheets)) {
             Text(
-                "Markdown sheets with no answer key, rationale or notes, so they can be answered offline.",
+                stringResource(R.string.export_sheets_body),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.outline
             )
@@ -130,7 +130,7 @@ fun ExportScreen(questions: List<QuestionEntity>, onBack: () -> Unit) {
                 },
                 enabled = questions.isNotEmpty(),
                 modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-            ) { Text("Practice sheet (${questions.size})") }
+            ) { Text(stringResource(R.string.export_practice_sheet, questions.size)) }
             OutlinedButton(
                 onClick = {
                     val sheet = ResultsExport.practiceSheet(due, today, review = true)
@@ -138,7 +138,7 @@ fun ExportScreen(questions: List<QuestionEntity>, onBack: () -> Unit) {
                 },
                 enabled = due.isNotEmpty(),
                 modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-            ) { Text("Review sheet (${due.size} due)") }
+            ) { Text(stringResource(R.string.export_review_sheet, due.size)) }
         }
 
         message?.let {
@@ -152,16 +152,18 @@ fun ExportScreen(questions: List<QuestionEntity>, onBack: () -> Unit) {
                         putExtra(Intent.EXTRA_STREAM, uri)
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
-                    context.startActivity(Intent.createChooser(send, "Share export"))
+                    context.startActivity(
+                        Intent.createChooser(send, context.getString(R.string.export_share_chooser))
+                    )
                 },
                 modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-            ) { Text("Share the saved file") }
+            ) { Text(stringResource(R.string.export_share_file)) }
         }
 
         OutlinedButton(
             onClick = onBack,
             modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-        ) { Text("Back") }
+        ) { Text(stringResource(R.string.export_back)) }
     }
 }
 

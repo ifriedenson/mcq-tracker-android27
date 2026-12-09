@@ -1647,4 +1647,33 @@
     <string name="insights_tag_wrong_formula">Wrong formula</string>
     <string name="insights_tag_arithmetic_slip">Arithmetic slip</string>
     <string name="insights_tag_unnamed">Unnamed confusion</string>
+    <string name="export_saved">Saved %1$s.</string>
+    <string name="export_write_failed">Could not write that file. Pick another location and try again.</string>
+    <string name="export_share_chooser">Share export</string>
+    <string name="export_body">Files are written where you choose, and can be shared from here. Nothing leaves the device unless you send it.</string>
+    <string name="export_spreadsheets">Spreadsheets</string>
+    <string name="export_spreadsheets_body">One row per question, or one row per stored attempt, with the plugin\'s columns.</string>
+    <string name="export_results_csv">Results CSV (%1$d rows)</string>
+    <string name="export_attempts_csv">Attempt history CSV (%1$d rows)</string>
+    <string name="export_sheets">Printable sheets</string>
+    <string name="export_sheets_body">Markdown sheets with no answer key, rationale or notes, so they can be answered offline.</string>
+    <string name="export_practice_sheet">Practice sheet (%1$d)</string>
+    <string name="export_review_sheet">Review sheet (%1$d due)</string>
+    <string name="export_share_file">Share the saved file</string>
+    <string name="export_back">Back</string>
+    <string name="import_report_title">Import report</string>
+    <plurals name="import_questions_ready">
+        <item quantity="one">%1$d question ready</item>
+        <item quantity="other">%1$d questions ready</item>
+    </plurals>
+    <string name="import_part_skipped">%1$d skipped</string>
+    <string name="import_part_problems">%1$d problems</string>
+    <string name="import_message_no_notes">No notes were found there.</string>
+    <string name="import_message_no_questions">No question notes were found. Each note needs a question and answer, answer choices, or a question_type property.</string>
+    <string name="import_message_nothing">Nothing was imported. Fix the notes below and try again.</string>
+    <string name="import_problem_no_id">No question ID</string>
+    <string name="import_problem_no_answer">No answer</string>
+    <string name="import_problem_no_choices">No answer choices</string>
+    <string name="import_problem_duplicate">Duplicate id %1$s</string>
+    <string name="export_none">There are no questions to export yet.</string>
 </resources>
