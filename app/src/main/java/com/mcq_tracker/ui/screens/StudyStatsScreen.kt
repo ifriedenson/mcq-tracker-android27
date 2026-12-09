@@ -70,23 +70,23 @@ fun StudyStatsScreen(vm: StudyStatsViewModel, onBack: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.study_statistics_title), style = MaterialTheme.typography.displayLarge)
                 Text(
-                    "Read-only: true retention by maturity, memory-now, distributions, weekday rhythm, button mix, per-deck summaries, durable recall, a permanent heatmap and leeches.",
+                    stringResource(R.string.stats_intro),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline
                 )
             }
-            TextButton(onClick = onBack) { Text("Back") }
+            TextButton(onClick = onBack) { Text(stringResource(R.string.stats_back)) }
         }
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = McqSpacing.s12),
             verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
         ) {
             Text(
-                "Android has no card model. Card-only panels (memory now, interval/ease/stability/difficulty, decks and the maturity split) stay empty rather than borrowing question rows. Question and whole-note histories still feed the other counts, windows and wording.",
+                stringResource(R.string.stats_card_model),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.outline
             )
-            SectionCard("At a glance") {
+            SectionCard(stringResource(R.string.stats_glance)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s24)) {
                     StatTile("reviews", report.totals.reviews.toString())
                     StatTile("card reviews", report.totals.cardReviews.toString())
@@ -111,16 +111,16 @@ fun StudyStatsScreen(vm: StudyStatsViewModel, onBack: () -> Unit) {
 
 @Composable
 private fun ButtonMix(report: Report) {
-    SectionCard("Answer button mix") {
+    SectionCard(stringResource(R.string.stats_button_mix)) {
         val mix = report.buttonMix
         if (mix.total == 0) {
             Text(
-                "No rated reviews yet. Grade a note, card or question to start the mix.",
+                stringResource(R.string.stats_no_rated),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.outline
             )
             Text(
-                "On Android only whole-note grades are stored by rating, so a question review cannot add to this mix.",
+                stringResource(R.string.stats_android_mix),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
@@ -137,12 +137,12 @@ private fun ButtonMix(report: Report) {
                 }
             }
             Text(
-                "Again rate ${pct(mix.againRate)} across ${mix.total} rated review${if (mix.total == 1) "" else "s"}.",
+                stringResource(R.string.stats_again_rate, pct(mix.againRate), mix.total),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
         }
-        Text("Again rate by maturity", style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.stats_again_by_maturity), style = MaterialTheme.typography.titleSmall)
         TableHeader(listOf("Maturity", "Rated", "Again", "Again rate"))
         StudyStats.MATURITY_ORDER.forEach { id ->
             val bucket = report.buttonMixByMaturity.byMaturity.getValue(id)
@@ -160,15 +160,15 @@ private fun ButtonMix(report: Report) {
 
 @Composable
 private fun Durability(report: Report) {
-    SectionCard("Two-day durable recall") {
+    SectionCard(stringResource(R.string.stats_durable)) {
         if (report.durability.total == 0) {
             Text(
-                "No item has recorded a recall day yet.",
+                stringResource(R.string.stats_no_recall),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.outline
             )
             Text(
-                "Durable recall needs the plugin's recall-day log. Android histories do not store it, so this stays empty.",
+                stringResource(R.string.stats_recall_note),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
@@ -195,7 +195,7 @@ private fun Durability(report: Report) {
 
 @Composable
 private fun Heatmap(report: Report, selected: String, onSelect: (String) -> Unit) {
-    SectionCard("Study heatmap") {
+    SectionCard(stringResource(R.string.stats_heatmap)) {
         val map = report.heatmap
         Text(
             "${map.activeDays} active day${if (map.activeDays == 1) "" else "s"} in the last ${map.weeks.size} week${if (map.weeks.size == 1) "" else "s"}. Built from stored review history; the plugin's permanent counters can exceed this when history is trimmed.",
@@ -223,7 +223,7 @@ private fun Heatmap(report: Report, selected: String, onSelect: (String) -> Unit
         if (selected.isNotEmpty()) {
             val detail = report.days.firstOrNull { it.date == selected }
             if (detail == null) {
-                Text("$selected: no review recorded.", style = MaterialTheme.typography.labelSmall)
+                Text(stringResource(R.string.stats_day_none, selected), style = MaterialTheme.typography.labelSmall)
             } else {
                 Text(selected, style = MaterialTheme.typography.titleSmall)
                 Text(
@@ -248,7 +248,7 @@ private fun heatColor(level: Int): Color = when (level) {
 
 @Composable
 private fun Retention(report: Report) {
-    SectionCard("True retention by maturity") {
+    SectionCard(stringResource(R.string.stats_true_retention)) {
         TableHeader(listOf("Maturity", "Reviews", "Retention"))
         StudyStats.MATURITY_ORDER.forEach { id ->
             val row = report.retention.byMaturity.getValue(id)
@@ -256,7 +256,7 @@ private fun Retention(report: Report) {
         }
         TableRow(listOf("All reviews", report.retention.all.attempts.toString(), pct(report.retention.all.retention)))
         Text(
-            "Card maturity is not available on Android, so all three buckets are empty. The plugin fills them from card intervals only.",
+            stringResource(R.string.stats_maturity_note),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline
         )
@@ -265,10 +265,10 @@ private fun Retention(report: Report) {
 
 @Composable
 private fun Memory(report: Report) {
-    SectionCard("Memory now") {
+    SectionCard(stringResource(R.string.stats_memory_now)) {
         if (report.metrics.memoryNow == null) {
             Text(
-                "No FSRS card state yet. Review a card with FSRS to estimate recall.",
+                stringResource(R.string.stats_fsrs_note),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.outline
             )
@@ -289,7 +289,7 @@ private fun Memory(report: Report) {
 
 @Composable
 private fun Distributions(report: Report) {
-    SectionCard("Distributions") {
+    SectionCard(stringResource(R.string.stats_distributions)) {
         val entries = listOf(
             "Answer time" to report.timing.seconds,
             "Interval" to report.metrics.intervals,
@@ -318,7 +318,7 @@ private fun Distributions(report: Report) {
             }
         } else {
             Text(
-                "Set a target time on a question to flag slow answers; timed reviews are counted even without a target.",
+                stringResource(R.string.stats_slow_note),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
@@ -330,11 +330,11 @@ private fun Distributions(report: Report) {
 private fun DistributionBlock(label: String, dist: Distribution, key: String) {
     Text(label, style = MaterialTheme.typography.titleSmall)
     if (dist.total == 0) {
-        Text("No data yet.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+        Text(stringResource(R.string.stats_no_data), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
         return
     }
     if (dist.median != null) {
-        Text("Median ${median(dist.median, key)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+        Text(stringResource(R.string.stats_median, median(dist.median, key)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
     }
     val max = max(dist.buckets.maxOfOrNull { it.count } ?: 0, 1)
     dist.buckets.forEach { bucket ->
@@ -351,7 +351,7 @@ private fun DistributionBlock(label: String, dist: Distribution, key: String) {
 
 @Composable
 private fun Weekday(report: Report) {
-    SectionCard("Weekday rhythm") {
+    SectionCard(stringResource(R.string.stats_weekday)) {
         val max = max(report.weekday.maxOfOrNull { it.attempts } ?: 0, 1)
         report.weekday.forEach { day ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
@@ -373,7 +373,7 @@ private fun Weekday(report: Report) {
 
 @Composable
 private fun Decks(report: Report) {
-    SectionCard("Per-deck breakdown") {
+    SectionCard(stringResource(R.string.stats_per_deck)) {
         if (report.decks.isEmpty()) {
             Text(
                 "No cards yet, so there is no deck to compare.",
@@ -386,9 +386,9 @@ private fun Decks(report: Report) {
 
 @Composable
 private fun Days(report: Report, selected: String, onSelect: (String) -> Unit) {
-    SectionCard("Day detail") {
+    SectionCard(stringResource(R.string.stats_day_detail)) {
         if (report.days.isEmpty()) {
-            Text("No review history yet.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline)
+            Text(stringResource(R.string.stats_no_history), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline)
             return@SectionCard
         }
         report.days.take(30).forEach { day ->
@@ -421,7 +421,7 @@ private fun Days(report: Report, selected: String, onSelect: (String) -> Unit) {
 
 @Composable
 private fun Leeches(report: Report) {
-    SectionCard("Leeches worth refactoring") {
+    SectionCard(stringResource(R.string.stats_leeches)) {
         if (report.leeches.isEmpty()) {
             Text(
                 "No item has reached the leech threshold.",

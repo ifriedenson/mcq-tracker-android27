@@ -67,7 +67,13 @@ object NoteReview {
         val days: Long
     )
 
-    data class Group(val label: String, val date: String, val rows: List<Row>, val minutes: Double)
+    data class Group(
+        val label: String,
+        val date: String,
+        val rows: List<Row>,
+        val minutes: Double,
+        val kind: String = ""
+    )
 
     data class Counts(val due: Int, val overdue: Int, val upcoming: Int, val total: Int)
 
@@ -139,8 +145,9 @@ object NoteReview {
                 "due" -> "Today"
                 else -> row.due
             }
+            val kind = if (row.status == "overdue" || row.status == "due") row.status else ""
             val at = index.getOrPut(label) {
-                groups.add(Group(label, row.due, emptyList(), 0.0))
+                groups.add(Group(label, row.due, emptyList(), 0.0, kind))
                 groups.size - 1
             }
             val group = groups[at]
@@ -195,6 +202,20 @@ object NoteReview {
         val hours = (value / 60).toInt()
         val rest = Math.round(value - hours * 60)
         return if (rest > 0) "$hours h $rest min" else "$hours h"
+    }
+
+    /** The same label as a code with its values, for translation on screen. */
+    fun workloadData(minutes: Double): List<String> {
+        val value = minutes.coerceAtLeast(0.0)
+        if (value == 0.0) return listOf("none")
+        if (value < 60) return listOf("min", Math.round(value).toString())
+        val hours = (value / 60).toInt()
+        val rest = Math.round(value - hours * 60)
+        return if (rest > 0) {
+            listOf("hour_min", hours.toString(), rest.toString())
+        } else {
+            listOf("hour", hours.toString())
+        }
     }
 
     fun adjacentPath(rows: List<Row>, currentPath: String, direction: String): String {

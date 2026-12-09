@@ -92,7 +92,7 @@ fun ReviewCalendarScreen(
             StatTile(stringResource(R.string.review_calendar_next7), forecast.next7.total.toString())
             StatTile(
                 stringResource(R.string.review_calendar_estimated_work),
-                NoteReview.workloadLabel(forecast.next7.minutes)
+                reviewWorkload(forecast.next7.minutes)
             )
         }
 
@@ -198,7 +198,7 @@ fun ReviewCalendarScreen(
                                         stringResource(
                                             R.string.review_calendar_cell,
                                             cell.total,
-                                            NoteReview.workloadLabel(cell.minutes)
+                                            reviewWorkload(cell.minutes)
                                         ),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.primary
@@ -218,7 +218,7 @@ fun ReviewCalendarScreen(
                         R.plurals.review_calendar_items,
                         selectedDay.total,
                         selectedDay.total,
-                        NoteReview.workloadLabel(selectedDay.minutes)
+                        reviewWorkload(selectedDay.minutes)
                     )
                 } else {
                     stringResource(R.string.review_calendar_no_work)
@@ -247,7 +247,7 @@ fun ReviewCalendarScreen(
                                 },
                                 if (entry.isNew) stringResource(R.string.review_calendar_new)
                                 else stringResource(R.string.review_calendar_due, entry.due),
-                                NoteReview.workloadLabel(entry.minutes)
+                                reviewWorkload(entry.minutes)
                             ).joinToString(" · "),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.outline

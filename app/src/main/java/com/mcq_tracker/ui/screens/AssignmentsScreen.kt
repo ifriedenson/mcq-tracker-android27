@@ -96,11 +96,11 @@ private fun Gradebook(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Gradebook", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                Text(stringResource(R.string.assignments_gradebook), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
                 Text(stringResource(R.string.assignments_title), style = MaterialTheme.typography.displayLarge)
                 if (empty) {
                     Text(
-                        "Add a deadline, a score and a course target; the gradebook does the rest.",
+                        stringResource(R.string.assignments_intro),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.outline
                     )
@@ -113,22 +113,22 @@ private fun Gradebook(
                     )
                 }
             }
-            TextButton(onClick = onBack) { Text("Back") }
+            TextButton(onClick = onBack) { Text(stringResource(R.string.assignments_back)) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
             Button(
                 onClick = { vm.startNew() },
                 modifier = Modifier.weight(1f).heightIn(min = McqSpacing.touchMin)
-            ) { Text("Add assignment") }
+            ) { Text(stringResource(R.string.assignments_add)) }
             OutlinedButton(
                 onClick = onSettings,
                 modifier = Modifier.weight(1f).heightIn(min = McqSpacing.touchMin)
-            ) { Text("Assignment settings") }
+            ) { Text(stringResource(R.string.assignments_settings)) }
         }
         if (ui.message.isNotEmpty()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(ui.message, modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                TextButton(onClick = vm::clearMessage) { Text("Dismiss") }
+                TextButton(onClick = vm::clearMessage) { Text(stringResource(R.string.assignments_dismiss)) }
             }
         }
         if (empty) {
@@ -138,7 +138,7 @@ private fun Gradebook(
 
         val work = stats.workload
         if (work.total > 0) {
-            SectionCard("Estimated workload") {
+            SectionCard(stringResource(R.string.assignments_workload_title)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s16)) {
                     StatTile("Today", Assignments.formatEstimate(work.todayMinutes).ifEmpty { "0m" })
                     StatTile("Next 7 days", Assignments.formatEstimate(work.weekMinutes).ifEmpty { "0m" })
@@ -147,14 +147,14 @@ private fun Gradebook(
             }
         }
         if (stats.gpa != null || stats.courses.isNotEmpty()) {
-            SectionCard("Credit-weighted GPA") {
+            SectionCard(stringResource(R.string.assignments_gpa_title)) {
                 Text(
                     stats.gpa?.let { "${(it * 100).roundToInt() / 100.0}" } ?: "—",
                     style = MaterialTheme.typography.headlineSmall
                 )
                 Text(
                     if (stats.gpa == null) {
-                        "No graded work yet. Add a score to an assignment to calculate GPA."
+                        stringResource(R.string.assignments_gpa_empty)
                     } else {
                         "${stats.gradedCourses} graded course${if (stats.gradedCourses == 1) "" else "s"} · " +
                             "${number(stats.credits)} credits · unweighted ${format2(stats.unweightedGpa)}"
@@ -165,11 +165,11 @@ private fun Gradebook(
             }
         }
 
-        Text("Courses", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.assignments_courses), style = MaterialTheme.typography.titleMedium)
         if (stats.courses.isEmpty()) {
-            SectionCard("Add your first assignment") {
+            SectionCard(stringResource(R.string.assignments_first_title)) {
                 Text(
-                    "Assignments are ordinary notes with a due date, course, category weight and optional score. Use Add assignment above to start.",
+                    stringResource(R.string.assignments_courses_body),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.outline
                 )
@@ -178,7 +178,7 @@ private fun Gradebook(
             stats.courses.forEach { course -> CourseCard(course) { vm.startNew(course.course) } }
         }
 
-        Text("Tasks", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.assignments_tasks), style = MaterialTheme.typography.titleMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s4)) {
             AssignmentFilter.entries.forEach { filter ->
                 FilterChip(
@@ -190,7 +190,7 @@ private fun Gradebook(
         }
         val rows = ui.visibleTasks
         if (rows.isEmpty()) {
-            SectionCard("Tasks") {
+            SectionCard(stringResource(R.string.assignments_tasks)) {
                 Text(
                     if (ui.filter == AssignmentFilter.GRADED) "No graded assignments yet."
                     else "No open tasks. Add an assignment or switch to All.",
@@ -210,7 +210,7 @@ private fun Gradebook(
             }
         }
         Text(
-            "These are local assignment records, not notes. Opening an assignment as a Markdown note, writing its Tasks checkbox and importing existing assignment notes all need a vault.",
+            stringResource(R.string.assignments_boundary),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline
         )
@@ -219,9 +219,9 @@ private fun Gradebook(
 
 @Composable
 private fun Onboarding() {
-    SectionCard("One place for every deadline") {
+    SectionCard(stringResource(R.string.assignments_deadlines_title)) {
         Text(
-            "Add your first assignment above. Each one is an ordinary note, so it stays searchable and works with your other notes.",
+            stringResource(R.string.assignments_first_body),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.outline
         )
@@ -230,7 +230,7 @@ private fun Onboarding() {
             Triple("02", "Record the score", "A scored assignment feeds the course grade and GPA immediately."),
             Triple("03", "Set the target", "Add credits and a final weight under Assignment settings to plan the final.")
         ).forEach { (number, title, copy) ->
-            Text("$number · $title", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.assignments_item_line, number, title), style = MaterialTheme.typography.titleSmall)
             Text(copy, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline)
         }
     }
@@ -281,7 +281,7 @@ private fun CourseCard(course: CourseResult, onAdd: () -> Unit) {
                     targetText = "Target ${number(course.target)}% · final worth ${number(course.finalWeight)}% · add a graded assignment to see what you need."
             }
             Text(targetText, style = MaterialTheme.typography.labelSmall, color = targetColor)
-            TextButton(onClick = onAdd) { Text("Add assignment") }
+            TextButton(onClick = onAdd) { Text(stringResource(R.string.assignments_add)) }
         }
     }
 }
@@ -311,7 +311,7 @@ private fun TaskCard(
                 color = if (state.id == "overdue") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline
             )
             Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s4)) {
-                if (assignment.open) TextButton(onClick = onDone) { Text("Mark done") }
+                if (assignment.open) TextButton(onClick = onDone) { Text(stringResource(R.string.assignments_mark_done)) }
                 TextButton(onClick = onEdit) { Text(if (assignment.percent == null) "Grade" else "Edit grade") }
             }
         }
@@ -342,21 +342,21 @@ private fun AssignmentEditor(ui: AssignmentsUi, vm: AssignmentsViewModel, onBack
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.displayLarge
             )
-            TextButton(onClick = onBack) { Text("Cancel") }
+            TextButton(onClick = onBack) { Text(stringResource(R.string.assignments_cancel)) }
         }
         if (ui.message.isNotEmpty()) {
             Text(ui.message, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
         }
         Field("Title", title, { title = it }, "e.g. Unit 4 problem set")
         Field("Course", course, { course = it }, "e.g. BIOL 201")
-        Text("Type", style = MaterialTheme.typography.labelMedium)
+        Text(stringResource(R.string.assignments_type), style = MaterialTheme.typography.labelMedium)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s4)) {
             Assignments.TYPES.forEach { row ->
                 FilterChip(selected = type == row.id, onClick = { type = row.id }, label = { Text(row.label) })
             }
         }
         Field("Due date", due, { due = it }, "YYYY-MM-DD")
-        Text("Status", style = MaterialTheme.typography.labelMedium)
+        Text(stringResource(R.string.assignments_status), style = MaterialTheme.typography.labelMedium)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s4)) {
             Assignments.STATUSES.forEach { row ->
                 FilterChip(selected = status == row.id, onClick = { status = row.id }, label = { Text(row.label) })
@@ -367,7 +367,7 @@ private fun AssignmentEditor(ui: AssignmentsUi, vm: AssignmentsViewModel, onBack
         Field("Weight inside its category", weight, { weight = it }, "1", numeric = true)
         Field("Time estimate (minutes)", estimate, { estimate = it }, "e.g. 45", numeric = true)
         Text(
-            "Category weights (homework, quizzes, tests, exams) are under Assignment settings. Weight here only orders assignments within one category. A time estimate is optional; 0 or blank means no estimate.",
+            stringResource(R.string.assignments_weight_note),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline
         )
@@ -378,7 +378,7 @@ private fun AssignmentEditor(ui: AssignmentsUi, vm: AssignmentsViewModel, onBack
             ) { Text(if (existing == null) "Create assignment" else "Save changes") }
             if (existing != null) {
                 OutlinedButton(onClick = { vm.delete(existing.id) }, modifier = Modifier.heightIn(min = McqSpacing.touchMin)) {
-                    Text("Delete")
+                    Text(stringResource(R.string.assignments_delete))
                 }
             }
         }
@@ -435,23 +435,23 @@ private fun AssignmentSettingsScreen(
         verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Assignment settings", modifier = Modifier.weight(1f), style = MaterialTheme.typography.displayLarge)
-            TextButton(onClick = onBack) { Text("Back") }
+            Text(stringResource(R.string.assignments_settings), modifier = Modifier.weight(1f), style = MaterialTheme.typography.displayLarge)
+            TextButton(onClick = onBack) { Text(stringResource(R.string.assignments_back)) }
         }
         if (message.isNotEmpty()) {
             Text(message, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
         }
-        SectionCard("Grading") {
+        SectionCard(stringResource(R.string.assignments_grading)) {
             Text(
-                "Assignments are local records. The grade is calculated locally from scores, category weights and course targets; nothing is uploaded.",
+                stringResource(R.string.assignments_settings_body),
                 style = MaterialTheme.typography.bodyMedium
             )
             Field("Default target grade", target, { target = it }, "90", numeric = true)
             Field("Default final weight", finalWeight, { finalWeight = it }, "20", numeric = true)
         }
-        SectionCard("Category weights") {
+        SectionCard(stringResource(R.string.assignments_weights)) {
             Text(
-                "Categories are weighted across the course. Inside a category, each assignment's own weight orders it; a missing assignment counts as zero and ungraded work is left out until it has a score.",
+                stringResource(R.string.assignments_categories_body),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
@@ -460,20 +460,20 @@ private fun AssignmentSettingsScreen(
                     category.label,
                     categoryWeights[category.id].orEmpty(),
                     { categoryWeights = categoryWeights + (category.id to it) },
-                    "Percentage of the course grade",
+                    stringResource(R.string.assignments_course_weight),
                     numeric = true
                 )
             }
         }
-        SectionCard("Courses") {
+        SectionCard(stringResource(R.string.assignments_courses)) {
             Text(
-                "Credits make the GPA credit-weighted. A target and final weight here override the defaults for that course. A blank target or final weight uses the Grading value.",
+                stringResource(R.string.assignments_credits_body),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
             if (courseNames.isEmpty()) {
                 Text(
-                    "No courses yet. Add one below, or create an assignment with a course name.",
+                    stringResource(R.string.assignments_no_courses),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.outline
                 )
@@ -488,8 +488,8 @@ private fun AssignmentSettingsScreen(
                 OutlinedTextField(
                     newCourse,
                     { newCourse = it },
-                    label = { Text("Add a course") },
-                    placeholder = { Text("e.g. CHEM 101") },
+                    label = { Text(stringResource(R.string.assignments_add_course)) },
+                    placeholder = { Text(stringResource(R.string.assignments_course_hint)) },
                     singleLine = true,
                     modifier = Modifier.weight(1f)
                 )
@@ -504,16 +504,16 @@ private fun AssignmentSettingsScreen(
                             newCourse = ""
                         }
                     }
-                ) { Text("Add") }
+                ) { Text(stringResource(R.string.assignments_add_button)) }
             }
         }
-        SectionCard("How grades are calculated") {
+        SectionCard(stringResource(R.string.assignments_how_title)) {
             Text(
-                "Within a category, graded assignments are averaged using their weight. Categories are then averaged using the category weights above. Missing work counts as zero; submitted but ungraded work is left out. A course with no grades yet shows no grade instead of zero.",
+                stringResource(R.string.assignments_calc_body),
                 style = MaterialTheme.typography.bodyMedium
             )
             Text(
-                "The final calculation assumes your current grade carries through the rest of the non-final work. It is an estimate, not a promise from your school's gradebook.",
+                stringResource(R.string.assignments_final_note),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
@@ -544,6 +544,6 @@ private fun AssignmentSettingsScreen(
                 )
             },
             modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-        ) { Text("Save settings") }
+        ) { Text(stringResource(R.string.assignments_save)) }
     }
 }

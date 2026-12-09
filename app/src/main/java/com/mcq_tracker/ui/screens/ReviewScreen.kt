@@ -101,8 +101,8 @@ fun ReviewScreen(
             Text(
                 stringResource(
                     R.string.review_workload_line,
-                    NoteReview.workloadLabel(board.minutes),
-                    NoteReview.workloadLabel(board.targetMinutes)
+                    reviewWorkload(board.minutes),
+                    reviewWorkload(board.targetMinutes)
                 ),
                 style = MaterialTheme.typography.titleMedium
             )
@@ -188,8 +188,8 @@ fun ReviewScreen(
             SectionCard(
                 stringResource(
                     R.string.review_group_title,
-                    group.label,
-                    NoteReview.workloadLabel(group.minutes)
+                    reviewGroupLabel(group),
+                    reviewWorkload(group.minutes)
                 )
             ) {
                 group.rows.forEach { row ->
@@ -202,7 +202,7 @@ fun ReviewScreen(
                                     listOfNotNull(
                                         row.set.ifBlank { null },
                                         dueText,
-                                        if (state.settings.showEstimates) NoteReview.workloadLabel(row.minutes) else null,
+                                        if (state.settings.showEstimates) reviewWorkload(row.minutes) else null,
                                         if (row.isNew) stringResource(R.string.review_new) else null
                                     ).joinToString(" · "),
                                     style = MaterialTheme.typography.labelSmall,
@@ -246,6 +246,30 @@ fun ReviewScreen(
             )
         }
     }
+}
+
+/** Workload text in the phone language; the English label stays in the domain. */
+@Composable
+internal fun reviewWorkload(minutes: Double): String {
+    val parts = NoteReview.workloadData(minutes)
+    return when (parts[0]) {
+        "none" -> stringResource(R.string.review_workload_none)
+        "min" -> stringResource(R.string.review_workload_min, parts[1].toIntOrNull() ?: 0)
+        "hour" -> stringResource(R.string.review_workload_hour, parts[1].toIntOrNull() ?: 0)
+        else -> stringResource(
+            R.string.review_workload_hour_min,
+            parts[1].toIntOrNull() ?: 0,
+            parts[2].toIntOrNull() ?: 0
+        )
+    }
+}
+
+/** Group heading: a word for overdue and today, the date otherwise. */
+@Composable
+internal fun reviewGroupLabel(group: NoteReview.Group): String = when (group.kind) {
+    "overdue" -> stringResource(R.string.review_group_overdue)
+    "due" -> stringResource(R.string.review_group_today)
+    else -> group.label
 }
 
 @Composable

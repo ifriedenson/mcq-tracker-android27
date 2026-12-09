@@ -57,6 +57,8 @@ workflow now releases only when `versionName` is above the highest existing tag.
 | Export | Done: the cards, buttons, share chooser and status lines read from the table; the saved file stays English |
 | Review | Done: the chips, groups, grade buttons and footer read from the table; the NoteReview workload and group words still come from the domain |
 | Review calendar | Done: the month, day and week names use the phone locale |
+| Assignments | Done: the gradebook, cards, fields and notes read from the table |
+| Study statistics | Done: the card titles and notes read from the table |
 
 ## Rules that hold for every batch
 
