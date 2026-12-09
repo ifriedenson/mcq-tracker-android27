@@ -18,8 +18,8 @@ object PracticeMiniReference {
 
     data class Sheet(val questionId: String, val groups: List<Group>)
 
-    const val INTRO =
-        "Standard SAT math reference formulas, available offline. The Reference module has longer sheets."
+    /** A string key: the panel turns it into words in the user's language. */
+    const val INTRO = "practice_reference_sheet_intro"
 
     val GROUPS = listOf(
         Group(

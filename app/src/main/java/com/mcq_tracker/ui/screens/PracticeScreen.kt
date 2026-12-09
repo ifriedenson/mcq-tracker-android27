@@ -157,7 +157,7 @@ private fun StartPanel(
     ) {
         Text(stringResource(R.string.practice_title), style = MaterialTheme.typography.displayLarge)
         Text(
-            "Due questions come first, then new ones. Every attempt updates the schedule.",
+            stringResource(R.string.practice_start_intro),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.outline
         )
@@ -165,15 +165,23 @@ private fun StartPanel(
             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
         }
 
-        SectionCard("Quick Practice") {
+        SectionCard(stringResource(R.string.practice_quick_title)) {
             Text(
-                "A short session from the due pool, or from everything available when nothing is due.",
+                stringResource(R.string.practice_quick_body),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.outline
             )
             Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-                FilterChip(selected = byTime, onClick = { byTime = true }, label = { Text("By time") })
-                FilterChip(selected = !byTime, onClick = { byTime = false }, label = { Text("By count") })
+                FilterChip(
+                    selected = byTime,
+                    onClick = { byTime = true },
+                    label = { Text(stringResource(R.string.practice_by_time)) }
+                )
+                FilterChip(
+                    selected = !byTime,
+                    onClick = { byTime = false },
+                    label = { Text(stringResource(R.string.practice_by_count)) }
+                )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
                 if (byTime) {
@@ -181,7 +189,7 @@ private fun StartPanel(
                         FilterChip(
                             selected = minutes == option,
                             onClick = { minutes = option },
-                            label = { Text("$option min") }
+                            label = { Text(stringResource(R.string.practice_minutes_option, option)) }
                         )
                     }
                 } else {
@@ -189,7 +197,7 @@ private fun StartPanel(
                         FilterChip(
                             selected = count == option,
                             onClick = { count = option },
-                            label = { Text("$option") }
+                            label = { Text(option.toString()) }
                         )
                     }
                 }
@@ -197,36 +205,38 @@ private fun StartPanel(
             Button(
                 onClick = { onQuickStart(if (byTime) minutes else null, if (byTime) null else count) },
                 modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-            ) { Text("Start Quick Practice") }
+            ) { Text(stringResource(R.string.practice_start_quick)) }
         }
 
         OutlinedButton(
             onClick = onFilters,
             modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-        ) { Text("Filters and presets") }
+        ) { Text(stringResource(R.string.practice_filters)) }
         OutlinedButton(
             onClick = onTimedTest,
             modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-        ) { Text("Timed test") }
+        ) { Text(stringResource(R.string.practice_timed_test)) }
 
-        Text("Or a fixed set", style = MaterialTheme.typography.labelLarge)
+        Text(stringResource(R.string.practice_fixed_set), style = MaterialTheme.typography.labelLarge)
         OutlinedButton(
             onClick = { onStart(SessionMode.SMART, 10, null, null) },
             modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-        ) { Text("10 mixed questions") }
+        ) { Text(stringResource(R.string.practice_ten_mixed)) }
         OutlinedButton(
             onClick = { onStart(SessionMode.DUE, 50, null, null) },
             modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-        ) { Text("Due review") }
+        ) { Text(stringResource(R.string.practice_due_review)) }
         OutlinedButton(
             onClick = { onStart(SessionMode.UNSEEN, 10, null, null) },
             modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-        ) { Text("New questions") }
+        ) { Text(stringResource(R.string.practice_new_questions)) }
         OutlinedButton(
             onClick = { onStart(SessionMode.WEAK, 10, null, null) },
             modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-        ) { Text("Weakest skill") }
-        TextButton(onClick = onImport, modifier = Modifier.fillMaxWidth()) { Text("Import notes") }
+        ) { Text(stringResource(R.string.practice_weakest)) }
+        TextButton(onClick = onImport, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.practice_import_notes))
+        }
     }
 }
 
@@ -242,19 +252,21 @@ private fun EmptyPanel(
     ) {
         Text(stringResource(R.string.practice_nothing_due_title), style = MaterialTheme.typography.displayLarge)
         Text(
-            "There are no questions for this session right now. Practise new questions, or import more notes.",
+            stringResource(R.string.practice_empty_body),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.outline
         )
         Button(
             onClick = { onStart(SessionMode.SMART, 10, null, null) },
             modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-        ) { Text("Practise anyway") }
+        ) { Text(stringResource(R.string.practice_practise_anyway)) }
         OutlinedButton(
             onClick = onImport,
             modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-        ) { Text("Import notes") }
-        TextButton(onClick = onExit, modifier = Modifier.fillMaxWidth()) { Text("Back") }
+        ) { Text(stringResource(R.string.practice_import_notes)) }
+        TextButton(onClick = onExit, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.practice_back))
+        }
     }
 }
 
@@ -273,13 +285,14 @@ private fun SummaryPanel(
         state.notice?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
         }
-        SectionCard(state.label.ifBlank { "Session" }) {
+        SectionCard(state.label.ifBlank { stringResource(R.string.practice_session) }) {
             Text(
-                "${state.answered} answered · ${state.correctCount} correct",
+                stringResource(R.string.practice_summary_counts, state.answered, state.correctCount),
                 style = MaterialTheme.typography.bodyLarge
             )
             Text(
-                accuracy?.let { "${(it * 100).roundToInt()}% accuracy" } ?: "No answers yet",
+                accuracy?.let { stringResource(R.string.practice_accuracy_pct, (it * 100).roundToInt()) }
+                    ?: stringResource(R.string.practice_no_answers),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.outline
             )
@@ -287,11 +300,11 @@ private fun SummaryPanel(
         Button(
             onClick = onExit,
             modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-        ) { Text("Done") }
+        ) { Text(stringResource(R.string.practice_done)) }
         OutlinedButton(
             onClick = { onExit(); onStart(SessionMode.SMART, 10, null, null) },
             modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-        ) { Text("Start another session") }
+        ) { Text(stringResource(R.string.practice_start_another)) }
     }
 }
 
@@ -479,7 +492,7 @@ private fun ActivePanel(
                 )
                 state.remainingSec?.let { left ->
                     Text(
-                        " · ${ResultDetails.clock(left)} left",
+                        stringResource(R.string.practice_time_left, ResultDetails.clock(left)),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.outline
                     )
@@ -488,20 +501,22 @@ private fun ActivePanel(
             IconButton(onClick = onPause) {
                 Icon(
                     if (state.paused) Icons.Outlined.PlayArrow else Icons.Outlined.Pause,
-                    contentDescription = if (state.paused) "Resume timer" else "Pause timer"
+                    contentDescription = if (state.paused) stringResource(R.string.practice_resume_timer)
+                    else stringResource(R.string.practice_pause_timer)
                 )
             }
             IconButton(onClick = onFlag) {
                 Icon(
                     Icons.Outlined.Flag,
-                    contentDescription = if (q.flagged) "Unflag question" else "Flag question",
+                    contentDescription = if (q.flagged) stringResource(R.string.practice_unflag)
+                    else stringResource(R.string.practice_flag),
                     tint = if (q.flagged) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
                 )
             }
             IconButton(onClick = { sheetOpen = true }) {
-                Icon(Icons.Outlined.Tune, contentDescription = "Testing tools")
+                Icon(Icons.Outlined.Tune, contentDescription = stringResource(R.string.practice_tools_title))
             }
-            TextButton(onClick = onExit) { Text("End") }
+            TextButton(onClick = onExit) { Text(stringResource(R.string.practice_end)) }
         }
 
         state.notice?.let {
@@ -515,8 +530,16 @@ private fun ActivePanel(
 
         if (q.stimulus.isNotBlank() && !expandPassage) {
             TabRow(selectedTabIndex = tab) {
-                Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Passage") })
-                Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Question") })
+                Tab(
+                    selected = tab == 0,
+                    onClick = { tab = 0 },
+                    text = { Text(stringResource(R.string.practice_passage)) }
+                )
+                Tab(
+                    selected = tab == 1,
+                    onClick = { tab = 1 },
+                    text = { Text(stringResource(R.string.practice_question_tab)) }
+                )
             }
         }
 
@@ -537,20 +560,27 @@ private fun ActivePanel(
                 Text(q.stimulus, style = MaterialTheme.typography.bodyLarge)
             } else {
                 Text(
-                    listOf(QuestionMode.label(q.questionType), q.skill.ifBlank { "Untagged" }, q.difficulty)
+                    listOf(
+                        QuestionMode.label(q.questionType),
+                        q.skill.ifBlank { stringResource(R.string.practice_untagged) },
+                        q.difficulty
+                    )
                         .filter { it.isNotBlank() }
                         .joinToString(" · "),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline
                 )
                 Text(
-                    q.stem.ifBlank { "Question ${q.id}" },
+                    q.stem.ifBlank { stringResource(R.string.practice_question_id, q.id) },
                     style = MaterialTheme.typography.titleMedium
                 )
 
                 if (q.hint.isNotBlank()) {
                     TextButton(onClick = { showHint = !showHint }) {
-                        Text(if (showHint) "Hide hint" else "Show hint")
+                        Text(
+                            if (showHint) stringResource(R.string.practice_hide_hint)
+                            else stringResource(R.string.practice_show_hint)
+                        )
                     }
                     if (showHint) Text(q.hint, style = MaterialTheme.typography.bodyMedium)
                 }
@@ -563,7 +593,7 @@ private fun ActivePanel(
                                 onValueChange = { typed = it },
                                 enabled = !submitted,
                                 singleLine = true,
-                                label = { Text("Your answer") },
+                                label = { Text(stringResource(R.string.practice_your_answer)) },
                                 modifier = Modifier.fillMaxWidth()
                                     .onFocusChanged { textEntryFocused = it.isFocused }
                             )
@@ -623,7 +653,8 @@ private fun ActivePanel(
                                             }
                                         ) {
                                             Text(
-                                                if (crossedOut) "Undo" else "Cross out",
+                                                if (crossedOut) stringResource(R.string.practice_undo)
+                                                else stringResource(R.string.practice_cross_out),
                                                 style = MaterialTheme.typography.labelSmall
                                             )
                                         }
@@ -661,7 +692,8 @@ private fun ActivePanel(
                                         modifier = Modifier.heightIn(min = McqSpacing.touchMin)
                                     ) {
                                         Text(
-                                            picks[index]?.let { q.pairs.getOrNull(it)?.second } ?: "Choose",
+                                            picks[index]?.let { q.pairs.getOrNull(it)?.second }
+                                                ?: stringResource(R.string.practice_choose),
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -689,7 +721,12 @@ private fun ActivePanel(
                             onValueChange = { typed = it },
                             enabled = !submitted,
                             singleLine = true,
-                            label = { Text(if (q.answer.isBlank()) "Your answer (no key on this note)" else "Your answer") },
+                            label = {
+                                Text(
+                                    if (q.answer.isBlank()) stringResource(R.string.practice_your_answer_no_key)
+                                    else stringResource(R.string.practice_your_answer)
+                                )
+                            },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             modifier = Modifier.fillMaxWidth()
                                 .onFocusChanged { textEntryFocused = it.isFocused }
@@ -706,7 +743,10 @@ private fun ActivePanel(
 
                 if (!submitted) {
                     TextButton(onClick = { showSetAside = !showSetAside }) {
-                        Text(if (showSetAside) "Hide set-aside actions" else "Set aside…")
+                        Text(
+                            if (showSetAside) stringResource(R.string.practice_hide_set_aside)
+                            else stringResource(R.string.practice_set_aside)
+                        )
                     }
                     if (showSetAside) {
                         SetAsideCard(onSetStatus) { confirmExclude = true }
@@ -723,7 +763,7 @@ private fun ActivePanel(
                     )
                     VerdictCard(verdict, detail, q.explanation, state.nextReview)
                     if (!verdict.correct) {
-                        SectionCard("Why did you miss it?") {
+                        SectionCard(stringResource(R.string.practice_why_miss)) {
                             MissReasons.forQuestion(q).chunked(2).forEach { pair ->
                                 Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
                                     pair.forEach { reason ->
@@ -747,14 +787,18 @@ private fun ActivePanel(
                     SetAsideCard(onSetStatus) { confirmExclude = true }
                 }
                 if (state.awaitingSelfGrade) {
-                    SectionCard("No answer key") {
+                    SectionCard(stringResource(R.string.practice_no_key_title)) {
                         Text(
-                            "This note has no answer key, so grade this attempt yourself.",
+                            stringResource(R.string.practice_no_key_body),
                             style = MaterialTheme.typography.bodyMedium
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-                            Button(onClick = { onSelfGrade(true) }) { Text("I was right") }
-                            OutlinedButton(onClick = { onSelfGrade(false) }) { Text("I was wrong") }
+                            Button(onClick = { onSelfGrade(true) }) {
+                                Text(stringResource(R.string.practice_i_was_right))
+                            }
+                            OutlinedButton(onClick = { onSelfGrade(false) }) {
+                                Text(stringResource(R.string.practice_i_was_wrong))
+                            }
                         }
                     }
                 }
@@ -796,22 +840,27 @@ private fun ActivePanel(
                         onClick = onSkip,
                         enabled = !state.paused,
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text("Skip · don't know") }
+                    ) { Text(stringResource(R.string.practice_skip)) }
                     Button(
                         onClick = { onSubmit(chosen(), confidence) },
                         enabled = canSubmit,
                         modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
                     ) {
                         Text(
-                            if (confidence == 0) "Choose how sure you are"
-                            else "Submit"
+                            if (confidence == 0) stringResource(R.string.practice_choose_confidence)
+                            else stringResource(R.string.practice_submit)
                         )
                     }
                 }
                 else -> Button(
                     onClick = onNext,
                     modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
-                ) { Text(if (state.index + 1 >= state.total) "Finish" else "Next question") }
+                ) {
+                    Text(
+                        if (state.index + 1 >= state.total) stringResource(R.string.practice_finish)
+                        else stringResource(R.string.practice_next)
+                    )
+                }
             }
         }
     }
@@ -851,20 +900,22 @@ private fun ActivePanel(
     if (confirmExclude) {
         AlertDialog(
             onDismissRequest = { confirmExclude = false },
-            title = { Text("Exclude this item?") },
+            title = { Text(stringResource(R.string.practice_exclude_title)) },
             text = {
                 Text(
-                    "It will be skipped by practice and the due queue. The item stays in the app, and you can restore it from Hidden items."
+                    stringResource(R.string.practice_exclude_body)
                 )
             },
             confirmButton = {
                 TextButton(onClick = {
                     confirmExclude = false
                     onSetStatus("excluded")
-                }) { Text("Exclude") }
+                }) { Text(stringResource(R.string.practice_exclude)) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmExclude = false }) { Text("Cancel") }
+                TextButton(onClick = { confirmExclude = false }) {
+                    Text(stringResource(R.string.practice_cancel))
+                }
             }
         )
     }
@@ -872,21 +923,25 @@ private fun ActivePanel(
 
 @Composable
 private fun SetAsideCard(onSetStatus: (String) -> Unit, onExclude: () -> Unit) {
-    SectionCard("Set aside") {
+    SectionCard(stringResource(R.string.practice_set_aside_title)) {
         Text(
-            "Hide this question from practice. Counters and history are unchanged.",
+            stringResource(R.string.practice_set_aside_body),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline
         )
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
             OutlinedButton(onClick = { onSetStatus("known") }) {
-                Text("Known ${StudyStatus.DEFAULT_KNOWN_DAYS}d")
+                Text(stringResource(R.string.practice_known_days, StudyStatus.DEFAULT_KNOWN_DAYS))
             }
-            OutlinedButton(onClick = { onSetStatus("buried") }) { Text("Bury") }
+            OutlinedButton(onClick = { onSetStatus("buried") }) {
+                Text(stringResource(R.string.practice_bury))
+            }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-            OutlinedButton(onClick = { onSetStatus("suspended") }) { Text("Suspend") }
-            OutlinedButton(onClick = onExclude) { Text("Exclude") }
+            OutlinedButton(onClick = { onSetStatus("suspended") }) {
+                Text(stringResource(R.string.practice_suspend))
+            }
+            OutlinedButton(onClick = onExclude) { Text(stringResource(R.string.practice_exclude)) }
         }
     }
 }
@@ -905,9 +960,13 @@ private fun VerdictCard(
     }
     Card(colors = CardDefaults.cardColors(containerColor = container), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(McqSpacing.s16), verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-            Text(if (verdict.correct) "Correct" else "Incorrect", style = MaterialTheme.typography.titleMedium)
             Text(
-                "Time ${detail.timeLine}",
+                if (verdict.correct) stringResource(R.string.practice_correct)
+                else stringResource(R.string.practice_incorrect),
+                style = MaterialTheme.typography.titleMedium
+            )
+            Text(
+                stringResource(R.string.practice_time_line, detail.timeLine),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
@@ -939,13 +998,16 @@ private fun VerdictCard(
                 Column {
                     Text(row.left, style = MaterialTheme.typography.bodyMedium)
                     Text(
-                        "Correct: ${row.correctRight}",
+                        stringResource(R.string.practice_match_correct, row.correctRight),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary
                     )
                     if (!row.right) {
                         Text(
-                            "You: ${row.picked.ifBlank { "(blank)" }}",
+                            stringResource(
+                                R.string.practice_match_you,
+                                row.picked.ifBlank { stringResource(R.string.practice_blank) }
+                            ),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.error
                         )
@@ -958,7 +1020,10 @@ private fun VerdictCard(
                 Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
             }
             if (!detail.hasAnswer && verdict.expected.isNotBlank()) {
-                Text("Answer: ${verdict.expected}", style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    stringResource(R.string.practice_answer, verdict.expected),
+                    style = MaterialTheme.typography.bodyMedium
+                )
             }
             if (verdict.reason.isNotBlank() && verdict.mode != "match") {
                 Text(verdict.reason, style = MaterialTheme.typography.bodyMedium)
@@ -968,7 +1033,7 @@ private fun VerdictCard(
             }
             nextReview?.let {
                 Text(
-                    "Next review $it",
+                    stringResource(R.string.practice_next_review, it),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline
                 )

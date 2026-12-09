@@ -362,7 +362,7 @@ private fun ReferencePanel(question: QuestionEntity) {
         return
     }
     Text(
-        PracticeMiniReference.INTRO,
+        stringResource(R.string.practice_reference_sheet_intro),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.outline
     )

@@ -100,9 +100,6 @@ class ReferenceBatch7Test {
             ),
             PracticeMiniReference.GROUPS.flatMap { group -> group.items.map { "${it.name}=${it.formula}" } },
         )
-        assertEquals(
-            "Standard SAT math reference formulas, available offline. The Reference module has longer sheets.",
-            PracticeMiniReference.INTRO,
-        )
+        assertEquals("practice_reference_sheet_intro", PracticeMiniReference.INTRO)
     }
 }
