@@ -52,6 +52,8 @@ import com.mcq_tracker.reminder.ReminderNotifications
 import com.mcq_tracker.reminder.ReminderScheduler
 import com.mcq_tracker.ui.AssignmentsViewModel
 import com.mcq_tracker.ui.ExamViewModel
+import com.mcq_tracker.data.HttpProviderTransport
+import com.mcq_tracker.data.ProviderKeyStore
 import com.mcq_tracker.ui.AgentViewModel
 import com.mcq_tracker.ui.FlashcardsViewModel
 import com.mcq_tracker.ui.FrqViewModel
@@ -192,7 +194,15 @@ class MainActivity : ComponentActivity() {
                     initializer { FlashcardsViewModel(flashcardsStore) }
                 }
                 val agentFactory = viewModelFactory {
-                    initializer { AgentViewModel(AppContainer.agent(applicationContext), repo, flashcardsStore) }
+                    initializer {
+                        AgentViewModel(
+                            AppContainer.agent(applicationContext),
+                            repo,
+                            flashcardsStore,
+                            transport = HttpProviderTransport(),
+                            keys = ProviderKeyStore(applicationContext)
+                        )
+                    }
                 }
                 val serviceImportStore = AppContainer.importedNotes(applicationContext)
                 val serviceImportFactory = viewModelFactory {

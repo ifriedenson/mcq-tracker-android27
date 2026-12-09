@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.mcq_tracker.data.FlashcardsStore
 import com.mcq_tracker.data.McqRepository
 import com.mcq_tracker.data.AgentStore
+import com.mcq_tracker.data.ProviderKeyStore
+import com.mcq_tracker.data.ProviderTransport
 import com.mcq_tracker.data.QuestionEntity
 import com.mcq_tracker.domain.Agent
 import com.mcq_tracker.domain.AgentEdits
@@ -13,6 +15,8 @@ import com.mcq_tracker.domain.AgentProviderUnavailable
 import com.mcq_tracker.domain.AgentProviders
 import com.mcq_tracker.domain.AgentRequest
 import com.mcq_tracker.domain.Codec
+import com.mcq_tracker.domain.ProviderHttpError
+import com.mcq_tracker.domain.ProviderRequest
 import com.mcq_tracker.domain.Flashcards
 import java.time.Instant
 import java.util.UUID
@@ -46,8 +50,17 @@ data class AgentUi(
     val selectionText: String = "",
     val questions: List<QuestionEntity> = emptyList(),
     val cards: List<Flashcards.Card> = emptyList(),
-    val exportText: String = ""
+    val exportText: String = "",
+    /** Stable code for [error]; the English sentence stays on the value. */
+    val errorCode: String = "",
+    /** Provider presets that have a key saved on this device. A key is never put in the state. */
+    val savedKeys: Set<String> = emptySet(),
+    /** Tokens the last provider reply reported, or an estimate when it reported none. */
+    val usage: ProviderUsage? = null
 ) {
+    /** A failed send keeps the draft, so the same text can go again. */
+    val canRetry: Boolean get() = error.isNotEmpty() && draft.isNotBlank() && !busy
+
     val role: Agent.Role get() = Agent.role(settings.role)
     val providerBlocker: String get() = AgentProviders.MISSING_PROVIDER
     val contextNote: Agent.NoteContext
@@ -91,12 +104,19 @@ data class AgentUi(
         }
 }
 
-/** The local Agent state machine. A provider is optional and the shipped app passes none. */
+data class ProviderUsage(val promptTokens: Int, val completionTokens: Int, val exact: Boolean)
+
+/**
+ * The local Agent state machine. A provider is optional: the app passes a real
+ * key-backed transport, and a test passes an [AgentProvider] fake instead.
+ */
 class AgentViewModel(
     private val store: AgentStore,
     private val repo: McqRepository,
     private val flashcards: FlashcardsStore,
-    private val provider: AgentProvider? = null
+    private val provider: AgentProvider? = null,
+    private val transport: ProviderTransport? = null,
+    private val keys: ProviderKeyStore? = null
 ) : ViewModel() {
     private val _state = MutableStateFlow(AgentUi())
     val state: StateFlow<AgentUi> = _state.asStateFlow()
@@ -116,7 +136,8 @@ class AgentViewModel(
                     questions = questions,
                     cards = cards,
                     title = active?.title ?: current.title,
-                    messages = active?.messages ?: current.messages
+                    messages = active?.messages ?: current.messages,
+                    savedKeys = keys?.savedIds() ?: current.savedKeys
                 )
             }
         }
@@ -129,7 +150,7 @@ class AgentViewModel(
     fun setSelection(value: String) { _state.value = _state.value.copy(selectionText = value) }
     fun selectQuestion(id: String) { _state.value = _state.value.copy(selectedQuestionId = if (_state.value.selectedQuestionId == id) "" else id, selectedCardId = "") }
     fun selectCard(id: String) { _state.value = _state.value.copy(selectedCardId = if (_state.value.selectedCardId == id) "" else id, selectedQuestionId = "") }
-    fun clearMessage() { _state.value = _state.value.copy(error = "", notice = "") }
+    fun clearMessage() { _state.value = _state.value.copy(error = "", errorCode = "", notice = "") }
     fun clearExport() { _state.value = _state.value.copy(exportText = "") }
 
     fun setRole(id: String) = updateSettings { it.copy(role = Agent.normalizeRole(id)) }
@@ -158,11 +179,36 @@ class AgentViewModel(
     fun setProviderPreset(id: String) =
         updateSettings { it.copy(provider = it.provider.copy(preset = id)) }
 
+    fun setProviderBaseUrl(value: String) =
+        updateSettings { it.copy(provider = it.provider.copy(baseUrl = value.trim().take(300))) }
+
+    /** Stores a key for the chosen preset. The key itself never enters the UI state. */
+    fun saveProviderKey(value: String) {
+        val store = keys ?: return
+        val presetId = _state.value.settings.provider.preset
+        if (presetId.isBlank()) return
+        val saved = store.save(presetId, value)
+        _state.value = _state.value.copy(
+            savedKeys = store.savedIds(),
+            notice = if (saved.isEmpty()) "" else "Key saved.",
+            error = "",
+            errorCode = ""
+        )
+    }
+
+    fun clearProviderKey() {
+        val store = keys ?: return
+        val presetId = _state.value.settings.provider.preset
+        if (presetId.isBlank()) return
+        store.clear(presetId)
+        _state.value = _state.value.copy(savedKeys = store.savedIds(), notice = "Key cleared.", error = "", errorCode = "")
+    }
+
     fun setReviewAgentEdits(value: Boolean) =
         updateSettings { it.copy(provider = it.provider.copy(reviewAgentEdits = value)) }
 
     fun newChat() {
-        _state.value = _state.value.copy(activeId = "", title = "", messages = emptyList(), proposals = emptyList(), proposalErrors = emptyList(), proposalStatus = "", error = "", notice = "", exportText = "")
+        _state.value = _state.value.copy(activeId = "", title = "", messages = emptyList(), proposals = emptyList(), proposalErrors = emptyList(), proposalStatus = "", error = "", errorCode = "", notice = "", exportText = "")
         persistSelected("")
     }
 
@@ -223,8 +269,8 @@ class AgentViewModel(
             compactChat()
             return
         }
-        if (provider == null) {
-            _state.value = current.copy(error = AgentProviders.MISSING_PROVIDER, notice = "")
+        if (provider == null && transport == null) {
+            _state.value = current.copy(error = AgentProviders.MISSING_PROVIDER, errorCode = "missing_provider", notice = "")
             return
         }
         val command = Agent.parseCommand(raw)
@@ -271,8 +317,9 @@ class AgentViewModel(
             val userMessage = Agent.Message("user", text, System.currentTimeMillis())
             val messages = Agent.normalizeHistory(current.messages + userMessage)
             try {
-                val reply = provider.complete(AgentRequest(system, messages, current.settings.provider.model)).trim()
-                if (reply.isEmpty()) throw IllegalStateException("The provider returned an empty reply.")
+                val (replyText, parsedReply) = callProvider(current, system, messages)
+                val reply = replyText.trim()
+                if (reply.isEmpty()) throw ProviderHttpError("empty_reply", 0, "The provider returned an empty reply.")
                 val assistant = Agent.Message("assistant", reply, System.currentTimeMillis())
                 val next = Agent.normalizeHistory(messages + assistant)
                 val parsed = if (current.settings.mode == "agent") Agent.parseProposals(reply) else Agent.ParseResult(emptyList(), emptyList())
@@ -298,20 +345,72 @@ class AgentViewModel(
                     proposals = parsed.proposals,
                     proposalErrors = parsed.errors,
                     proposalStatus = if (parsed.proposals.isNotEmpty()) "pending" else "",
+                    errorCode = "",
+                    usage = parsedReply?.let { ProviderUsage(it.promptTokens, it.completionTokens, it.exact) } ?: _state.value.usage,
                     notice = if (parsed.errors.isNotEmpty()) "Some AI actions were ignored: ${parsed.errors.joinToString(" ")}" else ""
                 )
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: ProviderHttpError) {
+                _state.value = _state.value.copy(
+                    busy = false,
+                    error = e.message ?: "The provider request failed.",
+                    errorCode = e.code,
+                    notice = ""
+                )
             } catch (e: Exception) {
                 val message = e.message ?: "The provider request failed."
                 _state.value = _state.value.copy(
                     busy = false,
                     error = if (e is AgentProviderUnavailable) AgentProviders.MISSING_PROVIDER else friendlyProviderError(message),
+                    errorCode = if (e is AgentProviderUnavailable) "missing_provider" else "",
                     notice = ""
                 )
             }
         }
     }
+
+    /**
+     * One place where a request leaves the app. A test passes an [AgentProvider]
+     * fake; the app passes the key-backed transport.
+     */
+    private suspend fun callProvider(
+        current: AgentUi,
+        system: String,
+        messages: List<Agent.Message>
+    ): Pair<String, ProviderRequest.Reply?> {
+        val preset = AgentProviders.PRESETS.firstOrNull { it.id == current.settings.provider.preset }
+        val model = current.settings.provider.model.trim().ifBlank { preset?.defaultModel.orEmpty() }
+        val local = provider
+        if (local != null) {
+            return local.complete(AgentRequest(system, messages, model)).trim() to null
+        }
+        val remote = transport ?: throw AgentProviderUnavailable(AgentProviders.MISSING_PROVIDER)
+        if (AgentProviders.normalizeBackend(current.settings.provider.backend) == "opencode") {
+            throw ProviderHttpError("opencode", 0, "OpenCode needs a desktop server, and a phone cannot run one.")
+        }
+        if (preset == null) throw ProviderHttpError("no_preset", 0, "Choose a provider first.")
+        val key = keys?.key(preset.id).orEmpty()
+        if (key.isEmpty() && !preset.noKey) {
+            throw ProviderHttpError("no_key", 0, "No API key is saved for this provider.")
+        }
+        if (model.isEmpty()) throw ProviderHttpError("no_model", 0, "Set a model name first.")
+        val built = ProviderRequest.build(
+            preset,
+            key,
+            current.settings.provider.baseUrl,
+            model,
+            system,
+            messages
+        )
+        if (built.url.isBlank()) throw ProviderHttpError("no_base", 0, "No base URL is set for this provider.")
+        val response = remote.post(built.url, built.headers, built.body)
+        val parsed = ProviderRequest.reply(preset, response.status, response.body)
+        return parsed.text to parsed
+    }
+
+    /** Sends the kept draft again after a failed call. */
+    fun retry() = send()
 
     private fun friendlyProviderError(message: String): String {
         if (message.startsWith("The provider rejected the API key") || message.startsWith("The provider says you're rate limited") || message.startsWith("Couldn't reach the provider")) return message

@@ -70,8 +70,13 @@ fun AgentScreen(vm: AgentViewModel, onBack: () -> Unit) {
         ui.error.takeIf { it.isNotBlank() }?.let { message ->
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(McqSpacing.s12), verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-                    Text(providerBlockerText(message), color = MaterialTheme.colorScheme.error)
-                    TextButton(onClick = vm::clearMessage) { Text(stringResource(R.string.agent_dismiss)) }
+                    Text(agentErrorText(ui), color = MaterialTheme.colorScheme.error)
+                    Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
+                        if (ui.canRetry) {
+                            TextButton(onClick = vm::retry) { Text(stringResource(R.string.agent_retry)) }
+                        }
+                        TextButton(onClick = vm::clearMessage) { Text(stringResource(R.string.agent_dismiss)) }
+                    }
                 }
             }
         }
@@ -333,6 +338,25 @@ private fun AgentContext(ui: AgentUi, vm: AgentViewModel) {
             style = MaterialTheme.typography.bodySmall,
             color = if (budget.over) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline
         )
+        ui.usage?.let { usage ->
+            Text(
+                if (usage.exact) {
+                    stringResource(
+                        R.string.agent_usage,
+                        Agent.formatTokenCount(usage.promptTokens),
+                        Agent.formatTokenCount(usage.completionTokens)
+                    )
+                } else {
+                    stringResource(
+                        R.string.agent_usage_estimated,
+                        Agent.formatTokenCount(usage.promptTokens),
+                        Agent.formatTokenCount(usage.completionTokens)
+                    )
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.outline
+            )
+        }
     }
 }
 
@@ -447,6 +471,8 @@ private fun AgentSettings(ui: AgentUi, vm: AgentViewModel, onBack: () -> Unit) {
     var project by rememberSaveable { mutableStateOf("") }
     var skillTitle by rememberSaveable { mutableStateOf("") }
     var skillText by rememberSaveable { mutableStateOf("") }
+    // A saved key is never put back into a field, so this only holds what was just typed.
+    var keyDraft by rememberSaveable { mutableStateOf("") }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(McqSpacing.s16),
         verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
@@ -478,6 +504,47 @@ private fun AgentSettings(ui: AgentUi, vm: AgentViewModel, onBack: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
+            OutlinedTextField(
+                value = ui.settings.provider.baseUrl,
+                onValueChange = vm::setProviderBaseUrl,
+                label = { Text(stringResource(R.string.agent_base_label)) },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true
+            )
+            val presetId = ui.settings.provider.preset
+            val hasKey = presetId.isNotBlank() && presetId in ui.savedKeys
+            OutlinedTextField(
+                value = keyDraft,
+                onValueChange = { keyDraft = it },
+                label = { Text(stringResource(R.string.agent_key_label)) },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true
+            )
+            Text(
+                stringResource(if (hasKey) R.string.agent_key_saved else R.string.agent_key_none),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.outline
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
+                Button(
+                    onClick = { vm.saveProviderKey(keyDraft); keyDraft = "" },
+                    enabled = presetId.isNotBlank() && keyDraft.isNotBlank(),
+                    modifier = Modifier.heightIn(min = McqSpacing.touchMin)
+                ) { Text(stringResource(R.string.agent_key_save)) }
+                if (hasKey) {
+                    OutlinedButton(
+                        onClick = vm::clearProviderKey,
+                        modifier = Modifier.heightIn(min = McqSpacing.touchMin)
+                    ) { Text(stringResource(R.string.agent_key_clear)) }
+                }
+            }
+            if (AgentProviders.normalizeBackend(ui.settings.provider.backend) == "opencode" || presetId == "opencode") {
+                Text(
+                    stringResource(R.string.agent_opencode_boundary),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
+            }
             FilterChip(
                 selected = ui.settings.provider.reviewAgentEdits,
                 onClick = { vm.setReviewAgentEdits(!ui.settings.provider.reviewAgentEdits) },
@@ -578,3 +645,23 @@ private fun AgentSettings(ui: AgentUi, vm: AgentViewModel, onBack: () -> Unit) {
 @Composable
 private fun providerBlockerText(message: String): String =
     if (message == AgentProviders.MISSING_PROVIDER) stringResource(R.string.agent_missing_provider) else message
+
+/**
+ * The view model keeps the English sentence on the error value, so the screen
+ * swaps in the table's sentence for each known code and falls back otherwise.
+ */
+@Composable
+private fun agentErrorText(ui: AgentUi): String = when (ui.errorCode) {
+    "rejected_key" -> stringResource(R.string.agent_error_rejected_key)
+    "rate_limited" -> stringResource(R.string.agent_error_rate_limited)
+    "unreachable" -> stringResource(R.string.agent_error_unreachable)
+    "no_key" -> stringResource(R.string.agent_error_no_key)
+    "no_model" -> stringResource(R.string.agent_error_no_model)
+    "no_base" -> stringResource(R.string.agent_error_no_base)
+    "no_preset" -> stringResource(R.string.agent_error_no_preset)
+    "opencode" -> stringResource(R.string.agent_error_opencode)
+    "empty_reply" -> stringResource(R.string.agent_error_empty_reply)
+    "server" -> stringResource(R.string.agent_error_server)
+    "not_found" -> stringResource(R.string.agent_error_not_found)
+    else -> providerBlockerText(ui.error)
+}

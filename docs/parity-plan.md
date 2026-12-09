@@ -5,17 +5,27 @@ mcq-tracker Obsidian plugin at **1.310.0**. That document holds the evidence; th
 open rows in one build order and names the Android file each row would change.
 
 **Counted 2026-12-09, after batch 1.** The worst-first table in `parity-gaps.md` holds 52 numbered
-rows. 38 are done, closed or removed at source, and **14 are open**:
+rows. 41 are done, closed or removed at source, and **11 are open**:
 
 ```
-7 12 41 43 45 46 47 48 49 50 52 53 59 62
+12 41 43 45 47 48 50 52 53 59 62
 ```
 
-**Size split:** 2 S, 2 M, 10 L.
+**Size split:** 2 S, 2 M, 8 L.
 
 The tracker's summary paragraph once said "35 open gaps" while its table listed 34; batch 1 closed
 two of those, and the summary now says 32. The gap numbering also skips 21–31 (those rows were
 closed and deleted in earlier batches), which is why the list jumps from 20 to 32.
+
+## Batch 9 (done)
+
+| Row | Size | What shipped |
+| --- | --- | --- |
+| #7 | L | **Closed as a duplicate of #17.** Both rows name `cbt-exam.js` and ask for the same thing: a computer-based test runner next to the timed test. `docs/parity-gaps.md` row 7 is "Timed test · CBT exam mode · Missing · `cbt-exam.js`", and plan row #17 quoted the same source. #17 shipped `domain/CbtExam.kt`, the **Test layout** switch, `CbtPanel` and `CbtReview`, so #7 has nothing new to build. What #7 mentioned beyond the runner is already handled: the pass mark became a setup option in an earlier batch, and the row's "export" was withdrawn at source as an inventory error (`exam-view.js` has no export path). Still not covered by either row: a CBT-only score report, because the CBT finish uses the shared result card. |
+| #49 | L | A provider can be configured and a request can be shaped. `domain/ProviderRequest.kt` builds an OpenAI-compatible `chat/completions` body and an Anthropic `v1/messages` body, sends the right header per provider, reads the reply text and the token usage from either response shape, and estimates tokens when the provider sends none. A non-2xx status becomes a short code (`rejected_key`, `rate_limited`, `not_found`, `server`, `http`), the detail is trimmed, and anything key-shaped becomes `[key]`. `data/ProviderKeyStore.kt` keeps one key per preset in plain `SharedPreferences` and the screen says the key is not encrypted, because the build is offline and the project has no encrypted-preferences dependency. `data/ProviderTransport.kt` makes the call with `java.net.HttpURLConnection` behind an interface, so no test touches the network. OpenCode stays a stated boundary: a phone cannot run that server. |
+| #46 | L | Send really sends. With a key saved, `ui/AgentViewModel.kt` builds the request, calls the transport, stores the reply, keeps sessions, commands and mentions, and shows the token gauge from the provider's usage or the estimate marked as estimated. With no key the old provider-boundary message still shows. A failed call keeps the draft and offers **Retry** (`AgentUi.canRetry`), and the error names its code, never the key. The settings card gains a base URL field, a key field, a saved line, **Save key** and **Clear key**, and the intro copy that said no key storage exists was rewritten. |
+
+Tests: `ProviderRequestTest` (12).
 
 ## Batch 8 (done)
 
@@ -152,20 +162,17 @@ waits on a vault, a network transport or an AI provider.
 
 | Order | Row | Size | What the plugin does | What Android does now | File that needs the change |
 | --- | --- | --- | --- | --- | --- |
-| 1 | #7 | L | `cbt-exam.js` is a separate computer-based-test runner with its own layout and behaviour. | The timed test has setup, sections, resume, section clock and full results; there is no CBT runner. | new `domain/CbtExam.kt`, `ui/ExamViewModel.kt`, `ui/screens/ExamScreen.kt` |
-| 2 | #49 | L | `ai-connection.js`, `chat-models.js` and `api-client.js` hold the provider presets, model list, key storage and request shape; `opencode-manager.js` runs a local server. | Presets, model normalisation, availability checks and resolution labels are shown; no provider, no key store and no OpenCode server, so Send refuses. | `domain/AgentProvider.kt`, new `data/ProviderKeyStore.kt`, `ui/screens/SettingsScreen.kt` |
-| 3 | #46 | L | `agent-view.js` and `chat-panel.js` send the composed prompt to the configured provider and render the reply, with sessions, commands, mentions and a token gauge. | The whole local panel ships and Send shows the provider boundary. | `domain/AgentProvider.kt`, `ui/AgentViewModel.kt`, `ui/screens/AgentScreen.kt` |
-| 4 | #45 | L | `card-generator.js` and `cards-extract.js` generate and extract cards through the provider. | Local create/edit and the provider seam exist; nothing generates a card, and the pending-grade outbox has no producer. | new `domain/CardGenerator.kt`, `domain/AgentProvider.kt`, `ui/screens/FlashcardsScreen.kt` |
-| 5 | #48 | M | `ai-tools.js` applies `update_section` to a named note and keeps an edit journal with undo. | `create_question` and `create_card` are reviewed, applied and journaled; `update_section` is reviewed and written nowhere. | `domain/AgentEdits.kt`, `data/AgentStore.kt` |
-| 6 | #47 | M | `agent-retrieval.js` and `citations.js` rank vault passages and cite `[[path#Lnn]]`. | Local retrieval over questions and cards with the plugin's bounds; citations point at paths that cannot be opened. | `domain/Agent.kt`, `ui/screens/AgentScreen.kt` |
-| 7 | #50 | L | `chat-pdf.js` extracts PDF pages as attachments; `chat-skills.js` reads skill notes from a vault folder. | Branches, compaction, memory redaction, projects and the PDF bounds ship; no PDF extraction and no vault skill folder. | `domain/Agent.kt`, `domain/DocumentImport.kt`, `ui/screens/AgentScreen.kt` |
-| 8 | #53 | L | `ocr.js`, `ocr-modal.js` and `paper-scanner.js` capture paper, crop and rotate it, ask a vision model for the text and build a note. | The vision prompt, OCR prompt, cleanup, JPEG validation, crop/rotate maths and the JPEG-backed PDF writer ship; no OCR engine, no vision provider and no camera screen. | `domain/OcrImport.kt`, `domain/PaperScanner.kt`, new `ui/screens/OcrCaptureScreen.kt` |
-| 9 | #52 | L | `pdf.js` and `documents.js` read PDF, Word, PowerPoint and ODF, then extract questions through the provider. | Word, PowerPoint, ODF, text, Markdown, CSV, HTML and RTF are read locally with the page ranges, readability gate, chunking and prompt; PDF has no text engine and no provider is configured. | new `domain/PdfText.kt`, `domain/DocumentImport.kt`, `ui/screens/ImportScreen.kt` |
-| 10 | #41 | L | `cards-import.js` reads 18 formats and `apkg-export.js` writes APKG plus the other export shapes. | Seven text importers, six exporters and the schema-1 archive round-trip. APKG/ZIP, PDF printouts, GIFT/Moodle XML and external-app formats are absent. | `domain/CardFormats.kt`, `ui/screens/FlashcardsScreen.kt` |
-| 11 | #62 | L | `qti-archive.js` and the remaining `cards-import.js` readers take Anki, Quizlet, CSV, JSON and QTI question sources. | Nothing beyond the #41 formats. | `domain/CardFormats.kt`, new `domain/QtiArchive.kt`, `ui/screens/ImportScreen.kt` |
-| 12 | #43 | L | `anki-connect.js` talks to a local Anki add-on and `couchdb-sync.js` syncs card state, with conflict handling. | No network sync at all. | new `domain/CardSync.kt`, `data/FlashcardsStore.kt`, `ui/screens/SettingsScreen.kt` |
-| 13 | #59 | L | `couchdb-sync.js` syncs review state and `study-bundle.js` moves a study bundle. | The study bundle is real: stored ZIP, plugin manifest, restore preview, identical/conflict handling. CouchDB has no transport. | new `domain/CouchSync.kt`, `data/McqRepository.kt`, `ui/screens/DataScreen.kt` |
-| 14 | #12 | S | `analytics-embed.js` renders a dashboard block inside a note. | Nothing: there is no note renderer to host an embed. | none until a note renderer exists — keep this row as a stated boundary |
+| 1 | #45 | L | `card-generator.js` and `cards-extract.js` generate and extract cards through the provider. | Local create/edit and the provider seam exist; nothing generates a card, and the pending-grade outbox has no producer. | new `domain/CardGenerator.kt`, `domain/AgentProvider.kt`, `ui/screens/FlashcardsScreen.kt` |
+| 2 | #48 | M | `ai-tools.js` applies `update_section` to a named note and keeps an edit journal with undo. | `create_question` and `create_card` are reviewed, applied and journaled; `update_section` is reviewed and written nowhere. | `domain/AgentEdits.kt`, `data/AgentStore.kt` |
+| 3 | #47 | M | `agent-retrieval.js` and `citations.js` rank vault passages and cite `[[path#Lnn]]`. | Local retrieval over questions and cards with the plugin's bounds; citations point at paths that cannot be opened. | `domain/Agent.kt`, `ui/screens/AgentScreen.kt` |
+| 4 | #50 | L | `chat-pdf.js` extracts PDF pages as attachments; `chat-skills.js` reads skill notes from a vault folder. | Branches, compaction, memory redaction, projects and the PDF bounds ship; no PDF extraction and no vault skill folder. | `domain/Agent.kt`, `domain/DocumentImport.kt`, `ui/screens/AgentScreen.kt` |
+| 5 | #53 | L | `ocr.js`, `ocr-modal.js` and `paper-scanner.js` capture paper, crop and rotate it, ask a vision model for the text and build a note. | The vision prompt, OCR prompt, cleanup, JPEG validation, crop/rotate maths and the JPEG-backed PDF writer ship; no OCR engine, no vision provider and no camera screen. | `domain/OcrImport.kt`, `domain/PaperScanner.kt`, new `ui/screens/OcrCaptureScreen.kt` |
+| 6 | #52 | L | `pdf.js` and `documents.js` read PDF, Word, PowerPoint and ODF, then extract questions through the provider. | Word, PowerPoint, ODF, text, Markdown, CSV, HTML and RTF are read locally with the page ranges, readability gate, chunking and prompt; PDF has no text engine and no provider is configured. | new `domain/PdfText.kt`, `domain/DocumentImport.kt`, `ui/screens/ImportScreen.kt` |
+| 7 | #41 | L | `cards-import.js` reads 18 formats and `apkg-export.js` writes APKG plus the other export shapes. | Seven text importers, six exporters and the schema-1 archive round-trip. APKG/ZIP, PDF printouts, GIFT/Moodle XML and external-app formats are absent. | `domain/CardFormats.kt`, `ui/screens/FlashcardsScreen.kt` |
+| 8 | #62 | L | `qti-archive.js` and the remaining `cards-import.js` readers take Anki, Quizlet, CSV, JSON and QTI question sources. | Nothing beyond the #41 formats. | `domain/CardFormats.kt`, new `domain/QtiArchive.kt`, `ui/screens/ImportScreen.kt` |
+| 9 | #43 | L | `anki-connect.js` talks to a local Anki add-on and `couchdb-sync.js` syncs card state, with conflict handling. | No network sync at all. | new `domain/CardSync.kt`, `data/FlashcardsStore.kt`, `ui/screens/SettingsScreen.kt` |
+| 10 | #59 | L | `couchdb-sync.js` syncs review state and `study-bundle.js` moves a study bundle. | The study bundle is real: stored ZIP, plugin manifest, restore preview, identical/conflict handling. CouchDB has no transport. | new `domain/CouchSync.kt`, `data/McqRepository.kt`, `ui/screens/DataScreen.kt` |
+| 11 | #12 | S | `analytics-embed.js` renders a dashboard block inside a note. | Nothing: there is no note renderer to host an embed. | none until a note renderer exists — keep this row as a stated boundary |
 
 ## Gates that move several rows at once
 

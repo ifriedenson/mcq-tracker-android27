@@ -2400,8 +2400,8 @@
     <string name="agent_new_chat">Chat nuevo</string>
     <string name="agent_dismiss">Descartar</string>
     <string name="agent_provider_boundary">Límite del proveedor</string>
-    <string name="agent_provider_body">Android porta los mensajes, el contexto, el análisis y la revisión. No incluye un modelo, una clave de API ni un servidor OpenCode, así que este chat no puede llamar a un proveedor hasta que se añada uno.</string>
-    <string name="agent_provider_body2">Una ejecución real necesita un proveedor compatible con OpenAI o Anthropic, su clave de API guardada en los ajustes privados de la app y conexión de red. OpenCode local es solo para escritorio.</string>
+    <string name="agent_provider_body">Android porta los mensajes, el contexto, el análisis y la revisión. No trae ninguna clave propia, así que Enviar necesita una clave que guardes en este dispositivo.</string>
+    <string name="agent_provider_body2">Una clave guardada se queda en los ajustes privados de la app sin cifrar. OpenCode necesita un servidor de escritorio, así que ese backend sigue no disponible.</string>
     <string name="agent_transcript_preview">Vista previa de la transcripción — %1$s</string>
     <string name="agent_close_preview">Cerrar vista previa</string>
     <string name="agent_mode_agent">Agente</string>
@@ -2772,4 +2772,26 @@
         <item quantity="one">%1$d tarjeta espera una nota.</item>
         <item quantity="other">%1$d tarjetas esperan una nota.</item>
     </plurals>
+    <string name="agent_key_label">Clave de API</string>
+    <string name="agent_key_save">Guardar clave</string>
+    <string name="agent_key_saved">Hay una clave guardada para este proveedor. Se guarda sin cifrar en los ajustes privados de la app.</string>
+    <string name="agent_key_none">No hay ninguna clave guardada para este proveedor.</string>
+    <string name="agent_key_clear">Borrar clave</string>
+    <string name="agent_base_label">URL base (opcional)</string>
+    <string name="agent_opencode_boundary">OpenCode necesita un servidor de escritorio. Un teléfono no puede ejecutarlo, así que ese backend sigue no disponible.</string>
+    <string name="agent_retry">Reintentar</string>
+    <string name="agent_usage">Última respuesta: %1$s de entrada · %2$s de salida</string>
+    <string name="agent_usage_estimated">Última respuesta: unos %1$s de entrada · %2$s de salida (estimado)</string>
+    <string name="agent_error_rejected_key">El proveedor rechazó la clave de API, o la clave no puede usar este modelo.</string>
+    <string name="agent_error_rate_limited">El proveedor dice que la clave está limitada o sin crédito.</string>
+    <string name="agent_error_unreachable">No se pudo conectar con el proveedor. Revisa la conexión y la URL base.</string>
+    <string name="agent_error_no_key">No hay ninguna clave de API guardada para este proveedor.</string>
+    <string name="agent_error_no_model">Pon primero un nombre de modelo en los ajustes.</string>
+    <string name="agent_error_no_base">Pon primero la URL base de este proveedor.</string>
+    <string name="agent_error_no_preset">Elige primero un proveedor.</string>
+    <string name="agent_error_opencode">OpenCode necesita un servidor de escritorio y un teléfono no puede ejecutarlo.</string>
+    <string name="agent_error_empty_reply">El proveedor devolvió una respuesta vacía.</string>
+    <string name="agent_error_server">El proveedor tuvo un error de servidor.</string>
+    <string name="agent_error_http">El proveedor devolvió HTTP %1$d.</string>
+    <string name="agent_error_not_found">El proveedor no tiene ese endpoint o ese modelo.</string>
 </resources>

@@ -2400,8 +2400,8 @@
     <string name="agent_new_chat">New chat</string>
     <string name="agent_dismiss">Dismiss</string>
     <string name="agent_provider_boundary">Provider boundary</string>
-    <string name="agent_provider_body">Android ports the prompts, context, parsing and review. It does not include a model, API key or OpenCode server, so this chat cannot call a provider until one is added.</string>
-    <string name="agent_provider_body2">A real run needs an OpenAI-compatible or Anthropic provider, its API key stored in the app\'s private settings, and a network connection. Local OpenCode is desktop-only.</string>
+    <string name="agent_provider_body">Android ports the prompts, context, parsing and review. It ships no key of its own, so Send needs a key that you save on this device.</string>
+    <string name="agent_provider_body2">A saved key is kept in this app\'s private settings without encryption. OpenCode needs a desktop server, so that backend stays unavailable.</string>
     <string name="agent_transcript_preview">Transcript preview — %1$s</string>
     <string name="agent_close_preview">Close preview</string>
     <string name="agent_mode_agent">Agent</string>
@@ -2772,4 +2772,26 @@
         <item quantity="one">%1$d card is waiting for a grade.</item>
         <item quantity="other">%1$d cards are waiting for a grade.</item>
     </plurals>
+    <string name="agent_key_label">API key</string>
+    <string name="agent_key_save">Save key</string>
+    <string name="agent_key_saved">A key is saved for this provider. It is kept unencrypted in this app\'s private settings.</string>
+    <string name="agent_key_none">No key is saved for this provider.</string>
+    <string name="agent_key_clear">Clear key</string>
+    <string name="agent_base_label">Base URL (optional)</string>
+    <string name="agent_opencode_boundary">OpenCode needs a desktop server. A phone cannot run one, so that backend stays unavailable.</string>
+    <string name="agent_retry">Retry</string>
+    <string name="agent_usage">Last reply: %1$s in · %2$s out</string>
+    <string name="agent_usage_estimated">Last reply: about %1$s in · %2$s out (estimated)</string>
+    <string name="agent_error_rejected_key">The provider rejected the API key, or the key cannot use this model.</string>
+    <string name="agent_error_rate_limited">The provider says the key is rate limited or out of credit.</string>
+    <string name="agent_error_unreachable">Could not reach the provider. Check the connection and the base URL.</string>
+    <string name="agent_error_no_key">No API key is saved for this provider.</string>
+    <string name="agent_error_no_model">Set a model name in settings first.</string>
+    <string name="agent_error_no_base">Set the base URL for this provider first.</string>
+    <string name="agent_error_no_preset">Choose a provider first.</string>
+    <string name="agent_error_opencode">OpenCode needs a desktop server, and a phone cannot run one.</string>
+    <string name="agent_error_empty_reply">The provider returned an empty reply.</string>
+    <string name="agent_error_server">The provider had a server error.</string>
+    <string name="agent_error_http">The provider returned HTTP %1$d.</string>
+    <string name="agent_error_not_found">The provider does not have that endpoint or model.</string>
 </resources>
