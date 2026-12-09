@@ -1,5 +1,8 @@
 package com.mcq_tracker.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.mcq_tracker.R
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -97,13 +100,13 @@ internal fun VectorFieldSection() {
             ReferenceVectorField.sampleField(field, settings)
             p = pInput.trim()
             q = qInput.trim()
-            status = "Vector field drawn."
-        }.onFailure { status = it.message ?: "That vector field could not be drawn." }
+            status = context.getString(R.string.reference_vector_drawn)
+        }.onFailure { status = it.message ?: context.getString(R.string.reference_vector_failed) }
     }
 
     fun updateBounds(key: String, value: Double) {
         if (!value.isFinite()) {
-            status = "The vector field window needs finite minimums below its maximums."
+            status = context.getString(R.string.reference_vector_bounds)
             return
         }
         val next = when (key) {
@@ -113,7 +116,7 @@ internal fun VectorFieldSection() {
             else -> settings.copy(yMax = value)
         }
         if (!(next.xMax > next.xMin && next.yMax > next.yMin)) {
-            status = "The vector field window needs finite minimums below its maximums."
+            status = context.getString(R.string.reference_vector_bounds)
             return
         }
         settings = ReferenceVectorField.normalizeSettings(next)
@@ -129,47 +132,61 @@ internal fun VectorFieldSection() {
         status = ""
     }
 
-    SectionCard("Vector field") {
+    SectionCard(stringResource(R.string.reference_section_fields)) {
         Text(
-            "A local 2D vector field. Enter P(x, y) and Q(x, y), then draw arrows, optional RK4 streamlines and magnitude-scaled vectors. " +
-                "Everything is evaluated by the restricted graph parser; there is no WebGL, network request or eval.",
+            stringResource(R.string.reference_vector_body),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.outline,
         )
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
             TextField(pInput, { pInput = it }, label = { Text("P(x, y)") }, singleLine = true, modifier = Modifier.width(150.dp))
             TextField(qInput, { qInput = it }, label = { Text("Q(x, y)") }, singleLine = true, modifier = Modifier.width(150.dp))
-            TextField(colorInput, { colorInput = it }, label = { Text("colour #rrggbb") }, singleLine = true, modifier = Modifier.width(150.dp))
+            TextField(
+                colorInput,
+                { colorInput = it },
+                label = { Text(stringResource(R.string.reference_vector_colour)) },
+                singleLine = true,
+                modifier = Modifier.width(150.dp)
+            )
             Button(onClick = {
                 if (Regex("^#[0-9a-f]{6}$", RegexOption.IGNORE_CASE).matches(colorInput)) {
                     settings = ReferenceVectorField.normalizeSettings(settings.copy(color = colorInput))
                     applyField()
                 } else {
-                    status = "Use a six-digit colour such as #5b8def."
+                    status = context.getString(R.string.reference_vector_colour_hint)
                 }
-            }, modifier = Modifier.padding(top = McqSpacing.s8)) { Text("Draw field") }
+            }, modifier = Modifier.padding(top = McqSpacing.s8)) { Text(stringResource(R.string.reference_vector_draw)) }
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-            SettingsNumber("min x", settings.xMin) { updateBounds("xMin", it) }
-            SettingsNumber("max x", settings.xMax) { updateBounds("xMax", it) }
-            SettingsNumber("min y", settings.yMin) { updateBounds("yMin", it) }
-            SettingsNumber("max y", settings.yMax) { updateBounds("yMax", it) }
+            SettingsNumber(stringResource(R.string.reference_vector_min_x), settings.xMin) { updateBounds("xMin", it) }
+            SettingsNumber(stringResource(R.string.reference_vector_max_x), settings.xMax) { updateBounds("xMax", it) }
+            SettingsNumber(stringResource(R.string.reference_vector_min_y), settings.yMin) { updateBounds("yMin", it) }
+            SettingsNumber(stringResource(R.string.reference_vector_max_y), settings.yMax) { updateBounds("yMax", it) }
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-            SettingsNumber("density", settings.density.toDouble()) { updateOption("density", it) }
-            SettingsNumber("arrow scale", settings.scale) { updateOption("scale", it) }
-            SettingsNumber("streamline steps", settings.streamlineLength.toDouble()) { updateOption("streamlineLength", it) }
+            SettingsNumber(
+                stringResource(R.string.reference_vector_density),
+                settings.density.toDouble()
+            ) { updateOption("density", it) }
+            SettingsNumber(
+                stringResource(R.string.reference_vector_arrow_scale),
+                settings.scale
+            ) { updateOption("scale", it) }
+            SettingsNumber(
+                stringResource(R.string.reference_vector_steps),
+                settings.streamlineLength.toDouble()
+            ) { updateOption("streamlineLength", it) }
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
             FilterChip(
                 selected = settings.normalize,
                 onClick = { settings = settings.copy(normalize = !settings.normalize) },
-                label = { Text("Normalize magnitude") },
+                label = { Text(stringResource(R.string.reference_vector_normalize)) },
             )
             FilterChip(
                 selected = settings.streamlines,
                 onClick = { settings = settings.copy(streamlines = !settings.streamlines) },
-                label = { Text("Show streamlines") },
+                label = { Text(stringResource(R.string.reference_vector_show_streamlines)) },
             )
             ReferenceVectorField.COLORS.forEach { hex ->
                 FilterChip(
@@ -183,7 +200,7 @@ internal fun VectorFieldSection() {
             }
         }
         Text(
-            "Magnitude scaling keeps the arrow directions readable; turn normalize off to compare relative lengths.",
+            stringResource(R.string.reference_vector_note),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline,
         )
@@ -195,7 +212,7 @@ internal fun VectorFieldSection() {
             Text(drawn.summary, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
         }.onFailure {
             Text(
-                it.message ?: "That vector field could not be drawn.",
+                it.message ?: stringResource(R.string.reference_vector_failed),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
             )

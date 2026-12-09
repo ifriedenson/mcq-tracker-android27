@@ -1,5 +1,8 @@
 package com.mcq_tracker.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.mcq_tracker.R
+
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.foundation.horizontalScroll
@@ -31,21 +34,27 @@ import com.mcq_tracker.domain.ReferenceMatrix
 import com.mcq_tracker.ui.tokens.McqSpacing
 
 private val OPERATIONS = listOf(
-    "add" to "A + B",
-    "subtract" to "A − B",
-    "multiply" to "A × B",
-    "scaleA" to "scalar × A",
-    "scaleB" to "scalar × B",
-    "transposeA" to "transpose A",
-    "transposeB" to "transpose B",
-    "detA" to "determinant A",
-    "detB" to "determinant B",
-    "inverseA" to "inverse A",
-    "inverseB" to "inverse B",
-    "rrefA" to "RREF A",
-    "rrefB" to "RREF B",
-    "solve" to "solve A x = b",
+    "add", "subtract", "multiply", "scaleA", "scaleB", "transposeA", "transposeB",
+    "detA", "detB", "inverseA", "inverseB", "rrefA", "rrefB", "solve"
 )
+
+@Composable
+private fun operationLabel(id: String): String = when (id) {
+    "scaleA" -> stringResource(R.string.reference_matrix_scale_a)
+    "scaleB" -> stringResource(R.string.reference_matrix_scale_b)
+    "transposeA" -> stringResource(R.string.reference_matrix_transpose_a)
+    "transposeB" -> stringResource(R.string.reference_matrix_transpose_b)
+    "detA" -> stringResource(R.string.reference_matrix_det_a)
+    "detB" -> stringResource(R.string.reference_matrix_det_b)
+    "inverseA" -> stringResource(R.string.reference_matrix_inverse_a)
+    "inverseB" -> stringResource(R.string.reference_matrix_inverse_b)
+    "rrefA" -> "RREF A"
+    "rrefB" -> "RREF B"
+    "solve" -> stringResource(R.string.reference_matrix_solve)
+    "add" -> "A + B"
+    "subtract" -> "A − B"
+    else -> "A × B"
+}
 
 @Composable
 internal fun MatrixSection() {
@@ -69,8 +78,8 @@ internal fun MatrixSection() {
 
     fun run(operation: String) {
         try {
-            val left = ReferenceMatrix.gridFromStrings(a, "Matrix A")
-            val right = ReferenceMatrix.gridFromStrings(b, "Matrix B")
+            val left = ReferenceMatrix.gridFromStrings(a, context.getString(R.string.reference_matrix_a))
+            val right = ReferenceMatrix.gridFromStrings(b, context.getString(R.string.reference_matrix_b))
             val factor = if (scalar.isBlank()) 0.0 else (scalar.toDoubleOrNull() ?: Double.NaN)
             result = when (operation) {
                 "add" -> ReferenceMatrix.formatMatrix(ReferenceMatrix.add(left, right))
@@ -84,8 +93,14 @@ internal fun MatrixSection() {
                 "detB" -> ReferenceMatrix.formatNumber(ReferenceMatrix.determinant(right))
                 "inverseA" -> ReferenceMatrix.formatMatrix(ReferenceMatrix.inverse(left))
                 "inverseB" -> ReferenceMatrix.formatMatrix(ReferenceMatrix.inverse(right))
-                "rrefA" -> ReferenceMatrix.rref(left).let { "${ReferenceMatrix.formatMatrix(it.matrix)}\nrank ${it.rank}" }
-                "rrefB" -> ReferenceMatrix.rref(right).let { "${ReferenceMatrix.formatMatrix(it.matrix)}\nrank ${it.rank}" }
+                "rrefA" -> ReferenceMatrix.rref(left).let {
+                    "${ReferenceMatrix.formatMatrix(it.matrix)}\n" +
+                        context.getString(R.string.reference_matrix_rank, it.rank)
+                }
+                "rrefB" -> ReferenceMatrix.rref(right).let {
+                    "${ReferenceMatrix.formatMatrix(it.matrix)}\n" +
+                        context.getString(R.string.reference_matrix_rank, it.rank)
+                }
                 "solve" -> ReferenceMatrix.formatMatrix(
                     ReferenceMatrix.solve(left, right.map { listOf(it.first()) }).map { listOf(it) }
                 )
@@ -93,30 +108,28 @@ internal fun MatrixSection() {
             }
             error = ""
         } catch (e: Exception) {
-            error = e.message ?: "That matrix operation could not be completed."
+            error = e.message ?: context.getString(R.string.reference_matrix_failed)
             result = ""
         }
     }
 
     Text(
-        "A local matrix calculator. Enter A and B, then add, subtract, multiply, transpose, scale, find a " +
-            "determinant, inverse or reduced row-echelon form, or solve A x = b using the first column of B. " +
-            "Every operation stays on this device.",
+        stringResource(R.string.reference_matrix_body),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.outline
     )
 
-    MatrixGrid("Matrix A", a) {
+    MatrixGrid(stringResource(R.string.reference_matrix_a), a) {
         a = it
         persist(nextA = it)
     }
-    MatrixGrid("Matrix B", b) {
+    MatrixGrid(stringResource(R.string.reference_matrix_b), b) {
         b = it
         persist(nextB = it)
     }
 
     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-        Text("scalar", style = MaterialTheme.typography.labelMedium)
+        Text(stringResource(R.string.reference_matrix_scalar), style = MaterialTheme.typography.labelMedium)
         TextField(
             value = scalar,
             onValueChange = {
@@ -133,16 +146,16 @@ internal fun MatrixSection() {
         Modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)
     ) {
-        OPERATIONS.forEach { (id, label) ->
-            FilterChip(selected = false, onClick = { run(id) }, label = { Text(label) })
+        OPERATIONS.forEach { id ->
+            FilterChip(selected = false, onClick = { run(id) }, label = { Text(operationLabel(id)) })
         }
     }
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(McqSpacing.s16), verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-            Text("Result", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.reference_matrix_result), style = MaterialTheme.typography.titleMedium)
             Text(
-                error.ifBlank { result.ifBlank { "Choose an operation." } },
+                error.ifBlank { result.ifBlank { stringResource(R.string.reference_matrix_choose) } },
                 style = MaterialTheme.typography.bodyMedium,
                 fontFamily = FontFamily.Monospace,
                 color = if (error.isBlank()) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error
@@ -150,7 +163,7 @@ internal fun MatrixSection() {
         }
     }
     Text(
-        "Blank or non-numeric cells are reported in the result area; the matrices are not changed.",
+        stringResource(R.string.reference_matrix_note),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.outline
     )
@@ -189,16 +202,16 @@ private fun MatrixGrid(label: String, cells: List<List<String>>, onChange: (List
         Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s4)) {
             Button(onClick = {
                 if (rows < ReferenceMatrix.UI_MAX_SIZE) onChange(cells + listOf(List(columns) { "" }))
-            }, enabled = rows < ReferenceMatrix.UI_MAX_SIZE) { Text("+ row") }
+            }, enabled = rows < ReferenceMatrix.UI_MAX_SIZE) { Text(stringResource(R.string.reference_matrix_add_row)) }
             Button(onClick = {
                 if (rows > 1) onChange(cells.dropLast(1))
-            }, enabled = rows > 1) { Text("− row") }
+            }, enabled = rows > 1) { Text(stringResource(R.string.reference_matrix_remove_row)) }
             Button(onClick = {
                 if (columns < ReferenceMatrix.UI_MAX_SIZE) onChange(cells.map { it + "" })
-            }, enabled = columns < ReferenceMatrix.UI_MAX_SIZE) { Text("+ column") }
+            }, enabled = columns < ReferenceMatrix.UI_MAX_SIZE) { Text(stringResource(R.string.reference_matrix_add_column)) }
             Button(onClick = {
                 if (columns > 1) onChange(cells.map { it.dropLast(1) })
-            }, enabled = columns > 1) { Text("− column") }
+            }, enabled = columns > 1) { Text(stringResource(R.string.reference_matrix_remove_column)) }
         }
     }
 }

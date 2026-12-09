@@ -1191,6 +1191,45 @@
     <string name="reference_graph_supported">Filas admitidas: y = f(x) explícita, ecuaciones implícitas, inecuaciones, polar r(theta), pares paramétricos con rangos de t y relleno opcionales, puntos y listas de puntos con etiquetas abiertas o cerradas, parámetros de deslizador, definiciones de función, restricciones, coloración de dominio compleja y regresiones y ~ modelo sobre la tabla de datos. Aquí están disponibles las carpetas, una imagen de fondo calibrada, deshacer y rehacer acotados y la exportación a PNG, CSV y hoja de impresión; cada imagen y cada exportación se quedan en este dispositivo.</string>
     <string name="reference_graph_complex_invalid">Esa expresión compleja no es válida.</string>
     <string name="reference_graph_domain_coloring">Coloración de dominio de %1$s: %2$d × %3$d muestras, %4$d píxeles finitos. El tono es el argumento y la luminosidad el módulo.</string>
+    <string name="reference_vector_body">Un campo vectorial 2D local. Escribe P(x, y) y Q(x, y) y dibuja flechas, líneas de flujo RK4 opcionales y vectores escalados por módulo. Todo se evalúa con el analizador de gráficas restringido; no hay WebGL, peticiones de red ni eval.</string>
+    <string name="reference_vector_colour">color #rrggbb</string>
+    <string name="reference_vector_colour_hint">Usa un color de seis dígitos, por ejemplo #5b8def.</string>
+    <string name="reference_vector_draw">Dibujar campo</string>
+    <string name="reference_vector_drawn">Campo vectorial dibujado.</string>
+    <string name="reference_vector_failed">No se ha podido dibujar ese campo vectorial.</string>
+    <string name="reference_vector_bounds">La ventana del campo vectorial necesita mínimos finitos por debajo de sus máximos.</string>
+    <string name="reference_vector_min_x">x mín</string>
+    <string name="reference_vector_max_x">x máx</string>
+    <string name="reference_vector_min_y">y mín</string>
+    <string name="reference_vector_max_y">y máx</string>
+    <string name="reference_vector_density">densidad</string>
+    <string name="reference_vector_arrow_scale">escala de flecha</string>
+    <string name="reference_vector_steps">pasos de flujo</string>
+    <string name="reference_vector_normalize">Normalizar módulo</string>
+    <string name="reference_vector_show_streamlines">Mostrar líneas de flujo</string>
+    <string name="reference_vector_note">El escalado por módulo mantiene legibles las direcciones; desactiva normalizar para comparar longitudes relativas.</string>
+    <string name="reference_matrix_body">Una calculadora de matrices local. Escribe A y B y luego suma, resta, multiplica, traspones, escala, calcula el determinante, la inversa o la forma escalonada reducida, o resuelve A x = b con la primera columna de B. Cada operación se queda en este dispositivo.</string>
+    <string name="reference_matrix_a">Matriz A</string>
+    <string name="reference_matrix_b">Matriz B</string>
+    <string name="reference_matrix_scalar">escalar</string>
+    <string name="reference_matrix_result">Resultado</string>
+    <string name="reference_matrix_choose">Elige una operación.</string>
+    <string name="reference_matrix_failed">No se ha podido completar esa operación con matrices.</string>
+    <string name="reference_matrix_note">Las celdas vacías o no numéricas se indican en el resultado; las matrices no se modifican.</string>
+    <string name="reference_matrix_rank">rango %1$d</string>
+    <string name="reference_matrix_add_row">+ fila</string>
+    <string name="reference_matrix_remove_row">− fila</string>
+    <string name="reference_matrix_add_column">+ columna</string>
+    <string name="reference_matrix_remove_column">− columna</string>
+    <string name="reference_matrix_transpose_a">traspuesta A</string>
+    <string name="reference_matrix_transpose_b">traspuesta B</string>
+    <string name="reference_matrix_det_a">determinante A</string>
+    <string name="reference_matrix_det_b">determinante B</string>
+    <string name="reference_matrix_inverse_a">inversa A</string>
+    <string name="reference_matrix_inverse_b">inversa B</string>
+    <string name="reference_matrix_scale_a">escalar × A</string>
+    <string name="reference_matrix_scale_b">escalar × B</string>
+    <string name="reference_matrix_solve">resolver A x = b</string>
     <string name="reference_structures_supported">Se admiten átomos orgánicos comunes, átomos entre corchetes con carga y número de hidrógenos, enlaces simple/doble/triple/aromático, ramas, etiquetas de anillo y fragmentos separados. Un SMILES no admitido muestra un error en lugar de una estructura suponida.</string>
     <string name="reference_structures_boundary">Se dibuja con el analizador y la distribución locales del plugin sobre un Canvas de Compose; la superficie SVG del plugin no está disponible en Android.</string>
     <string name="reference_value_to_convert">Valor a convertir</string>

@@ -1191,6 +1191,45 @@
     <string name="reference_graph_supported">Supported rows: explicit y = f(x), implicit equations, inequalities, polar r(theta), parametric pairs with optional t ranges and fill, points and point lists with open/closed labels, slider parameters, function definitions, restrictions, complex domain coloring, and y ~ model regressions over the data table. Folders, a calibrated background image, bounded undo/redo and PNG, CSV and print-sheet export are available here; every image and export stays on this device.</string>
     <string name="reference_graph_complex_invalid">That complex expression is not valid.</string>
     <string name="reference_graph_domain_coloring">Domain coloring of %1$s: %2$d × %3$d samples, %4$d finite pixels. Hue is argument and lightness is magnitude.</string>
+    <string name="reference_vector_body">A local 2D vector field. Enter P(x, y) and Q(x, y), then draw arrows, optional RK4 streamlines and magnitude-scaled vectors. Everything is evaluated by the restricted graph parser; there is no WebGL, network request or eval.</string>
+    <string name="reference_vector_colour">colour #rrggbb</string>
+    <string name="reference_vector_colour_hint">Use a six-digit colour such as #5b8def.</string>
+    <string name="reference_vector_draw">Draw field</string>
+    <string name="reference_vector_drawn">Vector field drawn.</string>
+    <string name="reference_vector_failed">That vector field could not be drawn.</string>
+    <string name="reference_vector_bounds">The vector field window needs finite minimums below its maximums.</string>
+    <string name="reference_vector_min_x">min x</string>
+    <string name="reference_vector_max_x">max x</string>
+    <string name="reference_vector_min_y">min y</string>
+    <string name="reference_vector_max_y">max y</string>
+    <string name="reference_vector_density">density</string>
+    <string name="reference_vector_arrow_scale">arrow scale</string>
+    <string name="reference_vector_steps">streamline steps</string>
+    <string name="reference_vector_normalize">Normalize magnitude</string>
+    <string name="reference_vector_show_streamlines">Show streamlines</string>
+    <string name="reference_vector_note">Magnitude scaling keeps the arrow directions readable; turn normalize off to compare relative lengths.</string>
+    <string name="reference_matrix_body">A local matrix calculator. Enter A and B, then add, subtract, multiply, transpose, scale, find a determinant, inverse or reduced row-echelon form, or solve A x = b using the first column of B. Every operation stays on this device.</string>
+    <string name="reference_matrix_a">Matrix A</string>
+    <string name="reference_matrix_b">Matrix B</string>
+    <string name="reference_matrix_scalar">scalar</string>
+    <string name="reference_matrix_result">Result</string>
+    <string name="reference_matrix_choose">Choose an operation.</string>
+    <string name="reference_matrix_failed">That matrix operation could not be completed.</string>
+    <string name="reference_matrix_note">Blank or non-numeric cells are reported in the result area; the matrices are not changed.</string>
+    <string name="reference_matrix_rank">rank %1$d</string>
+    <string name="reference_matrix_add_row">+ row</string>
+    <string name="reference_matrix_remove_row">− row</string>
+    <string name="reference_matrix_add_column">+ column</string>
+    <string name="reference_matrix_remove_column">− column</string>
+    <string name="reference_matrix_transpose_a">transpose A</string>
+    <string name="reference_matrix_transpose_b">transpose B</string>
+    <string name="reference_matrix_det_a">determinant A</string>
+    <string name="reference_matrix_det_b">determinant B</string>
+    <string name="reference_matrix_inverse_a">inverse A</string>
+    <string name="reference_matrix_inverse_b">inverse B</string>
+    <string name="reference_matrix_scale_a">scalar × A</string>
+    <string name="reference_matrix_scale_b">scalar × B</string>
+    <string name="reference_matrix_solve">solve A x = b</string>
     <string name="reference_structures_supported">Supported: common organic atoms, bracket atoms with charge and hydrogen counts, single/double/triple/aromatic bonds, branches, ring labels and disconnected fragments. Unsupported SMILES shows an error rather than a guessed structure.</string>
     <string name="reference_structures_boundary">Drawn with the plugin\'s local parser and layout on a Compose Canvas; the plugin\'s SVG surface is not available on Android.</string>
     <string name="reference_value_to_convert">Value to convert</string>
