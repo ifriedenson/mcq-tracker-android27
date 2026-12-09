@@ -45,7 +45,8 @@ workflow now releases only when `versionName` is above the highest existing tag.
 | Grading interpreted line | Still English: `GradedAnswer.interpreted` and the `NumericGrading` interpreted lines ("No answer entered.", "Read as ...") |
 | Study workspace, part 1 | Done: the header, the eleven tab labels, the Feynman section and the topic planner read from the table |
 | Study workspace, part 2 | Done: the subjects and courses sections, and `StudyWorkspace.FEYNMAN_STEPS`, `FEYNMAN_PROMPTS` and `SCORE_LABELS` are keys |
-| Study workspace, part 3 | Still English: tasks, flow, time blocks, annotations, deep notes, vocabulary and course health |
+| Study workspace, part 3 | Done: the flow and annotations sections read from the table |
+| Study workspace, part 4 | Still English: tasks, time blocks, deep notes, vocabulary and course health |
 | Reference and its sections, Insights | Still English in Kotlin: buttons, dialogs, status and error text |
 
 ## Rules that hold for every batch

@@ -1058,38 +1058,65 @@ private fun FlowSection(state: StudyUi, vm: StudyViewModel) {
     val quote = state.draft("flow.quote")
     val understanding = state.draft("flow.understanding")
     val card = state.draft("flow.card")
-    SectionCard("Capture a source excerpt") {
+    SectionCard(stringResource(R.string.study_flow_capture_title)) {
         Text(
-            "Keep the source path, the passage, your explanation and a card draft together. The source note is not modified.",
+            stringResource(R.string.study_flow_capture_body),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.outline
         )
-        OutlinedTextField(sourcePath, { vm.setDraft("flow.source", it) }, label = { Text("Source path") }, placeholder = { Text("Readings/biology.pdf") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(quote, { vm.setDraft("flow.quote", it) }, label = { Text("Excerpt") }, placeholder = { Text("Paste the passage or your raw notes") }, minLines = 4, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(understanding, { vm.setDraft("flow.understanding", it) }, label = { Text("What it means") }, placeholder = { Text("Explain it in your own words") }, minLines = 3, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(card, { vm.setDraft("flow.card", it) }, label = { Text("Card draft (optional)") }, placeholder = { Text("Question :: Answer") }, minLines = 2, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(
+            sourcePath,
+            { vm.setDraft("flow.source", it) },
+            label = { Text(stringResource(R.string.study_source_path)) },
+            placeholder = { Text(stringResource(R.string.study_source_path_hint)) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            quote,
+            { vm.setDraft("flow.quote", it) },
+            label = { Text(stringResource(R.string.study_excerpt)) },
+            placeholder = { Text(stringResource(R.string.study_excerpt_hint)) },
+            minLines = 4,
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            understanding,
+            { vm.setDraft("flow.understanding", it) },
+            label = { Text(stringResource(R.string.study_meaning)) },
+            placeholder = { Text(stringResource(R.string.study_meaning_hint)) },
+            minLines = 3,
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            card,
+            { vm.setDraft("flow.card", it) },
+            label = { Text(stringResource(R.string.study_card_draft)) },
+            placeholder = { Text(stringResource(R.string.study_card_draft_hint)) },
+            minLines = 2,
+            modifier = Modifier.fillMaxWidth()
+        )
         Button(
             onClick = { vm.addFlow(sourcePath, quote, understanding, card) },
             modifier = Modifier.heightIn(min = McqSpacing.touchMin)
-        ) { Text("Add to inbox") }
+        ) { Text(stringResource(R.string.study_add_to_inbox)) }
     }
 
     val excerpts = state.workspace.flow
     if (excerpts.isEmpty()) {
         EmptyState(
-            "Capture a source while it is fresh",
+            stringResource(R.string.study_flow_empty_title),
             listOf(
-                "Paste the passage and the source path.",
-                "Explain it once in your own words.",
-                "Draft a card or mark the excerpt understood."
+                stringResource(R.string.study_flow_empty_1),
+                stringResource(R.string.study_flow_empty_2),
+                stringResource(R.string.study_flow_empty_3)
             )
         )
         Text(
-            "No source excerpts yet. Capture the first passage above; it stays in this vault.",
+            stringResource(R.string.study_flow_empty_body),
             style = MaterialTheme.typography.bodyMedium
         )
         Text(
-            "The writing-session word count reads the active note and is a documented boundary for this batch.",
+            stringResource(R.string.study_flow_boundary),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline
         )
@@ -1101,12 +1128,23 @@ private fun FlowSection(state: StudyUi, vm: StudyViewModel) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(McqSpacing.s12), verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
             Text(
-                "${stats.inbox} inbox · ${stats.review} reviewing · ${stats.understood} understood · ${stats.withCards} card drafts",
+                stringResource(
+                    R.string.study_flow_stats,
+                    stats.inbox,
+                    stats.review,
+                    stats.understood,
+                    stats.withCards
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.outline
             )
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
-                listOf("all" to "All", "inbox" to "Inbox", "review" to "Reviewing", "understood" to "Understood").forEach { (value, label) ->
+                listOf(
+                    "all" to stringResource(R.string.study_filter_all),
+                    "inbox" to stringResource(R.string.study_filter_inbox),
+                    "review" to stringResource(R.string.study_filter_reviewing),
+                    "understood" to stringResource(R.string.study_filter_understood)
+                ).forEach { (value, label) ->
                     FilterChip(
                         selected = filter == value,
                         onClick = { vm.setDraft("flow.filter", value) },
@@ -1117,18 +1155,18 @@ private fun FlowSection(state: StudyUi, vm: StudyViewModel) {
         }
     }
 
-    SectionCard("Source review") {
+    SectionCard(stringResource(R.string.study_source_review)) {
         val visible = excerpts
             .filter { filter == "all" || it.status == filter }
             .sortedByDescending { it.createdAt }
         if (visible.isEmpty()) {
-            Text("No excerpts match this filter. Choose All to see the rest.", style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.study_no_excerpt_match), style = MaterialTheme.typography.bodyMedium)
         }
         visible.forEach { excerpt ->
             Row(verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(McqSpacing.s4)) {
                     Text(
-                        excerpt.sourcePath.ifBlank { "Unlinked source" },
+                        excerpt.sourcePath.ifBlank { stringResource(R.string.study_unlinked_source) },
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Medium
                     )
@@ -1137,20 +1175,28 @@ private fun FlowSection(state: StudyUi, vm: StudyViewModel) {
                         Text(excerpt.understanding, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
                     }
                     if (excerpt.card.isNotBlank()) {
-                        Text("Card draft: ${excerpt.card}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                        Text(
+                            stringResource(R.string.study_card_draft_line, excerpt.card),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.outline
+                        )
                     }
                 }
                 Column {
                     if (excerpt.status != "understood") {
-                        TextButton(onClick = { vm.understandFlow(excerpt.id) }) { Text("Understood") }
+                        TextButton(onClick = { vm.understandFlow(excerpt.id) }) {
+                            Text(stringResource(R.string.study_understood))
+                        }
                     }
-                    TextButton(onClick = { vm.deleteFlow(excerpt.id) }) { Text("Delete") }
+                    TextButton(onClick = { vm.deleteFlow(excerpt.id) }) {
+                        Text(stringResource(R.string.study_delete))
+                    }
                 }
             }
         }
     }
     Text(
-        "The writing-session word count reads the active note and is a documented boundary for this batch.",
+        stringResource(R.string.study_flow_boundary),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.outline
     )
@@ -1269,22 +1315,49 @@ private fun AnnotationsSection(state: StudyUi, vm: StudyViewModel) {
     val quote = state.draft("annotations.quote")
     val question = state.draft("annotations.question")
     val answer = state.draft("annotations.answer")
-    SectionCard("Capture a selection") {
+    SectionCard(stringResource(R.string.study_annotations_capture_title)) {
         Text(
-            "Keep a quote, a question and your answer together. The source note is never modified; Open source only navigates to it.",
+            stringResource(R.string.study_annotations_capture_body),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.outline
         )
-        OutlinedTextField(sourcePath, { vm.setDraft("annotations.source", it) }, label = { Text("Source path") }, placeholder = { Text("Biology/Cells.md") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(quote, { vm.setDraft("annotations.quote", it) }, label = { Text("Quote") }, placeholder = { Text("Paste a passage or use the current selection") }, minLines = 4, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(question, { vm.setDraft("annotations.question", it) }, label = { Text("Your question") }, placeholder = { Text("Why does this happen?") }, minLines = 2, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(answer, { vm.setDraft("annotations.answer", it) }, label = { Text("Your answer") }, placeholder = { Text("Write the answer in your own words") }, minLines = 3, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(
+            sourcePath,
+            { vm.setDraft("annotations.source", it) },
+            label = { Text(stringResource(R.string.study_source_path)) },
+            placeholder = { Text(stringResource(R.string.study_source_path_hint2)) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            quote,
+            { vm.setDraft("annotations.quote", it) },
+            label = { Text(stringResource(R.string.study_quote)) },
+            placeholder = { Text(stringResource(R.string.study_quote_hint)) },
+            minLines = 4,
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            question,
+            { vm.setDraft("annotations.question", it) },
+            label = { Text(stringResource(R.string.study_your_question)) },
+            placeholder = { Text(stringResource(R.string.study_your_question_hint)) },
+            minLines = 2,
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            answer,
+            { vm.setDraft("annotations.answer", it) },
+            label = { Text(stringResource(R.string.study_your_answer)) },
+            placeholder = { Text(stringResource(R.string.study_your_answer_hint)) },
+            minLines = 3,
+            modifier = Modifier.fillMaxWidth()
+        )
         Button(
             onClick = { vm.addAnnotation(sourcePath, quote, question, answer) },
             modifier = Modifier.heightIn(min = McqSpacing.touchMin)
-        ) { Text("Add annotation") }
+        ) { Text(stringResource(R.string.study_add_annotation)) }
         Text(
-            "“Use current selection” needs an open Markdown editor, which this build does not have.",
+            stringResource(R.string.study_selection_boundary),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline
         )
@@ -1293,27 +1366,27 @@ private fun AnnotationsSection(state: StudyUi, vm: StudyViewModel) {
     val annotations = state.workspace.annotations
     if (annotations.isEmpty()) {
         EmptyState(
-            "Keep the question with the quote",
+            stringResource(R.string.study_annotations_empty_title),
             listOf(
-                "Paste a passage or use the current editor selection.",
-                "Write the question it raised and your answer.",
-                "Search the index by quote, source or question later."
+                stringResource(R.string.study_annotations_empty_1),
+                stringResource(R.string.study_annotations_empty_2),
+                stringResource(R.string.study_annotations_empty_3)
             )
         )
         Text(
-            "No annotations yet. Capture a passage and the question it raised; the source note is never modified.",
+            stringResource(R.string.study_annotations_empty_body),
             style = MaterialTheme.typography.bodyMedium
         )
         return
     }
 
     val filter = state.draft("annotations.filter")
-    SectionCard("Annotation index") {
+    SectionCard(stringResource(R.string.study_annotation_index)) {
         OutlinedTextField(
             filter,
             { vm.setDraft("annotations.filter", it) },
-            label = { Text("Search annotations") },
-            placeholder = { Text("Search quotes, questions and sources") },
+            label = { Text(stringResource(R.string.study_search_annotations)) },
+            placeholder = { Text(stringResource(R.string.study_search_annotations_hint)) },
             modifier = Modifier.fillMaxWidth()
         )
         val entries = annotations
@@ -1322,30 +1395,40 @@ private fun AnnotationsSection(state: StudyUi, vm: StudyViewModel) {
             }
             .sortedByDescending { it.createdAt }
         if (entries.isEmpty()) {
-            Text("No annotation matches that search.", style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.study_no_annotation_match), style = MaterialTheme.typography.bodyMedium)
         }
         entries.forEach { entry ->
             Row(verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(McqSpacing.s4)) {
                     Text(
-                        entry.sourcePath.ifBlank { "Unlinked source" },
+                        entry.sourcePath.ifBlank { stringResource(R.string.study_unlinked_source) },
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Medium
                     )
                     Text(entry.quote, style = MaterialTheme.typography.bodyMedium)
                     if (entry.question.isNotBlank()) {
-                        Text("Q: ${entry.question}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                        Text(
+                            stringResource(R.string.study_question_line, entry.question),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.outline
+                        )
                     }
                     if (entry.answer.isNotBlank()) {
-                        Text("A: ${entry.answer}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                        Text(
+                            stringResource(R.string.study_answer_line, entry.answer),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.outline
+                        )
                     }
                 }
-                TextButton(onClick = { vm.deleteAnnotation(entry.id) }) { Text("Delete") }
+                TextButton(onClick = { vm.deleteAnnotation(entry.id) }) {
+                    Text(stringResource(R.string.study_delete))
+                }
             }
         }
     }
     Text(
-        "“Open source” navigates in the plugin's note editor and is a documented boundary for this batch.",
+        stringResource(R.string.study_open_source_boundary),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.outline
     )
