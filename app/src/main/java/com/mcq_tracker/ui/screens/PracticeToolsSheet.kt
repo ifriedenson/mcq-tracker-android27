@@ -25,9 +25,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.mcq_tracker.R
 import com.mcq_tracker.data.QuestionEntity
 import com.mcq_tracker.domain.PracticeMiniReference
 import com.mcq_tracker.domain.PracticeTools
@@ -55,6 +58,46 @@ internal class PracticeCalculatorState {
         error = if (evaluated.ok) "" else evaluated.error
     }
 }
+
+/** The catalogue stores keys; these maps turn them into the user's language. */
+private val TOOL_LABELS = mapOf(
+    "timer" to R.string.practice_tool_timer_label,
+    "eliminator" to R.string.practice_tool_eliminator_label,
+    "highlights" to R.string.practice_tool_highlights_label,
+    "lineReader" to R.string.practice_tool_line_reader_label,
+    "calculator" to R.string.practice_tool_calculator_label,
+    "reference" to R.string.practice_tool_reference_label,
+    "review" to R.string.practice_tool_review_label,
+    "navigator" to R.string.practice_tool_navigator_label,
+    "zoom" to R.string.practice_tool_zoom_label,
+    "contrast" to R.string.practice_tool_contrast_label,
+    "expand" to R.string.practice_tool_expand_label,
+    "help" to R.string.practice_tool_help_label,
+)
+
+private val SHORTCUT_LABELS = mapOf(
+    "F1" to R.string.practice_shortcut_help,
+    "Ctrl/⌘ + Alt + C" to R.string.practice_shortcut_calculator,
+    "Ctrl/⌘ + Alt + R" to R.string.practice_shortcut_reference,
+    "Ctrl/⌘ + Alt + G" to R.string.practice_shortcut_navigator,
+    "Ctrl/⌘ + Alt + Shift + D" to R.string.practice_shortcut_help_directions,
+    "Ctrl/⌘ + Alt + T" to R.string.practice_shortcut_timer,
+    "Ctrl/⌘ + Alt + V" to R.string.practice_shortcut_review,
+    "Ctrl/⌘ + Alt + O" to R.string.practice_shortcut_eliminator,
+    "Ctrl/⌘ + L" to R.string.practice_shortcut_line_reader,
+    "Ctrl/⌘ + H" to R.string.practice_shortcut_highlights,
+    "Ctrl/⌘ + Plus" to R.string.practice_shortcut_zoom_in,
+    "Ctrl/⌘ + Minus" to R.string.practice_shortcut_zoom_out,
+    "Ctrl/⌘ + 0" to R.string.practice_shortcut_zoom_reset,
+)
+
+private val DIRECTION_LABELS = mapOf(
+    "practice_directions_1" to R.string.practice_directions_1,
+    "practice_directions_2" to R.string.practice_directions_2,
+    "practice_directions_3" to R.string.practice_directions_3,
+    "practice_directions_4" to R.string.practice_directions_4,
+    "practice_directions_5" to R.string.practice_directions_5,
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -90,9 +133,9 @@ internal fun PracticeToolsSheet(
             verticalArrangement = Arrangement.spacedBy(McqSpacing.s8)
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Text("Testing tools", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.practice_tools_title), style = MaterialTheme.typography.titleMedium)
                 androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
-                TextButton(onClick = onClose) { Text("Close") }
+                TextButton(onClick = onClose) { Text(stringResource(R.string.practice_tools_close)) }
             }
 
             PracticeTools.TOOLS.chunked(2).forEach { pair ->
@@ -114,7 +157,11 @@ internal fun PracticeToolsSheet(
                             onClick = { onSelectTool(item.id) },
                             label = {
                                 Text(
-                                    if (item.id == "timer" && timerHidden) "Show timer" else item.label,
+                                    if (item.id == "timer" && timerHidden) {
+                                        stringResource(R.string.practice_tools_show_timer)
+                                    } else {
+                                        stringResource(TOOL_LABELS.getValue(item.id))
+                                    },
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -168,22 +215,30 @@ private fun ToolPanel(
         "eliminator" -> {
             Text(
                 if (crossed.isEmpty()) {
-                    "Cross out choices you think are wrong. Crossed-out choices can be brought back."
+                    stringResource(R.string.practice_eliminator_empty)
                 } else {
-                    "Crossed out: ${crossed.sorted().joinToString(", ")}. Tap a crossed-out choice to bring it back."
+                    stringResource(
+                        R.string.practice_eliminator_crossed,
+                        crossed.sorted().joinToString(", ")
+                    )
                 },
                 style = MaterialTheme.typography.bodySmall
             )
             if (crossed.isNotEmpty()) {
                 OutlinedButton(onClick = onClearCrossed) {
-                    Text("Bring back ${crossed.size} crossed out")
+                    Text(
+                        pluralStringResource(
+                            R.plurals.practice_eliminator_bring_back,
+                            crossed.size,
+                            crossed.size
+                        )
+                    )
                 }
             }
         }
         "highlights" -> {
             Text(
-                "Highlights & notes needs a live text selection. Android Compose does not expose the selection " +
-                    "range this panel needs, so this tool is not available in this build.",
+                stringResource(R.string.practice_highlights_unavailable),
                 style = MaterialTheme.typography.bodySmall
             )
         }
@@ -191,39 +246,50 @@ private fun ToolPanel(
         "reference" -> ReferencePanel(question)
         "navigator" -> NavigatorPanel(questions, currentIndex, onJump)
         "zoom" -> {
-            Text("Text size is $zoom%.", style = MaterialTheme.typography.bodyMedium)
+            Text(
+                stringResource(R.string.practice_zoom_size, zoom),
+                style = MaterialTheme.typography.bodyMedium
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)) {
                 OutlinedButton(onClick = onZoomOut, enabled = zoom > PracticeTools.ZOOM_MIN) {
-                    Text("Zoom out")
+                    Text(stringResource(R.string.practice_zoom_out))
                 }
                 OutlinedButton(onClick = onZoomIn, enabled = zoom < PracticeTools.ZOOM_MAX) {
-                    Text("Zoom in")
+                    Text(stringResource(R.string.practice_zoom_in))
                 }
             }
-            TextButton(onClick = onZoomReset, enabled = zoom != 100) { Text("Reset to 100%") }
+            TextButton(onClick = onZoomReset, enabled = zoom != 100) {
+                Text(stringResource(R.string.practice_zoom_reset))
+            }
             Text(
-                "Zoom applies to the passage and question panes. Ctrl/⌘ with Plus, Minus or 0 does the same.",
+                stringResource(R.string.practice_zoom_help),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.outline
             )
         }
         "help" -> {
             Text(
-                "These tools work offline and are modelled on the Bluebook app. They are not the official test application.",
+                stringResource(R.string.practice_help_intro),
                 style = MaterialTheme.typography.bodySmall
             )
             PracticeTools.DIRECTIONS.forEach { line ->
-                Text(line, style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(DIRECTION_LABELS.getValue(line)), style = MaterialTheme.typography.bodySmall)
             }
-            Text("Keyboard shortcuts", style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.practice_help_shortcuts_title),
+                style = MaterialTheme.typography.titleSmall
+            )
             PracticeTools.SHORTCUTS.forEach { row ->
                 Column(Modifier.fillMaxWidth()) {
                     Text(row.keys, style = MaterialTheme.typography.labelMedium)
-                    Text(row.label, style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        stringResource(SHORTCUT_LABELS.getValue(row.keys)),
+                        style = MaterialTheme.typography.bodySmall
+                    )
                 }
             }
             Text(
-                "These shortcuts work while a question is open. Space, Enter and Escape stay with the question.",
+                stringResource(R.string.practice_help_shortcuts_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.outline
             )
@@ -237,19 +303,19 @@ private fun CalculatorPanel(calculator: PracticeCalculatorState) {
         FilterChip(
             selected = calculator.mode == "basic",
             onClick = { calculator.mode = "basic" },
-            label = { Text("Basic") }
+            label = { Text(stringResource(R.string.practice_calc_basic)) }
         )
         FilterChip(
             selected = calculator.mode == "scientific",
             onClick = { calculator.mode = "scientific" },
-            label = { Text("Scientific") }
+            label = { Text(stringResource(R.string.practice_calc_scientific)) }
         )
     }
     OutlinedTextField(
         value = calculator.expression,
         onValueChange = { calculator.expression = it },
-        label = { Text("Calculator expression") },
-        placeholder = { Text("2 + 2") },
+        label = { Text(stringResource(R.string.practice_calc_expression)) },
+        placeholder = { Text(stringResource(R.string.practice_calc_placeholder)) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
         modifier = Modifier.fillMaxWidth()
@@ -287,12 +353,12 @@ private fun CalculatorPanel(calculator: PracticeCalculatorState) {
 @Composable
 private fun ReferencePanel(question: QuestionEntity) {
     Text(
-        "Standard SAT math reference formulas, available offline. The Reference module has longer sheets.",
+        stringResource(R.string.practice_reference_intro),
         style = MaterialTheme.typography.bodySmall
     )
     val sheet = PracticeMiniReference.forQuestion(question)
     if (sheet == null) {
-        Text("No question is loaded, so the reference sheet is unavailable.")
+        Text(stringResource(R.string.practice_reference_unavailable))
         return
     }
     Text(
@@ -321,14 +387,14 @@ private fun NavigatorPanel(
     val skipped = questions.indices.count { it != currentIndex && questions[it].attempts == 0 }
     val flagged = questions.count { it.flagged }
     Text(
-        "$answered answered · $flagged flagged · $skipped skipped · ${questions.size} in this session",
+        stringResource(R.string.practice_navigator_counts, answered, flagged, skipped, questions.size),
         style = MaterialTheme.typography.bodySmall
     )
     questions.forEachIndexed { index, item ->
         val status = when {
-            item.attempts > 0 -> "Answered"
-            index == currentIndex -> "Now"
-            else -> "Skipped"
+            item.attempts > 0 -> stringResource(R.string.practice_navigator_answered)
+            index == currentIndex -> stringResource(R.string.practice_navigator_now)
+            else -> stringResource(R.string.practice_navigator_skipped)
         }
         OutlinedButton(
             onClick = { onJump(index) },
@@ -336,16 +402,21 @@ private fun NavigatorPanel(
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(
-                "${index + 1}. ${item.stem.ifBlank { item.id }} · $status" +
-                    if (item.flagged) " · Flagged" else "",
+                stringResource(
+                    R.string.practice_navigator_row,
+                    index + 1,
+                    item.stem.ifBlank { item.id },
+                    status
+                ) + if (item.flagged) " · " + stringResource(R.string.practice_navigator_flagged) else "",
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }
     }
     Text(
-        if (questions.size == 1) "Questions you have opened in this practice session."
-        else "Questions come from this practice session.",
+        stringResource(
+            if (questions.size == 1) R.string.practice_navigator_note_one else R.string.practice_navigator_note_many
+        ),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.outline
     )

@@ -14,19 +14,23 @@ object PracticeTools {
         val icon: String,
     )
 
+    /**
+     * The catalogue holds string keys, not finished sentences: the drawer turns
+     * them into words in the user's language.
+     */
     val TOOLS: List<Tool> = listOf(
-        Tool("timer", "Hide timer", "Timer", "Hide the timer while you work. It comes back with a five-minute warning.", "timer"),
-        Tool("eliminator", "Option eliminator", "Cross out", "Cross out choices you think are wrong, and undo them if you change your mind.", "strikethrough"),
-        Tool("highlights", "Highlights & notes", "Highlight", "Highlight a selection, keep a note and see every highlight for this question.", "highlighter"),
-        Tool("lineReader", "Line reader", "Line reader", "Shadow everything except the band under the pointer while you read.", "scan-line"),
-        Tool("calculator", "Calculator", "Calculator", "A local basic or scientific calculator. It works offline and sends nothing.", "calculator"),
-        Tool("reference", "Reference sheet", "Reference", "The standard SAT math reference formulas.", "book-open"),
-        Tool("review", "Mark for review", "Flag", "Flag this question so the question menu can bring you back.", "bookmark"),
-        Tool("navigator", "Question menu", "Questions", "See answered, skipped and flagged questions, then jump to any of them.", "list"),
-        Tool("zoom", "Zoom", "Zoom", "Zoom the question in or out, or reset it to 100%.", "zoom-in"),
-        Tool("contrast", "Color contrast", "Contrast", "Switch the question to a high-contrast black-on-white surface.", "contrast"),
-        Tool("expand", "Expand passage", "Expand", "Give the passage the whole pane while you read.", "maximize-2"),
-        Tool("help", "Directions & help", "Help", "How the tools work, with the keyboard shortcuts.", "help-circle"),
+        Tool("timer", "practice_tool_timer_label", "practice_tool_timer_short", "practice_tool_timer_description", "timer"),
+        Tool("eliminator", "practice_tool_eliminator_label", "practice_tool_eliminator_short", "practice_tool_eliminator_description", "strikethrough"),
+        Tool("highlights", "practice_tool_highlights_label", "practice_tool_highlights_short", "practice_tool_highlights_description", "highlighter"),
+        Tool("lineReader", "practice_tool_line_reader_label", "practice_tool_line_reader_short", "practice_tool_line_reader_description", "scan-line"),
+        Tool("calculator", "practice_tool_calculator_label", "practice_tool_calculator_short", "practice_tool_calculator_description", "calculator"),
+        Tool("reference", "practice_tool_reference_label", "practice_tool_reference_short", "practice_tool_reference_description", "book-open"),
+        Tool("review", "practice_tool_review_label", "practice_tool_review_short", "practice_tool_review_description", "bookmark"),
+        Tool("navigator", "practice_tool_navigator_label", "practice_tool_navigator_short", "practice_tool_navigator_description", "list"),
+        Tool("zoom", "practice_tool_zoom_label", "practice_tool_zoom_short", "practice_tool_zoom_description", "zoom-in"),
+        Tool("contrast", "practice_tool_contrast_label", "practice_tool_contrast_short", "practice_tool_contrast_description", "contrast"),
+        Tool("expand", "practice_tool_expand_label", "practice_tool_expand_short", "practice_tool_expand_description", "maximize-2"),
+        Tool("help", "practice_tool_help_label", "practice_tool_help_short", "practice_tool_help_description", "help-circle"),
     )
 
     /** Drawer IDs plus the entries that live outside the grid in the plugin. */
@@ -35,27 +39,27 @@ object PracticeTools {
     data class Shortcut(val keys: String, val action: String, val label: String)
 
     val SHORTCUTS: List<Shortcut> = listOf(
-        Shortcut("F1", "help", "Open or close directions and help"),
-        Shortcut("Ctrl/⌘ + Alt + C", "calculator", "Open or close the calculator"),
-        Shortcut("Ctrl/⌘ + Alt + R", "reference", "Open or close the reference sheet"),
-        Shortcut("Ctrl/⌘ + Alt + G", "navigator", "Open or close the question menu"),
-        Shortcut("Ctrl/⌘ + Alt + Shift + D", "help", "Open or close directions"),
-        Shortcut("Ctrl/⌘ + Alt + T", "timer", "Hide or show the timer"),
-        Shortcut("Ctrl/⌘ + Alt + V", "review", "Mark this question for review"),
-        Shortcut("Ctrl/⌘ + Alt + O", "eliminator", "Turn the option eliminator on or off"),
-        Shortcut("Ctrl/⌘ + L", "line-reader", "Turn the line reader on or off"),
-        Shortcut("Ctrl/⌘ + H", "highlights", "Open or close highlights and notes"),
-        Shortcut("Ctrl/⌘ + Plus", "zoom-in", "Zoom in"),
-        Shortcut("Ctrl/⌘ + Minus", "zoom-out", "Zoom out"),
-        Shortcut("Ctrl/⌘ + 0", "zoom-reset", "Zoom back to 100%"),
+        Shortcut("F1", "help", "practice_shortcut_help"),
+        Shortcut("Ctrl/⌘ + Alt + C", "calculator", "practice_shortcut_calculator"),
+        Shortcut("Ctrl/⌘ + Alt + R", "reference", "practice_shortcut_reference"),
+        Shortcut("Ctrl/⌘ + Alt + G", "navigator", "practice_shortcut_navigator"),
+        Shortcut("Ctrl/⌘ + Alt + Shift + D", "help", "practice_shortcut_help_directions"),
+        Shortcut("Ctrl/⌘ + Alt + T", "timer", "practice_shortcut_timer"),
+        Shortcut("Ctrl/⌘ + Alt + V", "review", "practice_shortcut_review"),
+        Shortcut("Ctrl/⌘ + Alt + O", "eliminator", "practice_shortcut_eliminator"),
+        Shortcut("Ctrl/⌘ + L", "line-reader", "practice_shortcut_line_reader"),
+        Shortcut("Ctrl/⌘ + H", "highlights", "practice_shortcut_highlights"),
+        Shortcut("Ctrl/⌘ + Plus", "zoom-in", "practice_shortcut_zoom_in"),
+        Shortcut("Ctrl/⌘ + Minus", "zoom-out", "practice_shortcut_zoom_out"),
+        Shortcut("Ctrl/⌘ + 0", "zoom-reset", "practice_shortcut_zoom_reset"),
     )
 
     val DIRECTIONS: List<String> = listOf(
-        "Mark a question with the bookmark when you want to come back to it. The question menu lists every flagged and skipped question in this session.",
-        "The option eliminator crosses out wrong choices. Click a crossed-out choice again to bring it back, and clear them all from the tool panel.",
-        "Highlights & notes keeps the text you select, a colour and your note for this question. It is stored in this practice session only.",
-        "The line reader shadows the passage except for the band under your pointer. The timer can be hidden, and it returns five minutes before a Quick Practice session ends.",
-        "The calculator and reference sheet are local: no network request, no account and no College Board code.",
+        "practice_directions_1",
+        "practice_directions_2",
+        "practice_directions_3",
+        "practice_directions_4",
+        "practice_directions_5",
     )
 
     val ZOOM_LEVELS: List<Int> = listOf(50, 75, 90, 100, 110, 125, 150, 200)

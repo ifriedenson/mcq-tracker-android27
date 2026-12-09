@@ -37,8 +37,9 @@ workflow now releases only when `versionName` is above the highest existing tag.
 | Data view-model messages | Done: `DataViewModel` reads its messages from the table |
 | Settings screen | Done: every label, button, status and error message |
 | Relative times | Done: `DataBrowser.relative` returns a bucket, and the Data screen turns it into words |
-| Practice tools text | Still English in `domain/PracticeTools.kt`: tool labels, descriptions, shortcut labels and directions |
+| Practice tools | Done: the catalogue holds keys, and the sheet resolves tool labels, shortcut labels, directions, the calculator, the reference panel and the question menu |
 | Today, Practice, Study workspace, Reference and its sections, Insights | Still English in Kotlin: buttons, dialogs, status and error text |
+| `PracticeMiniReference.INTRO` | Still English in the domain; it shows in the reference panel of the tools sheet |
 
 ## Rules that hold for every batch
 

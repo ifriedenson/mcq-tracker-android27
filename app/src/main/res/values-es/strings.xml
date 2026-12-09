@@ -168,4 +168,98 @@
     <string name="settings_reset">Restablecer valores</string>
     <string name="settings_back">Volver</string>
     <string name="settings_defaults">Valores por defecto: %1$s días · %2$s · sin límite.</string>
+
+    <!-- Herramientas de práctica: catálogo -->
+    <string name="practice_tool_timer_label">Ocultar reloj</string>
+    <string name="practice_tool_timer_short">Reloj</string>
+    <string name="practice_tool_timer_description">Oculta el reloj mientras trabajas. Vuelve con un aviso cinco minutos antes.</string>
+    <string name="practice_tool_eliminator_label">Eliminador de opciones</string>
+    <string name="practice_tool_eliminator_short">Tachar</string>
+    <string name="practice_tool_eliminator_description">Tacha las opciones que creas incorrectas y deshazlo si cambias de idea.</string>
+    <string name="practice_tool_highlights_label">Subrayados y notas</string>
+    <string name="practice_tool_highlights_short">Subrayar</string>
+    <string name="practice_tool_highlights_description">Subraya un fragmento, guarda una nota y consulta todos los subrayados de esta pregunta.</string>
+    <string name="practice_tool_line_reader_label">Lector de líneas</string>
+    <string name="practice_tool_line_reader_short">Lector de líneas</string>
+    <string name="practice_tool_line_reader_description">Sombrea todo menos la franja que hay bajo el puntero mientras lees.</string>
+    <string name="practice_tool_calculator_label">Calculadora</string>
+    <string name="practice_tool_calculator_short">Calculadora</string>
+    <string name="practice_tool_calculator_description">Una calculadora básica o científica local. Funciona sin conexión y no envía nada.</string>
+    <string name="practice_tool_reference_label">Hoja de referencia</string>
+    <string name="practice_tool_reference_short">Referencia</string>
+    <string name="practice_tool_reference_description">Las fórmulas de referencia estándar de matemáticas del SAT.</string>
+    <string name="practice_tool_review_label">Marcar para revisar</string>
+    <string name="practice_tool_review_short">Marcar</string>
+    <string name="practice_tool_review_description">Marca esta pregunta para que el menú de preguntas te devuelva a ella.</string>
+    <string name="practice_tool_navigator_label">Menú de preguntas</string>
+    <string name="practice_tool_navigator_short">Preguntas</string>
+    <string name="practice_tool_navigator_description">Consulta las preguntas respondidas, omitidas y marcadas, y salta a cualquiera de ellas.</string>
+    <string name="practice_tool_zoom_label">Zoom</string>
+    <string name="practice_tool_zoom_short">Zoom</string>
+    <string name="practice_tool_zoom_description">Acerca o aleja la pregunta, o vuelve al 100%.</string>
+    <string name="practice_tool_contrast_label">Contraste de color</string>
+    <string name="practice_tool_contrast_short">Contraste</string>
+    <string name="practice_tool_contrast_description">Cambia la pregunta a una superficie de alto contraste, negro sobre blanco.</string>
+    <string name="practice_tool_expand_label">Ampliar el texto</string>
+    <string name="practice_tool_expand_short">Ampliar</string>
+    <string name="practice_tool_expand_description">Da todo el panel al texto de lectura mientras lees.</string>
+    <string name="practice_tool_help_label">Indicaciones y ayuda</string>
+    <string name="practice_tool_help_short">Ayuda</string>
+    <string name="practice_tool_help_description">Cómo funcionan las herramientas, con los atajos de teclado.</string>
+
+    <!-- Herramientas de práctica: atajos -->
+    <string name="practice_shortcut_help">Abrir o cerrar las indicaciones y la ayuda</string>
+    <string name="practice_shortcut_calculator">Abrir o cerrar la calculadora</string>
+    <string name="practice_shortcut_reference">Abrir o cerrar la hoja de referencia</string>
+    <string name="practice_shortcut_navigator">Abrir o cerrar el menú de preguntas</string>
+    <string name="practice_shortcut_help_directions">Abrir o cerrar las indicaciones</string>
+    <string name="practice_shortcut_timer">Ocultar o mostrar el reloj</string>
+    <string name="practice_shortcut_review">Marcar esta pregunta para revisarla</string>
+    <string name="practice_shortcut_eliminator">Activar o desactivar el eliminador de opciones</string>
+    <string name="practice_shortcut_line_reader">Activar o desactivar el lector de líneas</string>
+    <string name="practice_shortcut_highlights">Abrir o cerrar los subrayados y las notas</string>
+    <string name="practice_shortcut_zoom_in">Acercar</string>
+    <string name="practice_shortcut_zoom_out">Alejar</string>
+    <string name="practice_shortcut_zoom_reset">Volver al 100%</string>
+
+    <!-- Herramientas de práctica: indicaciones -->
+    <string name="practice_directions_1">Marca una pregunta con el marcador cuando quieras volver a ella. El menú de preguntas lista todas las preguntas marcadas y omitidas de esta sesión.</string>
+    <string name="practice_directions_2">El eliminador de opciones tacha las opciones incorrectas. Pulsa otra vez una opción tachada para recuperarla, y bórralas todas desde el panel de herramientas.</string>
+    <string name="practice_directions_3">Subrayados y notas guarda el texto que seleccionas, un color y tu nota para esta pregunta. Solo se guarda durante esta sesión de práctica.</string>
+    <string name="practice_directions_4">El lector de líneas sombrea el texto salvo la franja que hay bajo el puntero. El reloj se puede ocultar y vuelve cinco minutos antes de que termine una sesión de práctica rápida.</string>
+    <string name="practice_directions_5">La calculadora y la hoja de referencia son locales: sin peticiones de red, sin cuenta y sin código de College Board.</string>
+
+    <!-- Herramientas de práctica: panel -->
+    <string name="practice_tools_title">Herramientas de práctica</string>
+    <string name="practice_tools_close">Cerrar</string>
+    <string name="practice_tools_show_timer">Mostrar reloj</string>
+    <string name="practice_eliminator_empty">Tacha las opciones que creas incorrectas. Las opciones tachadas se pueden recuperar.</string>
+    <string name="practice_eliminator_crossed">Tachadas: %1$s. Pulsa una opción tachada para recuperarla.</string>
+    <plurals name="practice_eliminator_bring_back">
+        <item quantity="one">Recuperar %d tachada</item>
+        <item quantity="other">Recuperar %d tachadas</item>
+    </plurals>
+    <string name="practice_highlights_unavailable">Subrayados y notas necesita una selección de texto activa. Compose de Android no expone el rango de selección que necesita este panel, así que la herramienta no está disponible en esta versión.</string>
+    <string name="practice_zoom_size">El tamaño del texto es del %1$d%%.</string>
+    <string name="practice_zoom_out">Alejar</string>
+    <string name="practice_zoom_in">Acercar</string>
+    <string name="practice_zoom_reset">Volver al 100%</string>
+    <string name="practice_zoom_help">El zoom se aplica al texto de lectura y al panel de la pregunta. Ctrl/⌘ con Más, Menos o 0 hace lo mismo.</string>
+    <string name="practice_help_intro">Estas herramientas funcionan sin conexión y se inspiran en la app Bluebook. No son la aplicación oficial del examen.</string>
+    <string name="practice_help_shortcuts_title">Atajos de teclado</string>
+    <string name="practice_help_shortcuts_note">Estos atajos funcionan mientras hay una pregunta abierta. Espacio, Intro y Escape se quedan con la pregunta.</string>
+    <string name="practice_calc_basic">Básica</string>
+    <string name="practice_calc_scientific">Científica</string>
+    <string name="practice_calc_expression">Expresión de la calculadora</string>
+    <string name="practice_calc_placeholder">2 + 2</string>
+    <string name="practice_reference_intro">Fórmulas de referencia estándar de matemáticas del SAT, disponibles sin conexión. El módulo Referencia tiene hojas más largas.</string>
+    <string name="practice_reference_unavailable">No hay ninguna pregunta cargada, así que la hoja de referencia no está disponible.</string>
+    <string name="practice_navigator_counts">%1$d respondidas · %2$d marcadas · %3$d omitidas · %4$d en esta sesión</string>
+    <string name="practice_navigator_answered">Respondida</string>
+    <string name="practice_navigator_now">Ahora</string>
+    <string name="practice_navigator_skipped">Omitida</string>
+    <string name="practice_navigator_flagged">Marcada</string>
+    <string name="practice_navigator_row">%1$d. %2$s · %3$s</string>
+    <string name="practice_navigator_note_one">Preguntas que has abierto en esta sesión de práctica.</string>
+    <string name="practice_navigator_note_many">Las preguntas vienen de esta sesión de práctica.</string>
 </resources>

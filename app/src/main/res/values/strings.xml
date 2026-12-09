@@ -168,4 +168,98 @@
     <string name="settings_reset">Reset defaults</string>
     <string name="settings_back">Back</string>
     <string name="settings_defaults">Defaults: %1$s days · %2$s · no cap.</string>
+
+    <!-- Practice tools: catalogue -->
+    <string name="practice_tool_timer_label">Hide timer</string>
+    <string name="practice_tool_timer_short">Timer</string>
+    <string name="practice_tool_timer_description">Hide the timer while you work. It comes back with a five-minute warning.</string>
+    <string name="practice_tool_eliminator_label">Option eliminator</string>
+    <string name="practice_tool_eliminator_short">Cross out</string>
+    <string name="practice_tool_eliminator_description">Cross out choices you think are wrong, and undo them if you change your mind.</string>
+    <string name="practice_tool_highlights_label">Highlights &amp; notes</string>
+    <string name="practice_tool_highlights_short">Highlight</string>
+    <string name="practice_tool_highlights_description">Highlight a selection, keep a note and see every highlight for this question.</string>
+    <string name="practice_tool_line_reader_label">Line reader</string>
+    <string name="practice_tool_line_reader_short">Line reader</string>
+    <string name="practice_tool_line_reader_description">Shadow everything except the band under the pointer while you read.</string>
+    <string name="practice_tool_calculator_label">Calculator</string>
+    <string name="practice_tool_calculator_short">Calculator</string>
+    <string name="practice_tool_calculator_description">A local basic or scientific calculator. It works offline and sends nothing.</string>
+    <string name="practice_tool_reference_label">Reference sheet</string>
+    <string name="practice_tool_reference_short">Reference</string>
+    <string name="practice_tool_reference_description">The standard SAT math reference formulas.</string>
+    <string name="practice_tool_review_label">Mark for review</string>
+    <string name="practice_tool_review_short">Flag</string>
+    <string name="practice_tool_review_description">Flag this question so the question menu can bring you back.</string>
+    <string name="practice_tool_navigator_label">Question menu</string>
+    <string name="practice_tool_navigator_short">Questions</string>
+    <string name="practice_tool_navigator_description">See answered, skipped and flagged questions, then jump to any of them.</string>
+    <string name="practice_tool_zoom_label">Zoom</string>
+    <string name="practice_tool_zoom_short">Zoom</string>
+    <string name="practice_tool_zoom_description">Zoom the question in or out, or reset it to 100%.</string>
+    <string name="practice_tool_contrast_label">Color contrast</string>
+    <string name="practice_tool_contrast_short">Contrast</string>
+    <string name="practice_tool_contrast_description">Switch the question to a high-contrast black-on-white surface.</string>
+    <string name="practice_tool_expand_label">Expand passage</string>
+    <string name="practice_tool_expand_short">Expand</string>
+    <string name="practice_tool_expand_description">Give the passage the whole pane while you read.</string>
+    <string name="practice_tool_help_label">Directions &amp; help</string>
+    <string name="practice_tool_help_short">Help</string>
+    <string name="practice_tool_help_description">How the tools work, with the keyboard shortcuts.</string>
+
+    <!-- Practice tools: shortcuts -->
+    <string name="practice_shortcut_help">Open or close directions and help</string>
+    <string name="practice_shortcut_calculator">Open or close the calculator</string>
+    <string name="practice_shortcut_reference">Open or close the reference sheet</string>
+    <string name="practice_shortcut_navigator">Open or close the question menu</string>
+    <string name="practice_shortcut_help_directions">Open or close directions</string>
+    <string name="practice_shortcut_timer">Hide or show the timer</string>
+    <string name="practice_shortcut_review">Mark this question for review</string>
+    <string name="practice_shortcut_eliminator">Turn the option eliminator on or off</string>
+    <string name="practice_shortcut_line_reader">Turn the line reader on or off</string>
+    <string name="practice_shortcut_highlights">Open or close highlights and notes</string>
+    <string name="practice_shortcut_zoom_in">Zoom in</string>
+    <string name="practice_shortcut_zoom_out">Zoom out</string>
+    <string name="practice_shortcut_zoom_reset">Zoom back to 100%</string>
+
+    <!-- Practice tools: directions -->
+    <string name="practice_directions_1">Mark a question with the bookmark when you want to come back to it. The question menu lists every flagged and skipped question in this session.</string>
+    <string name="practice_directions_2">The option eliminator crosses out wrong choices. Click a crossed-out choice again to bring it back, and clear them all from the tool panel.</string>
+    <string name="practice_directions_3">Highlights &amp; notes keeps the text you select, a colour and your note for this question. It is stored in this practice session only.</string>
+    <string name="practice_directions_4">The line reader shadows the passage except for the band under your pointer. The timer can be hidden, and it returns five minutes before a Quick Practice session ends.</string>
+    <string name="practice_directions_5">The calculator and reference sheet are local: no network request, no account and no College Board code.</string>
+
+    <!-- Practice tools: sheet -->
+    <string name="practice_tools_title">Testing tools</string>
+    <string name="practice_tools_close">Close</string>
+    <string name="practice_tools_show_timer">Show timer</string>
+    <string name="practice_eliminator_empty">Cross out choices you think are wrong. Crossed-out choices can be brought back.</string>
+    <string name="practice_eliminator_crossed">Crossed out: %1$s. Tap a crossed-out choice to bring it back.</string>
+    <plurals name="practice_eliminator_bring_back">
+        <item quantity="one">Bring back %d crossed out</item>
+        <item quantity="other">Bring back %d crossed out</item>
+    </plurals>
+    <string name="practice_highlights_unavailable">Highlights &amp; notes needs a live text selection. Android Compose does not expose the selection range this panel needs, so this tool is not available in this build.</string>
+    <string name="practice_zoom_size">Text size is %1$d%%.</string>
+    <string name="practice_zoom_out">Zoom out</string>
+    <string name="practice_zoom_in">Zoom in</string>
+    <string name="practice_zoom_reset">Reset to 100%</string>
+    <string name="practice_zoom_help">Zoom applies to the passage and question panes. Ctrl/⌘ with Plus, Minus or 0 does the same.</string>
+    <string name="practice_help_intro">These tools work offline and are modelled on the Bluebook app. They are not the official test application.</string>
+    <string name="practice_help_shortcuts_title">Keyboard shortcuts</string>
+    <string name="practice_help_shortcuts_note">These shortcuts work while a question is open. Space, Enter and Escape stay with the question.</string>
+    <string name="practice_calc_basic">Basic</string>
+    <string name="practice_calc_scientific">Scientific</string>
+    <string name="practice_calc_expression">Calculator expression</string>
+    <string name="practice_calc_placeholder">2 + 2</string>
+    <string name="practice_reference_intro">Standard SAT math reference formulas, available offline. The Reference module has longer sheets.</string>
+    <string name="practice_reference_unavailable">No question is loaded, so the reference sheet is unavailable.</string>
+    <string name="practice_navigator_counts">%1$d answered · %2$d flagged · %3$d skipped · %4$d in this session</string>
+    <string name="practice_navigator_answered">Answered</string>
+    <string name="practice_navigator_now">Now</string>
+    <string name="practice_navigator_skipped">Skipped</string>
+    <string name="practice_navigator_flagged">Flagged</string>
+    <string name="practice_navigator_row">%1$d. %2$s · %3$s</string>
+    <string name="practice_navigator_note_one">Questions you have opened in this practice session.</string>
+    <string name="practice_navigator_note_many">Questions come from this practice session.</string>
 </resources>

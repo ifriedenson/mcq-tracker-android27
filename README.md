@@ -29,8 +29,9 @@ export GRADLE_USER_HOME=$HOME/.gradle
 - [`docs/device-pass.md`](docs/device-pass.md) — the first emulator pass: what was walked, what
   passed, what broke and what was fixed.
 
-Spanish is partly translated. Navigation, every screen title, the Data screen and the Settings screen
-read their text from `app/src/main/res/values/strings.xml`, and `values-es/strings.xml` holds a
-complete Spanish version of those 135 keys. The other screens still hold English text in Kotlin.
+Spanish is partly translated. Navigation, every screen title, the Data screen, the Settings screen
+and the Practice tools sheet read their text from `app/src/main/res/values/strings.xml`, and
+`values-es/strings.xml` holds a complete Spanish version of those 218 keys. The other screens still
+hold English text in Kotlin.
 `StringResourceParityTest` fails the build when a key or a format argument is missing from the
 Spanish file. Notes, schedules and settings stay canonical English.

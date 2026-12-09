@@ -17,16 +17,18 @@ class PracticeToolsBatch8Test {
             ),
             PracticeTools.TOOLS.map { it.id }
         )
+        // The catalogue holds string keys; the drawer turns them into words.
         assertEquals(
             listOf(
-                "Hide timer", "Option eliminator", "Highlights & notes", "Line reader", "Calculator",
-                "Reference sheet", "Mark for review", "Question menu", "Zoom", "Color contrast",
-                "Expand passage", "Directions & help"
+                "practice_tool_timer_label", "practice_tool_eliminator_label", "practice_tool_highlights_label",
+                "practice_tool_line_reader_label", "practice_tool_calculator_label", "practice_tool_reference_label",
+                "practice_tool_review_label", "practice_tool_navigator_label", "practice_tool_zoom_label",
+                "practice_tool_contrast_label", "practice_tool_expand_label", "practice_tool_help_label"
             ),
             PracticeTools.TOOLS.map { it.label }
         )
-        assertEquals("Cross out", PracticeTools.TOOLS[1].short)
-        assertEquals("Questions", PracticeTools.TOOLS[7].short)
+        assertEquals("practice_tool_eliminator_short", PracticeTools.TOOLS[1].short)
+        assertEquals("practice_tool_navigator_short", PracticeTools.TOOLS[7].short)
         assertEquals(12, PracticeTools.TOOLS.size)
         assertEquals(
             PracticeTools.TOOLS.map { it.id } + listOf("shortcuts", "assistive", "break"),
@@ -140,7 +142,13 @@ class PracticeToolsBatch8Test {
     @Test
     fun directionsKeepThePluginsFiveLines() {
         assertEquals(5, PracticeTools.DIRECTIONS.size)
-        assertTrue(PracticeTools.DIRECTIONS[2].contains("stored in this practice session only"))
-        assertTrue(PracticeTools.DIRECTIONS[3].contains("five minutes"))
+        // The domain holds keys now; the sheet resolves them to words.
+        assertEquals(
+            listOf(
+                "practice_directions_1", "practice_directions_2", "practice_directions_3",
+                "practice_directions_4", "practice_directions_5"
+            ),
+            PracticeTools.DIRECTIONS
+        )
     }
 }
