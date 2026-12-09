@@ -131,4 +131,53 @@ object ModulePresets {
         quickAdaptive = preset.modules.quickAdaptive || preset.adaptive,
         cardsAdaptiveFrequency = preset.modules.cardsAdaptiveFrequency || preset.adaptiveFrequency
     )
+
+    /** The module ids in the plugin's order; they are the registry's keys. */
+    val IDS: List<String> = MODULES.map { it.id }
+
+    /**
+     * The stored key of one module switch. The id is stable, so the key is too:
+     * a later rename of a label never loses the value.
+     */
+    fun storedKey(id: String): String = "module.$id"
+
+    fun byModule(id: String): ModuleInfo? = MODULES.firstOrNull { it.id == id }
+
+    /** The switch of one module; an unknown id is off, never on by accident. */
+    fun on(flags: Flags, id: String): Boolean = when (id) {
+        "mcq" -> flags.mcq
+        "cards" -> flags.cards
+        "calendar" -> flags.calendar
+        "assignments" -> flags.assignments
+        "ai" -> flags.ai
+        "reference" -> flags.reference
+        else -> false
+    }
+
+    /** One switch flipped, the other five left exactly as they were. */
+    fun with(flags: Flags, id: String, enabled: Boolean): Flags = when (id) {
+        "mcq" -> flags.copy(mcq = enabled)
+        "cards" -> flags.copy(cards = enabled)
+        "calendar" -> flags.copy(calendar = enabled)
+        "assignments" -> flags.copy(assignments = enabled)
+        "ai" -> flags.copy(ai = enabled)
+        "reference" -> flags.copy(reference = enabled)
+        else -> flags
+    }
+
+    /** The module ids whose switch differs, in the plugin's order. */
+    fun changed(before: Flags, after: Flags): List<String> = IDS.filter { on(before, it) != on(after, it) }
+
+    /** A preset as a full switch state; an unknown id changes nothing (`null`). */
+    fun presetFlags(id: String): Flags? = byId(id)?.let { apply(it) }
+
+    /** The registry state from the seven stored booleans; a missing value keeps its default. */
+    fun fromStored(values: Map<String, Boolean>): Flags {
+        var flags = Flags()
+        for (id in IDS) values[id]?.let { flags = with(flags, id, it) }
+        return flags
+    }
+
+    /** The six values as stored; `null` means the switch was never written. */
+    fun storedValues(flags: Flags): Map<String, Boolean> = IDS.associateWith { on(flags, it) }
 }

@@ -40,6 +40,7 @@ import com.mcq_tracker.domain.Cornell
 import com.mcq_tracker.domain.StudyWorkspace
 import com.mcq_tracker.domain.StudyWorkspace.StudyGoal
 import com.mcq_tracker.ui.StudyToolTab
+import com.mcq_tracker.ui.StudyToolsUi
 import com.mcq_tracker.ui.StudyToolsViewModel
 import com.mcq_tracker.ui.components.SectionCard
 import com.mcq_tracker.ui.components.StatTile
@@ -81,7 +82,11 @@ fun StudyToolsScreen(
             verticalArrangement = Arrangement.spacedBy(McqSpacing.s12)
         ) {
             if (ui.message.isNotEmpty()) {
-                Text(ui.message, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                Text(
+                    studyToolsMessage(ui),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
             }
             when (ui.tab) {
                 StudyToolTab.OVERVIEW -> Overview(ui.workspace) { vm.selectTab(it) }
@@ -696,4 +701,31 @@ private val DATE_FORMAT = java.time.format.DateTimeFormatter.ofPattern("MMM d", 
 internal fun dateLabel(value: String): String {
     val date = runCatching { LocalDate.parse(value) }.getOrNull() ?: return value
     return date.format(DATE_FORMAT)
+}
+
+/**
+ * The view model keeps the English sentence on the stored value, so the screen
+ * swaps in the table's sentence for each known code and falls back otherwise.
+ */
+@Composable
+private fun studyToolsMessage(ui: StudyToolsUi): String = when (ui.messageCode) {
+    "goal_name" -> stringResource(R.string.study_tools_msg_goal_name)
+    "goal_dup" -> stringResource(R.string.study_tools_msg_goal_dup)
+    "goal_added" -> stringResource(R.string.study_tools_msg_goal_added)
+    "no_plan" -> stringResource(R.string.study_tools_msg_no_plan)
+    "exam_goal_added" -> stringResource(R.string.study_tools_msg_exam_goal_added)
+    "lecture_invalid" -> stringResource(R.string.study_tools_msg_lecture_invalid)
+    "lecture_dup" -> stringResource(R.string.study_tools_msg_lecture_dup)
+    "lecture_added" -> stringResource(R.string.study_tools_msg_lecture_added)
+    "lectures_none" -> stringResource(R.string.study_tools_msg_lectures_none)
+    "lectures_added" -> pluralStringResource(
+        R.plurals.study_tools_msg_lectures_added,
+        ui.messageCount,
+        ui.messageCount
+    )
+    "note_title" -> stringResource(R.string.study_tools_msg_note_title)
+    "note_created" -> stringResource(R.string.study_tools_msg_note_created, ui.messageArg)
+    "recalled" -> stringResource(R.string.study_tools_msg_recalled)
+    "review_again" -> stringResource(R.string.study_tools_msg_review_again)
+    else -> ui.message
 }

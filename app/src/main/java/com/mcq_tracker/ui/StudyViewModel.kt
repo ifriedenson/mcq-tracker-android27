@@ -25,7 +25,17 @@ enum class StudyTab(val label: String) {
     ANNOTATIONS("study_tab_annotations"),
     DEEP_NOTES("study_tab_deep_notes"),
     VOCABULARY("study_tab_vocabulary"),
-    HEALTH("study_tab_health")
+    HEALTH("study_tab_health"),
+    LECTURES("study_tab_lectures"),
+    QUIZ_INDEX("study_tab_quiz_index"),
+    BOOKMARKS("study_tab_bookmarks"),
+    READING("study_tab_reading"),
+    RECALL("study_tab_recall"),
+    RETENTION("study_tab_retention"),
+    CITATIONS("study_tab_citations"),
+    READ_ALOUD("study_tab_read_aloud"),
+    AI_FEEDBACK("study_tab_ai_feedback"),
+    PDF_ANNOTATIONS("study_tab_pdf_annotations")
 }
 
 /**
@@ -91,10 +101,11 @@ data class StudyUi(
 )
 
 /**
- * The Study workspace's eight local tabs. The plugin keeps every action behind
- * its own module switch; the app does not yet have that module registry, so the
- * tabs are always present and the remaining thirteen tabs are a documented
- * boundary rather than empty screens.
+ * The Study workspace's tabs, all 21 of the plugin's. Seventeen are local and
+ * four are stated boundaries (quiz index, read aloud, AI feedback, PDF
+ * annotations), each with its own sentence on screen. The plugin keeps every
+ * action behind its own module switch; the app does not have that module
+ * registry yet, so the tabs are always present.
  */
 class StudyViewModel(
     private val store: StudyWorkspaceStore,
@@ -655,6 +666,45 @@ class StudyViewModel(
             state.copy(tasks = (state.tasks + task).takeLast(StudyWorkspace.MAX_TASKS)) to "Task added."
         }
         clearDraft("tasks.title", "tasks.course", "tasks.tags", "tasks.repeat")
+    }
+
+    /** A bookmark needs a path or a label; an empty form does nothing. */
+    fun addBookmark(path: String, note: String) {
+        val bookmark = StudyWorkspace.createBookmark(path, note, System.currentTimeMillis()) ?: return
+        mutate { state ->
+            state.copy(bookmarks = (state.bookmarks + bookmark).takeLast(StudyWorkspace.MAX_BOOKMARKS)) to null
+        }
+        clearDraft("bookmarks.path", "bookmarks.note")
+    }
+
+    fun removeBookmark(id: String) {
+        mutate { state -> state.copy(bookmarks = state.bookmarks.filterNot { it.id == id }) to null }
+    }
+
+    /** The reading list needs a title, and the place is optional. */
+    fun addReading(title: String, source: String, position: String) {
+        val item = StudyWorkspace.createReadingItem(title, source, position, System.currentTimeMillis()) ?: return
+        mutate { state ->
+            state.copy(reading = (state.reading + item).takeLast(StudyWorkspace.MAX_READING)) to null
+        }
+        clearDraft("reading.title", "reading.source", "reading.position")
+    }
+
+    fun finishReadingItem(id: String) {
+        mutate { state -> state.copy(reading = StudyWorkspace.finishReading(state.reading, id)) to null }
+    }
+
+    /** A citation needs a path; the line number and the quote are optional. */
+    fun addCitation(path: String, line: String, note: String) {
+        val citation = StudyWorkspace.createCitation(path, line, note, System.currentTimeMillis()) ?: return
+        mutate { state ->
+            state.copy(citations = (state.citations + citation).takeLast(StudyWorkspace.MAX_CITATIONS)) to null
+        }
+        clearDraft("citations.path", "citations.line", "citations.note")
+    }
+
+    fun removeCitation(id: String) {
+        mutate { state -> state.copy(citations = state.citations.filterNot { it.id == id }) to null }
     }
 
     fun toggleTask(taskId: String) {

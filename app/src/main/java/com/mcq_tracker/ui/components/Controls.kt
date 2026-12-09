@@ -14,17 +14,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import com.mcq_tracker.ui.tokens.McqSpacing
 
-/** The three confidence labels, stored as 1..3; the labels come from Settings. */
+/**
+ * The three confidence labels, stored as 1..3; the labels come from Settings.
+ * The question line is passed in, so its words come from the string table.
+ */
 @Composable
 fun ConfidenceRow(
     selected: Int,
     enabled: Boolean,
     labels: List<String>,
+    title: String,
     onSelect: (Int) -> Unit
 ) {
     Column {
         Text(
-            "How sure are you?",
+            title,
             style = MaterialTheme.typography.labelLarge,
             modifier = Modifier.padding(bottom = McqSpacing.s8)
         )

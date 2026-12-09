@@ -30,6 +30,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import com.mcq_tracker.R
 import com.mcq_tracker.domain.AppSettings
 import com.mcq_tracker.domain.DailyQuiz
+import com.mcq_tracker.domain.ModulePresets
 import com.mcq_tracker.domain.Reminder
 import com.mcq_tracker.domain.SettingsBackup
 import com.mcq_tracker.domain.SettingsRules
@@ -70,6 +71,10 @@ fun SettingsScreen(
     var reminderHourText by remember(reminder.hour) { mutableStateOf(reminder.hour.toString()) }
     var showErrors by remember { mutableStateOf(false) }
     var saved by remember { mutableStateOf(false) }
+    // The six module switches, written by the Save button or by a preset.
+    var modules by remember(settings) { mutableStateOf(settings.modules) }
+    var presetChanged by remember { mutableStateOf(emptyList<String>()) }
+    var presetUnchanged by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
     var backupText by remember { mutableStateOf("") }
@@ -127,6 +132,76 @@ fun SettingsScreen(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.outline
         )
+
+        SectionCard(stringResource(R.string.settings_modules_title)) {
+            Text(
+                stringResource(R.string.settings_modules_help),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.outline
+            )
+            for (module in ModulePresets.MODULES) {
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(moduleLabel(module.id), style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            moduleDescription(module.id),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.outline
+                        )
+                    }
+                    Switch(
+                        checked = ModulePresets.on(modules, module.id),
+                        onCheckedChange = { on ->
+                            modules = ModulePresets.with(modules, module.id, on)
+                            presetChanged = emptyList()
+                            presetUnchanged = false
+                            saved = false
+                        }
+                    )
+                }
+            }
+            Text(
+                stringResource(R.string.settings_modules_saved),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.outline
+            )
+        }
+
+        SectionCard(stringResource(R.string.settings_preset_title)) {
+            Text(
+                stringResource(R.string.settings_preset_help),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.outline
+            )
+            for (preset in ModulePresets.PRESETS) {
+                OutlinedButton(
+                    onClick = {
+                        val flags = ModulePresets.presetFlags(preset.id) ?: return@OutlinedButton
+                        val diff = ModulePresets.changed(modules, flags)
+                        modules = flags
+                        presetChanged = diff
+                        presetUnchanged = diff.isEmpty()
+                        saved = false
+                    },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+                ) { Text(presetLabel(preset.id)) }
+            }
+            when {
+                presetUnchanged -> Text(
+                    stringResource(R.string.settings_preset_none),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                presetChanged.isNotEmpty() -> Text(
+                    stringResource(
+                        R.string.settings_preset_applied,
+                        presetChanged.joinToString(", ") { context.getString(moduleLabelRes(it)) }
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
 
         SectionCard(stringResource(R.string.settings_review_title)) {
             OutlinedTextField(
@@ -309,7 +384,8 @@ fun SettingsScreen(
                             targetSeconds = SettingsRules.parseTarget(targetText),
                             dailyGoalMinutes = SettingsRules.parseGoal(goalText),
                             lastCourse = settings.lastCourse,
-                            reminder = settings.reminder
+                            reminder = settings.reminder,
+                            modules = modules
                         )
                     )
                     saved = true
@@ -326,7 +402,7 @@ fun SettingsScreen(
             )
             Button(
                 onClick = {
-                    backupText = SettingsBackup.export(settings, LocalDate.now().toString())
+                    backupText = SettingsBackup.export(settings.copy(modules = modules), LocalDate.now().toString())
                     backupSaver.launch(SettingsBackup.fileName(LocalDate.now().toString()))
                 },
                 modifier = Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
@@ -375,4 +451,45 @@ fun SettingsScreen(
             color = MaterialTheme.colorScheme.outline
         )
     }
+}
+
+/** The registry's label and description, so the six modules read from the table. */
+@Composable
+private fun moduleLabel(id: String): String = stringResource(moduleLabelRes(id))
+
+@Composable
+private fun moduleDescription(id: String): String = stringResource(moduleDescriptionRes(id))
+
+@Composable
+private fun presetLabel(id: String): String = stringResource(
+    when (id) {
+        "ap" -> R.string.settings_preset_ap
+        "sat" -> R.string.settings_preset_sat
+        "university" -> R.string.settings_preset_university
+        "language" -> R.string.settings_preset_language
+        "stem" -> R.string.settings_preset_stem
+        "flashcards" -> R.string.settings_preset_flashcards
+        "off" -> R.string.settings_preset_off
+        else -> R.string.settings_preset_title
+    }
+)
+
+private fun moduleLabelRes(id: String): Int = when (id) {
+    "mcq" -> R.string.settings_module_mcq
+    "cards" -> R.string.settings_module_cards
+    "calendar" -> R.string.settings_module_calendar
+    "assignments" -> R.string.settings_module_assignments
+    "ai" -> R.string.settings_module_ai
+    "reference" -> R.string.settings_module_reference
+    else -> R.string.settings_modules_title
+}
+
+private fun moduleDescriptionRes(id: String): Int = when (id) {
+    "mcq" -> R.string.settings_module_mcq_desc
+    "cards" -> R.string.settings_module_cards_desc
+    "calendar" -> R.string.settings_module_calendar_desc
+    "assignments" -> R.string.settings_module_assignments_desc
+    "ai" -> R.string.settings_module_ai_desc
+    "reference" -> R.string.settings_module_reference_desc
+    else -> R.string.settings_modules_help
 }

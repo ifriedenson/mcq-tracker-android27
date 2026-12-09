@@ -1,5 +1,9 @@
 package com.mcq_tracker.ui.screens
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.mcq_tracker.R
@@ -174,6 +178,7 @@ fun ReviewCalendarScreen(
                             cell.total > 0 -> MaterialTheme.colorScheme.primary.copy(alpha = 0.10f + 0.18f * density)
                             else -> Color.Transparent
                         }
+                        val cellLabel = stringResource(R.string.a11y_day_reviews, cell.key, cell.total)
                         Box(
                             Modifier.weight(1f)
                                 .height(56.dp)
@@ -183,6 +188,10 @@ fun ReviewCalendarScreen(
                                     if (cell.isToday) Modifier.border(1.dp, MaterialTheme.colorScheme.primary, shape)
                                     else Modifier
                                 )
+                                .semantics {
+                                    contentDescription = cellLabel
+                                    role = Role.Button
+                                }
                                 .clickable { selected = cell.key }
                                 .padding(McqSpacing.s4)
                         ) {

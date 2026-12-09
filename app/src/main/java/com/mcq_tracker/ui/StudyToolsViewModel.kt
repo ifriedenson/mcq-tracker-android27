@@ -25,6 +25,12 @@ data class StudyToolsUi(
     val tab: StudyToolTab = StudyToolTab.OVERVIEW,
     val workspace: StudyWorkspace.State = StudyWorkspace.State(),
     val message: String = "",
+    /** Stable code for [message]; the English sentence stays on the stored value. */
+    val messageCode: String = "",
+    /** Filled value the sentence needs, for example a note title. */
+    val messageArg: String = "",
+    /** Count the sentence needs, for example the lectures added. */
+    val messageCount: Int = 0,
     val issues: List<String> = emptyList()
 )
 
@@ -50,18 +56,41 @@ class StudyToolsViewModel(private val store: StudyWorkspaceStore) : ViewModel() 
         _state.value = _state.value.copy(message = "", issues = emptyList())
     }
 
-    private fun mutate(transform: (StudyWorkspace.State) -> Pair<StudyWorkspace.State, String?>) {
+    /** One message with its English text and the code the screen resolves. */
+    data class Msg(
+        val text: String,
+        val code: String = "",
+        val arg: String = "",
+        val count: Int = 0
+    )
+
+    private fun say(msg: Msg) {
+        _state.value = _state.value.copy(
+            message = msg.text,
+            messageCode = msg.code,
+            messageArg = msg.arg,
+            messageCount = msg.count
+        )
+    }
+
+    private fun mutate(transform: (StudyWorkspace.State) -> Pair<StudyWorkspace.State, Msg?>) {
         viewModelScope.launch {
             saveLock.withLock {
                 val current = _state.value.workspace
                 val (next, message) = transform(current)
                 if (next == current) {
-                    if (message != null) _state.value = _state.value.copy(message = message)
+                    if (message != null) say(message)
                     return@withLock
                 }
                 val normalized = StudyWorkspace.normalize(next)
                 store.save(normalized)
-                _state.value = _state.value.copy(workspace = normalized, message = message.orEmpty())
+                _state.value = _state.value.copy(
+                    workspace = normalized,
+                    message = message?.text.orEmpty(),
+                    messageCode = message?.code.orEmpty(),
+                    messageArg = message?.arg.orEmpty(),
+                    messageCount = message?.count ?: 0
+                )
             }
         }
     }
@@ -71,12 +100,12 @@ class StudyToolsViewModel(private val store: StudyWorkspaceStore) : ViewModel() 
         val now = System.currentTimeMillis()
         val goal = StudyWorkspace.createStudyGoal(title, course, target, due, now)
         if (goal == null) {
-            _state.value = _state.value.copy(message = "Add a goal name first.")
+            say(Msg("Add a goal name first.", "goal_name"))
             return false
         }
         mutate { state ->
-            if (state.goals.any { it.id == goal.id }) state to "That goal is already saved."
-            else state.copy(goals = state.goals + goal) to "Goal added."
+            if (state.goals.any { it.id == goal.id }) state to Msg("That goal is already saved.", "goal_dup")
+            else state.copy(goals = state.goals + goal) to Msg("Goal added.", "goal_added")
         }
         return true
     }
@@ -86,16 +115,16 @@ class StudyToolsViewModel(private val store: StudyWorkspaceStore) : ViewModel() 
             .filter { it.course.isNotBlank() && it.examDate >= today }
             .minByOrNull { it.examDate }
         if (plan == null) {
-            _state.value = _state.value.copy(message = "No upcoming exam plan is saved.")
+            say(Msg("No upcoming exam plan is saved.", "no_plan"))
             return
         }
         val goal = StudyWorkspace.examGoalFromPlan(plan, today, System.currentTimeMillis()) ?: run {
-            _state.value = _state.value.copy(message = "No upcoming exam plan is saved.")
+            say(Msg("No upcoming exam plan is saved.", "no_plan"))
             return
         }
         mutate { state ->
-            if (state.goals.any { it.id == goal.id }) state to "That goal is already saved."
-            else state.copy(goals = state.goals + goal) to "Exam goal added."
+            if (state.goals.any { it.id == goal.id }) state to Msg("That goal is already saved.", "goal_dup")
+            else state.copy(goals = state.goals + goal) to Msg("Exam goal added.", "exam_goal_added")
         }
     }
 
@@ -137,12 +166,12 @@ class StudyToolsViewModel(private val store: StudyWorkspaceStore) : ViewModel() 
             notePath
         )
         if (lecture == null) {
-            _state.value = _state.value.copy(message = "Add a course, a real date and a lecture title.")
+            say(Msg("Add a course, a real date and a lecture title.", "lecture_invalid"))
             return false
         }
         mutate { state ->
-            if (state.lectures.any { it.id == lecture.id }) state to "That lecture is already saved."
-            else state.copy(lectures = state.lectures + lecture) to "Lecture added."
+            if (state.lectures.any { it.id == lecture.id }) state to Msg("That lecture is already saved.", "lecture_dup")
+            else state.copy(lectures = state.lectures + lecture) to Msg("Lecture added.", "lecture_added")
         }
         return true
     }
@@ -151,7 +180,8 @@ class StudyToolsViewModel(private val store: StudyWorkspaceStore) : ViewModel() 
         val now = System.currentTimeMillis()
         val (parsed, issues) = StudyWorkspace.parseLectureLines(text, now)
         if (parsed.isEmpty()) {
-            _state.value = _state.value.copy(message = "No lectures were added.", issues = issues)
+            say(Msg("No lectures were added.", "lectures_none"))
+            _state.value = _state.value.copy(issues = issues)
             return
         }
         viewModelScope.launch {
@@ -161,7 +191,8 @@ class StudyToolsViewModel(private val store: StudyWorkspaceStore) : ViewModel() 
                 val fresh = parsed.filter { it.id !in existing }
                     .take((StudyWorkspace.MAX_LECTURES - current.lectures.size).coerceAtLeast(0))
                 if (fresh.isEmpty()) {
-                    _state.value = _state.value.copy(message = "No lectures were added.", issues = issues)
+                    say(Msg("No lectures were added.", "lectures_none"))
+                    _state.value = _state.value.copy(issues = issues)
                     return@withLock
                 }
                 val next = StudyWorkspace.normalize(current.copy(lectures = current.lectures + fresh))
@@ -169,6 +200,8 @@ class StudyToolsViewModel(private val store: StudyWorkspaceStore) : ViewModel() 
                 _state.value = _state.value.copy(
                     workspace = next,
                     message = "Added ${fresh.size} lecture${if (fresh.size == 1) "" else "s"}.",
+                    messageCode = "lectures_added",
+                    messageCount = fresh.size,
                     issues = issues
                 )
             }
@@ -186,7 +219,7 @@ class StudyToolsViewModel(private val store: StudyWorkspaceStore) : ViewModel() 
     ): Boolean {
         val cleanTitle = StudyWorkspace.text(title)
         if (cleanTitle.isEmpty()) {
-            _state.value = _state.value.copy(message = "Add a title first.")
+            say(Msg("Add a title first.", "note_title"))
             return false
         }
         val cleanCourse = StudyWorkspace.text(course)
@@ -200,7 +233,11 @@ class StudyToolsViewModel(private val store: StudyWorkspaceStore) : ViewModel() 
         )
         mutate { state ->
             state.copy(cornellNotes = (state.cornellNotes + note).takeLast(StudyWorkspace.MAX_CORNELL)) to
-                "Created ${note.title} in the local Cornell notes list."
+                Msg(
+                    "Created ${note.title} in the local Cornell notes list.",
+                    "note_created",
+                    arg = note.title
+                )
         }
         return true
     }
@@ -210,7 +247,11 @@ class StudyToolsViewModel(private val store: StudyWorkspaceStore) : ViewModel() 
         mutate { state ->
             val next = StudyWorkspace.recordRecall(state, noteId, index, grade, System.currentTimeMillis())
             if (next == state) state to null
-            else next to if (grade == "good") "Marked as recalled." else "Queued to review again."
+            else next to if (grade == "good") {
+                Msg("Marked as recalled.", "recalled")
+            } else {
+                Msg("Queued to review again.", "review_again")
+            }
         }
     }
 }

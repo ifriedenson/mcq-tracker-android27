@@ -40,6 +40,13 @@ object SettingsBackup {
         root.put("targetSeconds", settings.targetSeconds)
         root.put("dailyGoalMinutes", settings.dailyGoalMinutes)
         root.put("lastCourse", settings.lastCourse)
+        // The six module switches travel with the practice settings.
+        val modules = JSONObject()
+        for ((id, on) in ModulePresets.storedValues(settings.modules)) modules.put(id, on)
+        // The two adaptive switches are part of the same state, so they travel too.
+        modules.put("quickAdaptive", settings.modules.quickAdaptive)
+        modules.put("cardsAdaptiveFrequency", settings.modules.cardsAdaptiveFrequency)
+        root.put("modules", modules)
         val reminder = settings.reminder
         root.put(
             "reminder",
@@ -65,6 +72,18 @@ object SettingsBackup {
         if (schema < 1) return Result(false, message = "That settings backup has no schema number.")
         if (schema > SCHEMA) return Result(false, message = "That backup was written by a newer app version. Update the app first.")
         val reminder = root.optJSONObject("reminder")
+        // An older file has no modules object, and then the registry's defaults apply.
+        val modules = root.optJSONObject("modules")?.let { saved ->
+            ModulePresets.fromStored(
+                ModulePresets.IDS.associateWith { id ->
+                    if (saved.has(id)) saved.optBoolean(id, false)
+                    else ModulePresets.on(ModulePresets.Flags(), id)
+                }
+            ).copy(
+                quickAdaptive = saved.optBoolean("quickAdaptive", false),
+                cardsAdaptiveFrequency = saved.optBoolean("cardsAdaptiveFrequency", false)
+            )
+        } ?: ModulePresets.Flags()
         val settings = AppSettings.fromStored(
             intervals = root.optJSONArray("intervals")?.toCommaList(),
             labels = root.optJSONArray("confidenceLabels")?.toCommaList(),
@@ -78,7 +97,8 @@ object SettingsBackup {
                 hour = reminder?.optInt("hour", Reminder.DEFAULT_HOUR) ?: Reminder.DEFAULT_HOUR,
                 lastShown = reminder?.optString("lastShown", "").orEmpty(),
                 dismissed = reminder?.optString("dismissed", "").orEmpty()
-            )
+            ),
+            modules = modules
         )
         return Result(
             ok = true,

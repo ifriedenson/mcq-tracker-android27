@@ -52,11 +52,12 @@ import java.time.LocalDate
 import kotlin.math.roundToInt
 
 /**
- * The core of the plugin's 21-tab Study workspace: the section picker, the
- * eleven local tabs (Feynman, topic planner, study flow, subjects, courses,
- * tasks, time blocks, annotations, deep notes, vocabulary and course health)
- * and their empty states. Vault-, card-, AI- and audio-backed tabs are not
- * rendered as empty screens; they are a stated boundary in `docs/parity-gaps.md`.
+ * The core of the plugin's 21-tab Study workspace: the section picker and all
+ * 21 tabs. Eleven were local from the start (Feynman, topic planner, study flow,
+ * subjects, courses, tasks, time blocks, annotations, deep notes, vocabulary and
+ * course health). Lectures, bookmarks, reading, recall, retention and citations
+ * are local too; the quiz index, read aloud, AI feedback and PDF annotations are
+ * stated boundaries, each with its own sentence, never a dead control.
  * Study Tools and Study statistics are separate screens, matching the plugin's
  * separate views, and are reachable here.
  */
@@ -92,6 +93,16 @@ private val TAB_KEYS = mapOf(
     "study_tab_deep_notes" to R.string.study_tab_deep_notes,
     "study_tab_vocabulary" to R.string.study_tab_vocabulary,
     "study_tab_health" to R.string.study_tab_health,
+    "study_tab_lectures" to R.string.study_tab_lectures,
+    "study_tab_quiz_index" to R.string.study_tab_quiz_index,
+    "study_tab_bookmarks" to R.string.study_tab_bookmarks,
+    "study_tab_reading" to R.string.study_tab_reading,
+    "study_tab_recall" to R.string.study_tab_recall,
+    "study_tab_retention" to R.string.study_tab_retention,
+    "study_tab_citations" to R.string.study_tab_citations,
+    "study_tab_read_aloud" to R.string.study_tab_read_aloud,
+    "study_tab_ai_feedback" to R.string.study_tab_ai_feedback,
+    "study_tab_pdf_annotations" to R.string.study_tab_pdf_annotations,
 )
 
 @Composable
@@ -146,6 +157,19 @@ fun StudyScreen(state: StudyUi, vm: StudyViewModel, onOpenTools: () -> Unit, onO
             StudyTab.DEEP_NOTES -> DeepNotesSection(state, vm)
             StudyTab.VOCABULARY -> VocabularySection(state, vm)
             StudyTab.HEALTH -> CourseHealthSection(state, vm)
+            StudyTab.LECTURES -> LecturesSection(state)
+            StudyTab.QUIZ_INDEX -> QuizIndexSection()
+            StudyTab.BOOKMARKS -> BookmarksSection(state, vm)
+            StudyTab.READING -> ReadingSection(state, vm)
+            StudyTab.RECALL -> RecallSection(state)
+            StudyTab.RETENTION -> RetentionSection(state)
+            StudyTab.CITATIONS -> CitationsSection(state, vm)
+            StudyTab.READ_ALOUD -> BoundarySection(R.string.study_read_aloud_card, R.string.study_read_aloud_body)
+            StudyTab.AI_FEEDBACK -> BoundarySection(R.string.study_ai_feedback_card, R.string.study_ai_feedback_body)
+            StudyTab.PDF_ANNOTATIONS -> BoundarySection(
+                R.string.study_pdf_annotations_card,
+                R.string.study_pdf_annotations_body
+            )
         }
     }
 }
@@ -2061,3 +2085,335 @@ private fun parseColor(value: String): Color =
 
 private fun formatOne(value: Double): String =
     if (value == value.toLong().toDouble()) value.toLong().toString() else String.format("%.1f", value)
+
+/* ---- Batch 6 tabs: lectures, index boundary, bookmarks, reading, recall,
+   retention, citations and the three stated boundaries. -------------------- */
+
+@Composable
+private fun LecturesSection(state: StudyUi) {
+    val lectures = state.workspace.lectures
+        .sortedWith(compareByDescending<StudyWorkspace.Lecture> { it.date }.thenBy { it.title })
+    SectionCard(stringResource(R.string.study_lectures_card)) {
+        if (lectures.isEmpty()) {
+            Text(
+                stringResource(R.string.study_lectures_empty_title),
+                style = MaterialTheme.typography.titleMedium
+            )
+            Text(
+                stringResource(R.string.study_lectures_empty_1),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.outline
+            )
+            return@SectionCard
+        }
+        Text(
+            pluralStringResource(R.plurals.study_lectures_count, lectures.size, lectures.size),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.outline
+        )
+        lectures.forEach { lecture ->
+            Column(
+                Modifier.fillMaxWidth().padding(vertical = McqSpacing.s4),
+                verticalArrangement = Arrangement.spacedBy(McqSpacing.s2)
+            ) {
+                Text(
+                    "${lecture.date} · ${lecture.course}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
+                Text(lecture.title, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    if (lecture.topicList.isEmpty()) stringResource(R.string.study_lectures_no_topics)
+                    else stringResource(R.string.study_lectures_topics, lecture.topicList.joinToString(", ")),
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Text(
+                    if (lecture.notePath.isBlank()) stringResource(R.string.study_lectures_no_note)
+                    else stringResource(R.string.study_lectures_note, lecture.notePath),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
+                Text(
+                    stringResource(if (lecture.processed) R.string.study_lectures_done else R.string.study_lectures_pending),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuizIndexSection() {
+    SectionCard(stringResource(R.string.study_quiz_index_card)) {
+        Text(
+            stringResource(R.string.study_quiz_index_body),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.outline
+        )
+    }
+}
+
+@Composable
+private fun BookmarksSection(state: StudyUi, vm: StudyViewModel) {
+    val path = state.draft("bookmarks.path")
+    val note = state.draft("bookmarks.note")
+    val bookmarks = StudyWorkspace.orderedBookmarks(state.workspace.bookmarks)
+    SectionCard(stringResource(R.string.study_bookmarks_card)) {
+        OutlinedTextField(
+            path,
+            { vm.setDraft("bookmarks.path", it) },
+            label = { Text(stringResource(R.string.study_bookmarks_path)) },
+            placeholder = { Text(stringResource(R.string.study_bookmarks_path_hint)) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            note,
+            { vm.setDraft("bookmarks.note", it) },
+            label = { Text(stringResource(R.string.study_bookmarks_label)) },
+            placeholder = { Text(stringResource(R.string.study_bookmarks_label_hint)) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        Button(
+            onClick = { vm.addBookmark(path, note) },
+            enabled = path.isNotBlank() || note.isNotBlank(),
+            modifier = Modifier.heightIn(min = McqSpacing.touchMin)
+        ) { Text(stringResource(R.string.study_bookmarks_add)) }
+        if (bookmarks.isEmpty()) {
+            Text(
+                stringResource(R.string.study_bookmarks_empty),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.outline
+            )
+            return@SectionCard
+        }
+        bookmarks.forEach { bookmark ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        bookmark.note.ifBlank { bookmark.path },
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    if (bookmark.note.isNotBlank() && bookmark.path.isNotBlank()) {
+                        Text(
+                            bookmark.path,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.outline
+                        )
+                    }
+                }
+                TextButton(
+                    onClick = { vm.removeBookmark(bookmark.id) },
+                    modifier = Modifier.heightIn(min = McqSpacing.touchMin)
+                ) { Text(stringResource(R.string.study_bookmarks_remove)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReadingSection(state: StudyUi, vm: StudyViewModel) {
+    val title = state.draft("reading.title")
+    val source = state.draft("reading.source")
+    val position = state.draft("reading.position")
+    val reading = StudyWorkspace.orderedReading(state.workspace.reading)
+    SectionCard(stringResource(R.string.study_reading_card)) {
+        OutlinedTextField(
+            title,
+            { vm.setDraft("reading.title", it) },
+            label = { Text(stringResource(R.string.study_reading_title)) },
+            placeholder = { Text(stringResource(R.string.study_reading_title_hint)) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            source,
+            { vm.setDraft("reading.source", it) },
+            label = { Text(stringResource(R.string.study_reading_source)) },
+            placeholder = { Text(stringResource(R.string.study_reading_source_hint)) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            position,
+            { vm.setDraft("reading.position", it) },
+            label = { Text(stringResource(R.string.study_reading_position)) },
+            placeholder = { Text(stringResource(R.string.study_reading_position_hint)) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        Button(
+            onClick = { vm.addReading(title, source, position) },
+            enabled = title.isNotBlank(),
+            modifier = Modifier.heightIn(min = McqSpacing.touchMin)
+        ) { Text(stringResource(R.string.study_reading_add)) }
+        if (reading.isEmpty()) {
+            Text(
+                stringResource(R.string.study_reading_empty),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.outline
+            )
+            return@SectionCard
+        }
+        reading.forEach { item ->
+            val place = if (item.position.isBlank()) "" else stringResource(R.string.study_reading_place, item.position)
+            val meta = listOf(item.source, place).filter { it.isNotBlank() }.joinToString(" · ")
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(item.title, style = MaterialTheme.typography.bodyMedium)
+                    if (meta.isNotBlank()) {
+                        Text(
+                            meta,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.outline
+                        )
+                    }
+                }
+                if (item.done) {
+                    Text(
+                        stringResource(R.string.study_reading_done),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                } else {
+                    TextButton(
+                        onClick = { vm.finishReadingItem(item.id) },
+                        modifier = Modifier.heightIn(min = McqSpacing.touchMin)
+                    ) { Text(stringResource(R.string.study_reading_mark_done)) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecallSection(state: StudyUi) {
+    val overview = StudyWorkspace.recallOverview(state.workspace)
+    SectionCard(stringResource(R.string.study_recall_card)) {
+        if (overview.items == 0) {
+            Text(
+                stringResource(R.string.study_recall_empty),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.outline
+            )
+            return@SectionCard
+        }
+        Text(
+            stringResource(R.string.study_recall_summary, overview.notes, overview.items),
+            style = MaterialTheme.typography.bodyMedium
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s12)) {
+            Text(
+                stringResource(R.string.study_recall_good, overview.good),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                stringResource(R.string.study_recall_again, overview.again),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+    }
+}
+
+@Composable
+private fun RetentionSection(state: StudyUi) {
+    val today = LocalDate.now().toString()
+    val words = state.workspace.vocabulary
+    val forecast = StudyWorkspace.vocabRetention(words, today)
+    SectionCard(stringResource(R.string.study_retention_card)) {
+        if (words.isEmpty()) {
+            Text(
+                stringResource(R.string.study_retention_empty),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.outline
+            )
+            return@SectionCard
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(McqSpacing.s24)) {
+            Text(stringResource(R.string.study_retention_due, forecast.due), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.study_retention_soon, forecast.scheduled), style = MaterialTheme.typography.bodyMedium)
+        }
+        forecast.forecast.take(7).forEach { day ->
+            Text(
+                stringResource(R.string.study_retention_day, day.date, day.count),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.outline
+            )
+        }
+        Text(
+            stringResource(R.string.study_retention_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.outline
+        )
+    }
+}
+
+@Composable
+private fun CitationsSection(state: StudyUi, vm: StudyViewModel) {
+    val path = state.draft("citations.path")
+    val line = state.draft("citations.line")
+    val quote = state.draft("citations.quote")
+    val citations = StudyWorkspace.orderedCitations(state.workspace.citations)
+    SectionCard(stringResource(R.string.study_citations_card)) {
+        OutlinedTextField(
+            path,
+            { vm.setDraft("citations.path", it) },
+            label = { Text(stringResource(R.string.study_citations_path)) },
+            placeholder = { Text(stringResource(R.string.study_citations_path_hint)) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            line,
+            { vm.setDraft("citations.line", it) },
+            label = { Text(stringResource(R.string.study_citations_line)) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            quote,
+            { vm.setDraft("citations.quote", it) },
+            label = { Text(stringResource(R.string.study_citations_quote)) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        Button(
+            onClick = { vm.addCitation(path, line, quote) },
+            enabled = path.isNotBlank(),
+            modifier = Modifier.heightIn(min = McqSpacing.touchMin)
+        ) { Text(stringResource(R.string.study_citations_add)) }
+        if (citations.isEmpty()) {
+            Text(
+                stringResource(R.string.study_citations_empty),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.outline
+            )
+            return@SectionCard
+        }
+        citations.forEach { citation ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(StudyWorkspace.citationText(citation), style = MaterialTheme.typography.bodyMedium)
+                    if (citation.note.isNotBlank()) {
+                        Text(
+                            citation.note,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.outline
+                        )
+                    }
+                }
+                TextButton(
+                    onClick = { vm.removeCitation(citation.id) },
+                    modifier = Modifier.heightIn(min = McqSpacing.touchMin)
+                ) { Text(stringResource(R.string.study_citations_remove)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BoundarySection(titleRes: Int, bodyRes: Int) {
+    SectionCard(stringResource(titleRes)) {
+        Text(
+            stringResource(bodyRes),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.outline
+        )
+    }
+}

@@ -2,6 +2,9 @@ package com.mcq_tracker.ui.screens
 
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import com.mcq_tracker.R
 
@@ -1166,7 +1169,9 @@ private fun CbtReview(
         state.items.forEachIndexed { index, row ->
             val answered = CbtExam.isAnswered(row)
             Row(
-                Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin).clickable { onGo(index) },
+                Modifier.fillMaxWidth().heightIn(min = McqSpacing.touchMin)
+                    .semantics { role = Role.Button }
+                    .clickable { onGo(index) },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(McqSpacing.s8)
             ) {

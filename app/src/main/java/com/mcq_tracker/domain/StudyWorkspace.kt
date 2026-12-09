@@ -34,6 +34,9 @@ object StudyWorkspace {
     const val MAX_RECALL_RESULTS = 400
     const val MAX_SOCRATIC = 100
     const val MAX_VOCAB = 1000
+    const val MAX_BOOKMARKS = 400
+    const val MAX_READING = 300
+    const val MAX_CITATIONS = 400
 
     val BLOCK_TYPES = listOf("study", "class", "personal", "review", "practice", "other")
 
@@ -132,6 +135,41 @@ object StudyWorkspace {
         val index: Int,
         val grade: String,
         val at: Long = 0L
+    )
+
+    /** A saved place: a note path with the user's own label. */
+    data class Bookmark(
+        val id: String,
+        val path: String = "",
+        val note: String = "",
+        val createdAt: Long = 0L
+    )
+
+    /** One item on the reading list, with the place the reader stopped at. */
+    data class ReadingItem(
+        val id: String,
+        val title: String,
+        val source: String = "",
+        val position: String = "",
+        val done: Boolean = false,
+        val createdAt: Long = 0L
+    )
+
+    /** A citation the user keeps: a note path, a line and the line's own text. */
+    data class Citation(
+        val id: String,
+        val path: String,
+        val line: Int = 0,
+        val note: String = "",
+        val createdAt: Long = 0L
+    )
+
+    /** The Recall tab's totals over the graded items of every note. */
+    data class RecallOverview(
+        val notes: Int,
+        val items: Int,
+        val good: Int,
+        val again: Int
     )
 
     data class GoalSummary(
@@ -391,7 +429,10 @@ object StudyWorkspace {
         val blocks: List<TimeBlock> = emptyList(),
         val goals: List<StudyGoal> = emptyList(),
         val cornellNotes: List<CornellNote> = emptyList(),
-        val recallResults: List<RecallResult> = emptyList()
+        val recallResults: List<RecallResult> = emptyList(),
+        val bookmarks: List<Bookmark> = emptyList(),
+        val reading: List<ReadingItem> = emptyList(),
+        val citations: List<Citation> = emptyList()
     )
 
     data class PlanDay(val date: String, val topics: List<String>)
@@ -629,6 +670,89 @@ object StudyWorkspace {
     /** The results of one note, by item index. */
     fun recallFor(state: State, noteId: String): Map<Int, String> =
         state.recallResults.filter { it.noteId == noteId }.associate { it.index to it.grade }
+
+    /** The Recall tab's totals: one count per note, plus the two grades. */
+    fun recallOverview(state: State): RecallOverview = RecallOverview(
+        notes = state.recallResults.map { it.noteId }.distinct().size,
+        items = state.recallResults.size,
+        good = state.recallResults.count { it.grade == "good" },
+        again = state.recallResults.count { it.grade == "again" }
+    )
+
+    /* ---- Bookmarks, reading list and kept citations ---------------------- */
+
+    fun createBookmark(path: String, note: String, now: Long): Bookmark? {
+        val target = path.trim().take(500)
+        val label = text(note)
+        if (target.isEmpty() && label.isEmpty()) return null
+        return Bookmark(
+            id = idFor("bookmark", listOf(target, label, now.toString())),
+            path = target,
+            note = label,
+            createdAt = now
+        )
+    }
+
+    fun orderedBookmarks(bookmarks: List<Bookmark>): List<Bookmark> =
+        bookmarks.sortedWith(compareByDescending<Bookmark> { it.createdAt })
+
+    fun createReadingItem(title: String, source: String, position: String, now: Long): ReadingItem? {
+        val clean = text(title)
+        if (clean.isEmpty()) return null
+        return ReadingItem(
+            id = idFor("reading", listOf(clean, source.trim(), now.toString())),
+            title = clean,
+            source = source.trim().take(500),
+            position = text(position, 120),
+            createdAt = now
+        )
+    }
+
+    /** One list order: unread items first, newest first inside each group. */
+    fun orderedReading(reading: List<ReadingItem>): List<ReadingItem> =
+        reading.sortedWith(
+            compareBy<ReadingItem> { it.done }
+                .thenByDescending { it.createdAt }
+        )
+
+    fun finishReading(reading: List<ReadingItem>, id: String): List<ReadingItem> =
+        reading.map { if (it.id == id) it.copy(done = true) else it }
+
+    fun createCitation(path: String, line: String, note: String, now: Long): Citation? {
+        val target = path.trim().take(500)
+        if (target.isEmpty()) return null
+        val number = line.trim().toIntOrNull()?.coerceIn(0, 1_000_000) ?: 0
+        return Citation(
+            id = idFor("citation", listOf(target, number.toString(), text(note), now.toString())),
+            path = target,
+            line = number,
+            note = text(note, MAX_TEXT),
+            createdAt = now
+        )
+    }
+
+    fun orderedCitations(citations: List<Citation>): List<Citation> =
+        citations.sortedWith(compareByDescending<Citation> { it.createdAt })
+
+    /** The plugin's `[[path#Lnn]]` shape, so a kept citation can be pasted into a note. */
+    fun citationText(citation: Citation): String =
+        if (citation.line > 0) "[[${citation.path}#L${citation.line}]]" else "[[${citation.path}]]"
+
+    /** The Retention tab's forecast over the vocabulary ladder, which is local card-like state. */
+    fun vocabRetention(words: List<VocabWord>, today: String, days: Int = 30): RetentionForecast =
+        retentionForecast(
+            words.map { word ->
+                ReviewCard(
+                    path = word.term,
+                    deck = word.language.ifBlank { "Vocabulary" },
+                    course = word.language,
+                    due = word.due,
+                    attempts = word.reviews
+                )
+            },
+            today,
+            days
+        )
 
     fun parseTopicList(value: String): List<String> {
         val out = ArrayList<String>()
@@ -1695,6 +1819,21 @@ object StudyWorkspace {
         recallResults = state.recallResults
             .filter { it.noteId.isNotBlank() && it.index >= 0 && it.grade in setOf("again", "good") }
             .distinctBy { it.noteId to it.index }
-            .takeLast(MAX_RECALL_RESULTS)
+            .takeLast(MAX_RECALL_RESULTS),
+        bookmarks = state.bookmarks
+            .filter { it.id.isNotBlank() && (it.path.isNotBlank() || it.note.isNotBlank()) }
+            .distinctBy { it.id }
+            .take(MAX_BOOKMARKS)
+            .map { it.copy(path = it.path.trim().take(500), note = text(it.note)) },
+        reading = state.reading
+            .filter { it.id.isNotBlank() && it.title.isNotBlank() }
+            .distinctBy { it.id }
+            .take(MAX_READING)
+            .map { it.copy(title = text(it.title), source = it.source.trim().take(500), position = text(it.position, 120)) },
+        citations = state.citations
+            .filter { it.id.isNotBlank() && it.path.isNotBlank() }
+            .distinctBy { it.id }
+            .take(MAX_CITATIONS)
+            .map { it.copy(path = it.path.trim().take(500), line = it.line.coerceIn(0, 1_000_000), note = it.note.take(MAX_TEXT)) }
     )
 }

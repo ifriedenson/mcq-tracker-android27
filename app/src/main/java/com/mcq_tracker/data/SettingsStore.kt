@@ -2,6 +2,7 @@ package com.mcq_tracker.data
 
 import android.content.Context
 import com.mcq_tracker.domain.AppSettings
+import com.mcq_tracker.domain.ModulePresets
 import com.mcq_tracker.domain.Reminder
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,7 +15,12 @@ class SettingsStore(context: Context) {
     val settings: StateFlow<AppSettings> = state.asStateFlow()
 
     fun save(next: AppSettings) {
-        prefs.edit()
+        val editor = prefs.edit()
+        // One stable key per module, so a preset and a single switch write the same places.
+        for ((id, value) in ModulePresets.storedValues(next.modules)) {
+            editor.putBoolean(ModulePresets.storedKey(id), value)
+        }
+        editor
             .putString(KEY_INTERVALS, next.intervals.joinToString(","))
             .putString(KEY_LABELS, next.confidenceLabels.joinToString(","))
             .putInt(KEY_CAP, next.dailyCap)
@@ -28,6 +34,12 @@ class SettingsStore(context: Context) {
             .putString(KEY_REMINDER_DISMISSED, next.reminder.dismissed)
             .apply()
         state.value = next
+    }
+
+    /** One module switch, saved without touching the rest of the settings. */
+    fun saveModule(id: String, enabled: Boolean) {
+        prefs.edit().putBoolean(ModulePresets.storedKey(id), enabled).apply()
+        state.value = state.value.copy(modules = ModulePresets.with(state.value.modules, id, enabled))
     }
 
     fun reset(): AppSettings {
@@ -50,6 +62,14 @@ class SettingsStore(context: Context) {
             hour = prefs.getInt(KEY_REMINDER_HOUR, Reminder.DEFAULT_HOUR),
             lastShown = prefs.getString(KEY_REMINDER_LAST, "").orEmpty(),
             dismissed = prefs.getString(KEY_REMINDER_DISMISSED, "").orEmpty()
+        ),
+        modules = ModulePresets.fromStored(
+            ModulePresets.IDS.associateWith { id ->
+                val key = ModulePresets.storedKey(id)
+                // A switch never written keeps the registry's default.
+                if (prefs.contains(key)) prefs.getBoolean(key, false)
+                else ModulePresets.on(ModulePresets.Flags(), id)
+            }
         )
     )
 

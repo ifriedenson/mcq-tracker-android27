@@ -91,6 +91,7 @@ import com.mcq_tracker.domain.ResultDetail
 import com.mcq_tracker.domain.ResultDetails
 import com.mcq_tracker.domain.SessionMode
 import com.mcq_tracker.domain.StudyStatus
+import com.mcq_tracker.ui.A11y
 import com.mcq_tracker.ui.SessionState
 import com.mcq_tracker.ui.components.ConfidenceRow
 import com.mcq_tracker.ui.components.SectionCard
@@ -408,12 +409,14 @@ private fun ActivePanel(
     }
 
     val contentScroll = rememberScrollState()
+    val motionEnabled = A11y.motionEnabled(context)
     LaunchedEffect(state.verdict, state.awaitingSelfGrade, q.id) {
         if (state.verdict == null && !state.awaitingSelfGrade) return@LaunchedEffect
         // The feedback card renders below the question; after grading, scroll it
         // above the fixed Submit/Next footer instead of leaving it half hidden.
         repeat(3) { withFrameNanos { } }
-        contentScroll.animateScrollTo(contentScroll.maxValue)
+        if (motionEnabled) contentScroll.animateScrollTo(contentScroll.maxValue)
+        else contentScroll.scrollTo(contentScroll.maxValue)
     }
 
     val matchingComplete = q.questionType != QuestionMode.MATCH || (q.pairs.isNotEmpty() && picks.size == q.pairs.size)
@@ -818,6 +821,7 @@ private fun ActivePanel(
                     selected = confidence,
                     enabled = !submitted,
                     labels = state.settings.labels,
+                    title = stringResource(R.string.exam_how_sure),
                     onSelect = { confidence = it }
                 )
 

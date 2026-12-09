@@ -1,5 +1,9 @@
 package com.mcq_tracker.ui.screens
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.mcq_tracker.R
@@ -226,11 +230,18 @@ private fun Heatmap(report: Report, selected: String, onSelect: (String) -> Unit
             map.weeks.forEach { week ->
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     week.days.forEach { day ->
+                        // The square stays 14 dp. Compose widens a clickable's touch area to
+                        // the 48 dp minimum by itself, so only the spoken label is added here.
+                        val dayLabel = stringResource(R.string.a11y_day_reviews, day.date, day.reviews)
                         Box(
                             Modifier
                                 .size(14.dp)
                                 .clip(RoundedCornerShape(3.dp))
                                 .background(heatColor(day.level).copy(alpha = if (day.future) 0.3f else 1f))
+                                .semantics {
+                                    contentDescription = dayLabel
+                                    role = Role.Button
+                                }
                                 .clickable { onSelect(day.date) }
                         )
                     }

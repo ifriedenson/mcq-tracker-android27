@@ -59,6 +59,9 @@ class StudyWorkspaceStore(private val dao: StudyWorkspaceDao) {
         .put("goals", JSONArray().apply { state.goals.forEach { put(encodeGoal(it)) } })
         .put("cornellNotes", JSONArray().apply { state.cornellNotes.forEach { put(encodeCornellNote(it)) } })
         .put("recallResults", JSONArray().apply { state.recallResults.forEach { put(encodeRecallResult(it)) } })
+        .put("bookmarks", JSONArray().apply { state.bookmarks.forEach { put(encodeBookmark(it)) } })
+        .put("reading", JSONArray().apply { state.reading.forEach { put(encodeReading(it)) } })
+        .put("citations", JSONArray().apply { state.citations.forEach { put(encodeCitation(it)) } })
         .toString()
 
     private fun decode(source: String): StudyWorkspace.State {
@@ -81,7 +84,10 @@ class StudyWorkspaceStore(private val dao: StudyWorkspaceDao) {
                     blocks = decodeArray(root.optJSONArray("blocks")) { decodeBlock(it) },
                     goals = decodeArray(root.optJSONArray("goals")) { decodeGoal(it) },
                     cornellNotes = decodeArray(root.optJSONArray("cornellNotes")) { decodeCornellNote(it) },
-                    recallResults = decodeArray(root.optJSONArray("recallResults")) { decodeRecallResult(it) }
+                    recallResults = decodeArray(root.optJSONArray("recallResults")) { decodeRecallResult(it) },
+                    bookmarks = decodeArray(root.optJSONArray("bookmarks")) { decodeBookmark(it) },
+                    reading = decodeArray(root.optJSONArray("reading")) { decodeReading(it) },
+                    citations = decodeArray(root.optJSONArray("citations")) { decodeCitation(it) }
                 )
             )
         }.getOrDefault(StudyWorkspace.State())
@@ -612,6 +618,64 @@ class StudyWorkspaceStore(private val dao: StudyWorkspaceDao) {
             priority = source.optString("priority", ""),
             repeat = source.optString("repeat", ""),
             source = source.optString("source", "manual").ifBlank { "manual" },
+            createdAt = source.optLong("createdAt", 0L)
+        )
+    }
+
+    private fun encodeBookmark(bookmark: StudyWorkspace.Bookmark): JSONObject = JSONObject()
+        .put("id", bookmark.id)
+        .put("path", bookmark.path)
+        .put("note", bookmark.note)
+        .put("createdAt", bookmark.createdAt)
+
+    private fun decodeBookmark(source: JSONObject): StudyWorkspace.Bookmark? {
+        val path = source.optString("path", "")
+        val note = source.optString("note", "")
+        if (path.isBlank() && note.isBlank()) return null
+        return StudyWorkspace.Bookmark(
+            id = source.optString("id", ""),
+            path = path,
+            note = note,
+            createdAt = source.optLong("createdAt", 0L)
+        )
+    }
+
+    private fun encodeReading(item: StudyWorkspace.ReadingItem): JSONObject = JSONObject()
+        .put("id", item.id)
+        .put("title", item.title)
+        .put("source", item.source)
+        .put("position", item.position)
+        .put("done", item.done)
+        .put("createdAt", item.createdAt)
+
+    private fun decodeReading(source: JSONObject): StudyWorkspace.ReadingItem? {
+        val title = source.optString("title", "").trim()
+        if (title.isEmpty()) return null
+        return StudyWorkspace.ReadingItem(
+            id = source.optString("id", ""),
+            title = title,
+            source = source.optString("source", ""),
+            position = source.optString("position", ""),
+            done = source.optBoolean("done", false),
+            createdAt = source.optLong("createdAt", 0L)
+        )
+    }
+
+    private fun encodeCitation(citation: StudyWorkspace.Citation): JSONObject = JSONObject()
+        .put("id", citation.id)
+        .put("path", citation.path)
+        .put("line", citation.line)
+        .put("note", citation.note)
+        .put("createdAt", citation.createdAt)
+
+    private fun decodeCitation(source: JSONObject): StudyWorkspace.Citation? {
+        val path = source.optString("path", "").trim()
+        if (path.isEmpty()) return null
+        return StudyWorkspace.Citation(
+            id = source.optString("id", ""),
+            path = path,
+            line = source.optInt("line", 0),
+            note = source.optString("note", ""),
             createdAt = source.optLong("createdAt", 0L)
         )
     }
